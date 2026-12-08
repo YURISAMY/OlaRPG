@@ -9815,6 +9815,14 @@
     }
 
     function dispararTransicaoCombate() {
+      try {
+        const master = (typeof window.getMasterVolume === 'function') ? window.getMasterVolume() : 0.35;
+        if (master > 0) {
+          const sfx = new Audio('sons/fight.mp3');
+          sfx.volume = Math.max(0, Math.min(1, 0.75 * master));
+          sfx.play().catch(() => { });
+        }
+      } catch (_) { }
       const ov = document.getElementById('combat-transition-overlay');
       if (ov) {
         ov.classList.remove('active');
