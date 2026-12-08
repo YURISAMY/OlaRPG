@@ -11201,7 +11201,7 @@
         renderPartyRoster(snapshot.val() || {});
       });
 
-      // Escuta buffs enviados por outros jogadores na mesa
+      // Escuta buffs enviados por outros jogadores ou pelo Mestre (suporta único ou lista em lote)
       if (incomingBuffRef) incomingBuffRef.off();
       incomingBuffRef = syncRef.child('incomingBuff');
       incomingBuffRef.on('value', (snapshot) => {
@@ -11210,17 +11210,24 @@
           lastIncomingBuffTs = buff.ts;
           if (!state.buffs) state.buffs = [];
           if (window.OlaEngine) {
-            window.OlaEngine.addBuff(state.buffs, {
-              tipo: buff.tipo,
-              valor: buff.valor || 0,
-              duracao: buff.duracao || null,
-              texto: buff.texto || '',
-              consome: buff.consome || null,
-              chave: buff.chave || (buff.tipo + ':' + (buff.texto || ''))
+            const itens = Array.isArray(buff.list) && buff.list.length ? buff.list : [buff];
+            const nomes = [];
+            itens.forEach(item => {
+              if (!item || !item.tipo) return;
+              window.OlaEngine.addBuff(state.buffs, {
+                tipo: item.tipo,
+                valor: item.valor || 0,
+                duracao: item.duracao || null,
+                texto: item.texto || '',
+                consome: item.consome || null,
+                chave: item.chave || (item.tipo + ':' + (item.texto || ''))
+              });
+              if (item.texto) nomes.push(item.texto);
             });
             save();
             renderBuffs();
-            wpnToast('✨ Você recebeu ' + (buff.skillName || 'um buff') + ' de ' + (buff.origem || 'um aliado') + '!');
+            const label = nomes.length ? nomes.join(', ') : (buff.skillName || 'um efeito');
+            wpnToast('✨ Você recebeu ' + label + ' de ' + (buff.origem || 'um aliado') + '!');
           }
         }
       });
@@ -12401,6 +12408,14 @@
           foCur: parseFloat(document.getElementById('fo-cur')?.value) || 0,
           foMax: parseFloat(document.getElementById('fo-max')?.value) || 0,
           ca: parseFloat(document.getElementById('char-ca')?.value) || 0,
+          attrs: {
+            FOR: getModValue('for'),
+            DES: getModValue('des'),
+            CON: getModValue('con'),
+            INT: getModValue('int'),
+            SAB: getModValue('sab'),
+            CAR: getModValue('car')
+          },
           initiative: (state.battleInitiative === null || state.battleInitiative === undefined) ? null : state.battleInitiative,
           updatedAt: Date.now()
         };

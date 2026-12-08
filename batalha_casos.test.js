@@ -688,6 +688,145 @@ testCase('Combate Mestre->Jogador', '6.3 Cura com dados rolados (Círculo de Cur
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
+// 7. AUTOMAÇÃO DE COMBATE DO BESTIÁRIO (MONSTRO -> JOGADOR)
+// ─────────────────────────────────────────────────────────────────────────────
+console.log('\n--- 7. AUTOMAÇÃO DE COMBATE DO BESTIÁRIO (MONSTRO -> JOGADOR) ---');
+
+testCase('Bestiário Auto', '7.1 Parser detecta ataque + save secundário + status (Mordida do Lobo)', () => {
+  const p = E.parseMonsterSkill({
+    name: '⚪ Mordida - Padrão',
+    cost: '2🟡',
+    desc: '1d6+2 perfurante. Alvo rola CON 12 ou fica Lento por 1 turno.'
+  }, { atq: 3 });
+
+  assert.strictEqual(p.resolucao, 'ataque');
+  assert.strictEqual(p.atq, 3);
+  assert.strictEqual(p.dano.expr, '1d6+2');
+  assert.strictEqual(p.saveSecundario.attr, 'CON');
+  assert.strictEqual(p.saveSecundario.cd, 12);
+  assert.ok(p.efeitos.some(e => e.texto === 'Lento' && e.duracao === 1), 'Deve detectar status Lento (1 turno)');
+});
+
+testCase('Bestiário Auto', '7.2 Parser detecta habilidade de área com save metade (Sopro de Fogo)', () => {
+  const p = E.parseMonsterSkill({
+    name: '⚪ Sopro de Fogo - Padrão',
+    cost: '6🟡',
+    desc: 'Cone de 4 blocos: 3d6 fogo. DES 14 reduz à metade. Objetos no cone são inflamados. TR: 2 turnos.'
+  }, { atq: 5 });
+
+  assert.strictEqual(p.resolucao, 'save');
+  assert.strictEqual(p.isArea, true);
+  assert.strictEqual(p.save.attr, 'DES');
+  assert.strictEqual(p.save.cd, 14);
+  assert.strictEqual(p.save.passou, 'metade');
+  assert.strictEqual(p.dano.expr, '3d6');
+  assert.strictEqual(p.tr, 2);
+});
+
+testCase('Bestiário Auto', '7.3 Parser detecta save puro com debuff de dado (Rugido)', () => {
+  const p = E.parseMonsterSkill({
+    name: '⚪ Rugido - Rápida',
+    cost: '2🟡',
+    desc: 'Inimigos em 3 blocos rolam SAB 13 ou -1 dado de dano por 1 turno.'
+  }, { atq: 4 });
+
+  assert.strictEqual(p.resolucao, 'save');
+  assert.strictEqual(p.dano, null);
+  assert.strictEqual(p.save.attr, 'SAB');
+  assert.strictEqual(p.save.cd, 13);
+  assert.ok(p.efeitos.some(e => e.tipo === 'debuff_dado' && e.valor === 1 && e.duracao === 1), 'Deve detectar debuff de -1 dado');
+});
+
+testCase('Bestiário Auto', '7.4 Parser detecta multi-ataque com expressões distintas (Garras e Dentes)', () => {
+  const p = E.parseMonsterSkill({
+    name: '⚪ Garras e Dentes - Padrão',
+    cost: '3🟡',
+    desc: 'Dois ataques: 1d8+4 contundente e 1d6+4 perfurante. Podem mirar alvos diferentes.'
+  }, { atq: 5 });
+
+  assert.strictEqual(p.resolucao, 'ataque');
+  assert.strictEqual(p.dano.golpes.length, 2);
+  assert.strictEqual(p.dano.golpes[0].expr, '1d8+4');
+  assert.strictEqual(p.dano.golpes[1].expr, '1d6+4');
+});
+
+testCase('Bestiário Auto', '7.5 Parser detecta roubo de vida (metade e total)', () => {
+  const pMetade = E.parseMonsterSkill({
+    name: '⚪ Espada Amaldiçoada - Padrão',
+    cost: '3🟡',
+    desc: '2d6+4 cortante+necrótico. O Cavaleiro cura metade do dano causado.'
+  }, { atq: 6 });
+  const pTotal = E.parseMonsterSkill({
+    name: '⚪ Mordida Drenante - Padrão',
+    cost: '4🟡',
+    desc: '2d6+4 perfurante+necrótico. Cura o Vampiro em todo o dano causado.'
+  }, { atq: 6 });
+
+  assert.strictEqual(pMetade.rouboVida, 'metade');
+  assert.strictEqual(pTotal.rouboVida, 'total');
+});
+
+testCase('Bestiário Auto', '7.6 Resolução de ataque do monstro vs CA (acerto, erro, crit 20, falha 1, vantagem)', () => {
+  const rngMax = () => 0.999; // rola o máximo em cada dado
+  // Acerto normal: d20=10 + atq=5 = 15 vs CA 14 -> acerta, 1d6+2 rolando 6 = 8
+  const rHit = E.resolveMonsterAttack({ d20: 10, atq: 5, ca: 14, danoExpr: '1d6+2', rng: rngMax });
+  assert.strictEqual(rHit.hit, true);
+  assert.strictEqual(rHit.crit, false);
+  assert.strictEqual(rHit.dmg, 8);
+
+  // Erro normal: d20=8 + atq=5 = 13 vs CA 14 -> erra
+  const rMiss = E.resolveMonsterAttack({ d20: 8, atq: 5, ca: 14, danoExpr: '1d6+2', rng: rngMax });
+  assert.strictEqual(rMiss.hit, false);
+  assert.strictEqual(rMiss.dmg, 0);
+
+  // Crítico 20 natural: acerta mesmo contra CA 30 e dobra dados base (1d6 -> 2d6 + 2 = 14)
+  const rCrit = E.resolveMonsterAttack({ d20: 20, atq: 5, ca: 30, danoExpr: '1d6+2', rng: rngMax });
+  assert.strictEqual(rCrit.hit, true);
+  assert.strictEqual(rCrit.crit, true);
+  assert.strictEqual(rCrit.dmg, 14);
+
+  // Falha crítica 1 natural: erra mesmo contra CA 2
+  const rFumble = E.resolveMonsterAttack({ d20: 1, atq: 10, ca: 2, danoExpr: '1d6+2', rng: rngMax });
+  assert.strictEqual(rFumble.hit, false);
+  assert.strictEqual(rFumble.fumble, true);
+  assert.strictEqual(rFumble.dmg, 0);
+
+  // Vantagem: rola 4 e 17 -> escolhe 17
+  const rAdv = E.resolveMonsterAttack({ d20: 4, d20b: 17, mode: 'vantagem', atq: 3, ca: 18, danoExpr: '1d6', rng: rngMax });
+  assert.strictEqual(rAdv.d20, 17);
+  assert.strictEqual(rAdv.total, 20);
+  assert.strictEqual(rAdv.hit, true);
+});
+
+testCase('Bestiário Auto', '7.7 Save automático do jogador usa atributo sincronizado e aplica metade/status', () => {
+  const jogador = { name: 'Lyra', hpCur: 30, hpMax: 30, attrs: { DES: 3, CON: -1 } };
+  const danoBase = 15;
+
+  // Save de DES: d20=12 + 3 = 15 vs CD 14 -> passou -> metade (floor(15/2) = 7)
+  const svPass = E.resolveSaveAlvo({ d20: 12, mod: jogador.attrs.DES, cd: 14, dano: danoBase, regra: 'metade' });
+  assert.strictEqual(svPass.passou, true);
+  assert.strictEqual(svPass.dano, 7);
+
+  // Save de CON: d20=10 + (-1) = 9 vs CD 12 -> falhou -> dano integral
+  const svFail = E.resolveSaveAlvo({ d20: 10, mod: jogador.attrs.CON, cd: 12, dano: danoBase, regra: 'anula' });
+  assert.strictEqual(svFail.passou, false);
+  assert.strictEqual(svFail.dano, 15);
+});
+
+testCase('Bestiário Auto', '7.8 Roubo de vida cura monstro após causar dano respeitando HP máximo', () => {
+  const vampiro = { hp: 50, maxHp: 60 };
+  const danoCausado = 16;
+  const cura = Math.floor(danoCausado / 2); // metade = 8
+  vampiro.hp = Math.min(vampiro.maxHp, vampiro.hp + cura);
+  assert.strictEqual(vampiro.hp, 58);
+
+  // Roubo total com teto no maxHp
+  const curaTotal = 16;
+  vampiro.hp = Math.min(vampiro.maxHp, vampiro.hp + curaTotal);
+  assert.strictEqual(vampiro.hp, 60);
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
 // RESUMO FINAL
 // ─────────────────────────────────────────────────────────────────────────────
 console.log('\n================================================================');

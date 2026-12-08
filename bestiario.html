@@ -771,6 +771,327 @@
       border-color: #ff4d4d;
     }
 
+    /* CHIPS DE AUTOMACAO NAS SKILLS DOS MONSTROS */
+    .ms-chips-wrap {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      align-items: center;
+      margin-left: 6px;
+    }
+
+    .ms-chip {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 9.5px;
+      padding: 1px 6px;
+      border-radius: 3px;
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+    }
+
+    .ms-chip-atk {
+      background: rgba(201, 64, 64, 0.2);
+      border: 1px solid rgba(220, 80, 80, 0.45);
+      color: #ff9f9f;
+    }
+
+    .ms-chip-save {
+      background: rgba(138, 102, 219, 0.22);
+      border: 1px solid rgba(162, 128, 240, 0.45);
+      color: #d6c2ff;
+    }
+
+    .ms-chip-auto {
+      background: rgba(201, 146, 26, 0.22);
+      border: 1px solid rgba(235, 185, 65, 0.45);
+      color: #ffe28a;
+    }
+
+    .ms-chip-heal {
+      background: rgba(46, 160, 67, 0.22);
+      border: 1px solid rgba(63, 185, 80, 0.45);
+      color: #8ce99a;
+    }
+
+    /* MODAL DE CONJURACAO / ATAQUE DO MONSTRO */
+    .ms-back {
+      position: fixed;
+      inset: 0;
+      z-index: 99999;
+      background: rgba(0, 0, 0, 0.76);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      backdrop-filter: blur(2px);
+    }
+
+    .ms-box {
+      width: min(600px, 100%);
+      max-height: 90vh;
+      overflow-y: auto;
+      background: #12121a;
+      border: 1px solid var(--gold, #c9921a);
+      border-radius: 10px;
+      padding: 20px 22px;
+      color: #f5ead6;
+      box-shadow: 0 12px 48px rgba(0, 0, 0, 0.85);
+      font-family: 'Crimson Pro', serif;
+      font-size: 15px;
+    }
+
+    .ms-head {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+
+    .ms-title-wrap {
+      flex: 1;
+    }
+
+    .ms-actor {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 10.5px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #e07a7a;
+    }
+
+    .ms-title {
+      font-family: 'Cinzel', serif;
+      font-size: 20px;
+      color: #f3c358;
+      letter-spacing: 0.03em;
+    }
+
+    .ms-cost {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 13px;
+      color: #f3c358;
+      white-space: nowrap;
+      padding-top: 4px;
+    }
+
+    .ms-x {
+      background: none;
+      border: 0;
+      color: #aaa;
+      font-size: 22px;
+      cursor: pointer;
+      line-height: 1;
+    }
+
+    .ms-x:hover { color: #fff; }
+
+    .ms-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .ms-tag {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 10.5px;
+      padding: 2px 8px;
+      border: 1px solid rgba(201, 146, 26, 0.45);
+      border-radius: 3px;
+      color: #d6c5a3;
+    }
+
+    .ms-desc {
+      line-height: 1.5;
+      color: #eadbc0;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      font-size: 14.5px;
+    }
+
+    .ms-sec {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 10.5px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #a89f91;
+      margin: 12px 0 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .ms-mode-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .ms-mode-btn {
+      flex: 1;
+      min-width: 110px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #cfc5b4;
+      padding: 6px 8px;
+      border-radius: 5px;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 11px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .ms-mode-btn:hover { border-color: #c9921a; color: #fff; }
+    .ms-mode-btn.active {
+      background: rgba(201, 146, 26, 0.25);
+      border-color: #f3c358;
+      color: #ffd978;
+      font-weight: bold;
+    }
+
+    .ms-panel {
+      background: rgba(0, 0, 0, 0.32);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 6px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .ms-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-size: 13.5px;
+    }
+
+    .ms-row label {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 11px;
+      color: #b8ae9e;
+    }
+
+    .ms-inp, .ms-sel {
+      background: #1a1a24;
+      border: 1px solid rgba(201, 146, 26, 0.35);
+      border-radius: 4px;
+      color: #f5ead6;
+      padding: 4px 8px;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 12px;
+    }
+
+    .ms-inp:focus, .ms-sel:focus {
+      outline: none;
+      border-color: #f3c358;
+    }
+
+    .ms-roll-btn {
+      background: #1a1a24;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: #cfc5b4;
+      padding: 4px 9px;
+      border-radius: 4px;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 11px;
+      cursor: pointer;
+    }
+
+    .ms-roll-btn.active {
+      background: rgba(138, 102, 219, 0.3);
+      border-color: #b588f7;
+      color: #fff;
+      font-weight: bold;
+    }
+
+    .ms-alvo {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 7px 10px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 6px;
+      margin-bottom: 5px;
+      cursor: pointer;
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .ms-alvo:hover { border-color: #c9921a; }
+    .ms-alvo-left { display: flex; align-items: center; gap: 8px; }
+    .ms-alvo input[type="checkbox"] { accent-color: #c9921a; width: 16px; height: 16px; }
+    .ms-alvo-meta {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 11px;
+      color: #a89f91;
+    }
+
+    .ms-ef-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .ms-ef-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 8px;
+      border-radius: 12px;
+      background: rgba(155, 89, 182, 0.22);
+      border: 1px solid rgba(155, 89, 182, 0.55);
+      font-size: 12px;
+      color: #f5ead6;
+      cursor: pointer;
+    }
+
+    .ms-ef-chip input { accent-color: #b588f7; }
+
+    .ms-mini-btn {
+      background: transparent;
+      border: 1px solid rgba(201, 146, 26, 0.4);
+      color: #ffd978;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 10.5px;
+      padding: 2px 8px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .ms-mini-btn:hover { background: rgba(201, 146, 26, 0.2); color: #fff; }
+
+    .ms-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .ms-actions button {
+      padding: 9px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-family: 'Cinzel', serif;
+      letter-spacing: 0.06em;
+      border: 1px solid rgba(201, 146, 26, 0.5);
+      background: transparent;
+      color: #f5ead6;
+    }
+
+    .ms-actions .ms-ok {
+      flex: 1;
+      background: #c9921a;
+      color: #1a1205;
+      border-color: #c9921a;
+      font-weight: 700;
+    }
+
+    .ms-actions .ms-ok:hover { background: #e0a726; }
+    .ms-actions .ms-ok:disabled { opacity: 0.4; cursor: not-allowed; }
+
     /* ARENA DE BATALHA MULTI-COLUNA */
     #battle-container {
       display: grid;
@@ -8011,6 +8332,12 @@
         if (data) {
           battleMonsters = JSON.parse(data);
           normalizeBattleMonsters();
+          battleMonsters.forEach(m => {
+            if (m && (m.atq === undefined || m.atq === null)) {
+              const htmlAtq = findHtmlAtq(m.name);
+              m.atq = htmlAtq !== null ? htmlAtq : 0;
+            }
+          });
         }
       } catch (e) { battleMonsters = []; }
     }
@@ -8051,8 +8378,8 @@
       const subtitle = subtitleEl ? subtitleEl.textContent : '';
       const titleColor = titleEl ? (titleEl.style.color || '') : '';
 
-      // Parse HP/ST/FO from stat pills
-      let hp = 0, st = 0, fo = 0, ca = 0;
+      // Parse HP/ST/FO/CA/Atq from stat pills
+      let hp = 0, st = 0, fo = 0, ca = 0, atq = 0;
       if (statRow) {
         const pills = statRow.querySelectorAll('.stat-pill');
         pills.forEach(pill => {
@@ -8061,10 +8388,12 @@
           const stMatch = text.match(/ST:\s*(\d+)/);
           const foMatch = text.match(/FO:\s*(\d+)/);
           const caMatch = text.match(/CA:\s*(\d+)/);
+          const atqMatch = text.match(/Atq:\s*([+-]?\d+)/i);
           if (hpMatch) hp = parseInt(hpMatch[1]);
           if (stMatch) st = parseInt(stMatch[1]);
           if (foMatch) fo = parseInt(foMatch[1]);
           if (caMatch) ca = parseInt(caMatch[1]);
+          if (atqMatch) atq = parseInt(atqMatch[1]);
         });
       }
 
@@ -8117,7 +8446,7 @@
         hp, maxHp: hp,
         st, maxSt: st,
         fo, maxFo: fo,
-        ca,
+        ca, atq,
         recSt, recFo,
         attributes,
         skills
@@ -8155,7 +8484,12 @@
       renderBattle();
     }
 
-    /* ── USE SKILL ── */
+    /* ── USE SKILL (AUTOMATIZADO COM MODAL) ── */
+    function fecharModalSkillMonstro() {
+      const el = document.getElementById('ms-modal');
+      if (el) el.remove();
+    }
+
     function useSkill(monsterId, skillIndex) {
       const m = battleMonsters.find(x => x.id === monsterId);
       if (!m || !m.skills[skillIndex]) return;
@@ -8164,45 +8498,603 @@
       const costs = parseCost(skill.cost);
       let stCost = costs.st;
       const foCost = costs.fo;
-
-      // Magic uses stamina = ceil(FO / 3)
       const isMagic = foCost > 0;
       if (isMagic) stCost += Math.ceil(foCost / 3);
 
       if (stCost > 0 && m.st < stCost) {
-        showToast((m.displayName || m.name) + ': sem stamina suficiente para <span class="toast-name">' + skill.name + '</span>');
+        showToast((m.displayName || m.name) + ': sem stamina suficiente para <span class="toast-name">' + _esc(skill.name) + '</span>');
         return;
       }
       if (foCost > 0 && m.fo < foCost) {
-        showToast((m.displayName || m.name) + ': sem foco suficiente para <span class="toast-name">' + skill.name + '</span>');
+        showToast((m.displayName || m.name) + ': sem foco suficiente para <span class="toast-name">' + _esc(skill.name) + '</span>');
         return;
       }
 
+      abrirModalSkillMonstro(m, skillIndex, { stCost, foCost, isMagic, costs });
+    }
+
+    function abrirModalSkillMonstro(m, skillIndex, costInfo) {
+      fecharModalSkillMonstro();
+      const E = window.OlaEngine;
+      const skill = m.skills[skillIndex];
+      const parsed = (E && E.parseMonsterSkill) ? E.parseMonsterSkill(skill, m) : {
+        name: skill.name, cost: skill.cost, desc: skill.desc, tipoAcao: 'padrao',
+        resolucao: 'nenhuma', atq: m.atq || 0, dano: null, save: null, saveSecundario: null,
+        isArea: false, efeitos: [], rouboVida: null, ignoraArmadura: false, tr: null
+      };
+
+      const playerEntries = Object.entries(sessionPlayers || {}).filter(([, p]) => !!p);
+      const actorName = m.displayName || m.name;
+
+      let modo = parsed.resolucao || 'nenhuma';
+      let rollMode = 'normal';
+      let golpesState = (parsed.dano && parsed.dano.golpes && parsed.dano.golpes.length)
+        ? parsed.dano.golpes.map(g => ({ expr: g.expr, tipo: g.tipo || '' }))
+        : [{ expr: '', tipo: '' }];
+      let efeitosState = (parsed.efeitos || []).map(ef => Object.assign({ ativo: true }, ef));
+      let hasSecSave = !!parsed.saveSecundario;
+      let secSaveAttr = (parsed.saveSecundario && parsed.saveSecundario.attr) || 'CON';
+      let secSaveCd = (parsed.saveSecundario && parsed.saveSecundario.cd) || 12;
+      let primSaveAttr = (parsed.save && parsed.save.attr) || 'DES';
+      let primSaveCd = (parsed.save && parsed.save.cd) || 13;
+      let primSavePassou = (parsed.save && parsed.save.passou) || 'metade';
+      let danoSaveExpr = (parsed.dano && parsed.dano.expr) || '';
+      let rouboVidaAtivo = !!parsed.rouboVida;
+      let rouboVidaTipo = parsed.rouboVida || 'metade';
+      let atqBonus = m.atq != null ? (parseInt(m.atq, 10) || 0) : 0;
+
+      let costLabel = 'sem custo';
+      if (costInfo.stCost > 0 || costInfo.foCost > 0) {
+        const parts = [];
+        if (costInfo.foCost > 0) parts.push(costInfo.foCost + '🔵');
+        if (costInfo.stCost > 0) parts.push(costInfo.stCost + '🟡' + (costInfo.isMagic ? ' (taxa)' : ''));
+        costLabel = parts.join(' + ');
+      }
+
+      const tags = [];
+      const acaoLbl = { padrao: 'Padrão', rapida: 'Rápida', livre: 'Livre', passiva: 'Passiva' }[parsed.tipoAcao] || 'Padrão';
+      tags.push(acaoLbl);
+      if (parsed.isArea) tags.push('Área');
+      if (golpesState.length > 1) tags.push(golpesState.length + ' Ataques');
+      if (parsed.ignoraArmadura) tags.push('Ignora Armadura');
+      if (parsed.tr) tags.push('TR: ' + parsed.tr + 't');
+
+      const bg = document.createElement('div');
+      bg.id = 'ms-modal';
+      bg.className = 'ms-back';
+
+      const attrOpts = (sel) => ['FOR', 'DES', 'CON', 'INT', 'SAB', 'CAR'].map(a =>
+        '<option value="' + a + '"' + (a === sel ? ' selected' : '') + '>' + a + '</option>'
+      ).join('');
+
+      bg.innerHTML =
+        '<div class="ms-box" role="dialog" aria-modal="true">' +
+          '<div class="ms-head">' +
+            '<div class="ms-title-wrap">' +
+              '<div class="ms-actor">👹 ' + _esc(actorName) + '</div>' +
+              '<div class="ms-title">' + _esc(skill.name) + '</div>' +
+            '</div>' +
+            '<div class="ms-cost">' + _esc(costLabel) + '</div>' +
+            '<button type="button" class="ms-x" title="Fechar">×</button>' +
+          '</div>' +
+          '<div class="ms-tags">' + tags.map(t => '<span class="ms-tag">' + _esc(t) + '</span>').join('') + '</div>' +
+          '<div class="ms-desc">' + _esc(skill.desc || 'Sem descrição.') + '</div>' +
+          '<div class="ms-sec"><span>Modo de Resolução</span></div>' +
+          '<div class="ms-mode-row">' +
+            '<button type="button" class="ms-mode-btn" data-modo="ataque">⚔️ Ataque (vs CA)</button>' +
+            '<button type="button" class="ms-mode-btn" data-modo="save">🎯 Teste (Save)</button>' +
+            '<button type="button" class="ms-mode-btn" data-modo="automatico">⚡ Automático</button>' +
+            '<button type="button" class="ms-mode-btn" data-modo="nenhuma">📜 Só Log</button>' +
+          '</div>' +
+          '<div id="ms-config-area"></div>' +
+          '<div id="ms-efeitos-area"></div>' +
+          '<div id="ms-alvos-area"></div>' +
+          '<div class="ms-actions">' +
+            '<button type="button" class="ms-ok" id="ms-confirm-btn">⚔️ Executar</button>' +
+            '<button type="button" class="ms-cancel">Cancelar</button>' +
+          '</div>' +
+        '</div>';
+
+      document.body.appendChild(bg);
+
+      const configArea = bg.querySelector('#ms-config-area');
+      const efeitosArea = bg.querySelector('#ms-efeitos-area');
+      const alvosArea = bg.querySelector('#ms-alvos-area');
+      const confirmBtn = bg.querySelector('#ms-confirm-btn');
+
+      function renderConfig() {
+        bg.querySelectorAll('.ms-mode-btn').forEach(b => b.classList.toggle('active', b.dataset.modo === modo));
+
+        if (modo === 'ataque') {
+          let golpesHtml = '';
+          golpesState.forEach((g, gi) => {
+            golpesHtml += '<div class="ms-row">' +
+              '<label>' + (golpesState.length > 1 ? 'Golpe ' + (gi + 1) + ':' : 'Dano:') + '</label>' +
+              '<input type="text" class="ms-inp ms-golpe-expr" data-gi="' + gi + '" value="' + _esc(g.expr) + '" placeholder="ex: 1d8+4" style="width:110px;">' +
+              '<span style="font-size:11px;color:#a89f91;">' + _esc(g.tipo || '') + '</span>' +
+              (golpesState.length > 1 ? '<button type="button" class="ms-mini-btn ms-del-golpe" data-gi="' + gi + '">✕</button>' : '') +
+            '</div>';
+          });
+
+          configArea.innerHTML =
+            '<div class="ms-panel">' +
+              '<div class="ms-row">' +
+                '<label>Bônus Atq:</label>' +
+                '<input type="number" id="ms-atq-val" class="ms-inp" value="' + atqBonus + '" style="width:68px;">' +
+                '<label style="margin-left:6px;">Rolagem:</label>' +
+                '<button type="button" class="ms-roll-btn' + (rollMode === 'normal' ? ' active' : '') + '" data-rm="normal">Normal</button>' +
+                '<button type="button" class="ms-roll-btn' + (rollMode === 'vantagem' ? ' active' : '') + '" data-rm="vantagem">Vantagem</button>' +
+                '<button type="button" class="ms-roll-btn' + (rollMode === 'desvantagem' ? ' active' : '') + '" data-rm="desvantagem">Desvantagem</button>' +
+              '</div>' +
+              golpesHtml +
+              '<div class="ms-row">' +
+                '<button type="button" class="ms-mini-btn" id="ms-add-golpe">+ Adicionar golpe</button>' +
+                '<label style="margin-left:auto;display:inline-flex;align-items:center;gap:5px;cursor:pointer;">' +
+                  '<input type="checkbox" id="ms-sec-save-chk"' + (hasSecSave ? ' checked' : '') + '> Save no acerto' +
+                '</label>' +
+                (hasSecSave
+                  ? '<select id="ms-sec-attr" class="ms-sel">' + attrOpts(secSaveAttr) + '</select>' +
+                    '<label>CD</label><input type="number" id="ms-sec-cd" class="ms-inp" value="' + secSaveCd + '" style="width:58px;">'
+                  : '') +
+              '</div>' +
+              '<div class="ms-row">' +
+                '<label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;">' +
+                  '<input type="checkbox" id="ms-roubo-chk"' + (rouboVidaAtivo ? ' checked' : '') + '> 🩸 Roubo de Vida (cura o monstro)' +
+                '</label>' +
+                (rouboVidaAtivo
+                  ? '<select id="ms-roubo-tipo" class="ms-sel"><option value="metade"' + (rouboVidaTipo === 'metade' ? ' selected' : '') + '>Metade do dano</option><option value="total"' + (rouboVidaTipo === 'total' ? ' selected' : '') + '>100% do dano</option></select>'
+                  : '') +
+              '</div>' +
+            '</div>';
+
+          configArea.querySelector('#ms-atq-val').addEventListener('change', e => { atqBonus = parseInt(e.target.value, 10) || 0; });
+          configArea.querySelectorAll('.ms-roll-btn').forEach(b => b.addEventListener('click', () => { rollMode = b.dataset.rm; renderConfig(); }));
+          configArea.querySelectorAll('.ms-golpe-expr').forEach(inp => inp.addEventListener('input', e => { golpesState[parseInt(e.target.dataset.gi, 10)].expr = e.target.value; }));
+          configArea.querySelectorAll('.ms-del-golpe').forEach(b => b.addEventListener('click', () => {
+            golpesState.splice(parseInt(b.dataset.gi, 10), 1);
+            renderConfig(); renderAlvos();
+          }));
+          configArea.querySelector('#ms-add-golpe').addEventListener('click', () => {
+            golpesState.push({ expr: golpesState[0] ? golpesState[0].expr : '1d6', tipo: '' });
+            renderConfig(); renderAlvos();
+          });
+          configArea.querySelector('#ms-sec-save-chk').addEventListener('change', e => { hasSecSave = e.target.checked; renderConfig(); renderAlvos(); });
+          if (hasSecSave) {
+            configArea.querySelector('#ms-sec-attr').addEventListener('change', e => { secSaveAttr = e.target.value; renderAlvos(); });
+            configArea.querySelector('#ms-sec-cd').addEventListener('change', e => { secSaveCd = parseInt(e.target.value, 10) || 10; });
+          }
+          configArea.querySelector('#ms-roubo-chk').addEventListener('change', e => { rouboVidaAtivo = e.target.checked; renderConfig(); });
+          if (rouboVidaAtivo) {
+            configArea.querySelector('#ms-roubo-tipo').addEventListener('change', e => { rouboVidaTipo = e.target.value; });
+          }
+        } else if (modo === 'save') {
+          configArea.innerHTML =
+            '<div class="ms-panel">' +
+              '<div class="ms-row">' +
+                '<label>Teste de:</label>' +
+                '<select id="ms-prim-attr" class="ms-sel">' + attrOpts(primSaveAttr) + '</select>' +
+                '<label>CD:</label>' +
+                '<input type="number" id="ms-prim-cd" class="ms-inp" value="' + primSaveCd + '" style="width:62px;">' +
+                '<label>Se passar:</label>' +
+                '<select id="ms-prim-passou" class="ms-sel">' +
+                  '<option value="metade"' + (primSavePassou === 'metade' ? ' selected' : '') + '>Metade do dano</option>' +
+                  '<option value="anula"' + (primSavePassou === 'anula' ? ' selected' : '') + '>Anula</option>' +
+                '</select>' +
+              '</div>' +
+              '<div class="ms-row">' +
+                '<label>Dano (opcional):</label>' +
+                '<input type="text" id="ms-save-dano" class="ms-inp" value="' + _esc(danoSaveExpr) + '" placeholder="ex: 3d6 (ou vazio)" style="width:140px;">' +
+                '<label style="margin-left:auto;display:inline-flex;align-items:center;gap:5px;cursor:pointer;">' +
+                  '<input type="checkbox" id="ms-roubo-chk"' + (rouboVidaAtivo ? ' checked' : '') + '> 🩸 Roubo de Vida' +
+                '</label>' +
+                (rouboVidaAtivo
+                  ? '<select id="ms-roubo-tipo" class="ms-sel"><option value="metade"' + (rouboVidaTipo === 'metade' ? ' selected' : '') + '>Metade</option><option value="total"' + (rouboVidaTipo === 'total' ? ' selected' : '') + '>100%</option></select>'
+                  : '') +
+              '</div>' +
+            '</div>';
+
+          configArea.querySelector('#ms-prim-attr').addEventListener('change', e => { primSaveAttr = e.target.value; renderAlvos(); });
+          configArea.querySelector('#ms-prim-cd').addEventListener('change', e => { primSaveCd = parseInt(e.target.value, 10) || 10; });
+          configArea.querySelector('#ms-prim-passou').addEventListener('change', e => { primSavePassou = e.target.value; });
+          configArea.querySelector('#ms-save-dano').addEventListener('input', e => { danoSaveExpr = e.target.value; });
+          configArea.querySelector('#ms-roubo-chk').addEventListener('change', e => { rouboVidaAtivo = e.target.checked; renderConfig(); });
+          if (rouboVidaAtivo) {
+            configArea.querySelector('#ms-roubo-tipo').addEventListener('change', e => { rouboVidaTipo = e.target.value; });
+          }
+        } else if (modo === 'automatico') {
+          configArea.innerHTML =
+            '<div class="ms-panel">' +
+              '<div class="ms-row">' +
+                '<label>Dano automático:</label>' +
+                '<input type="text" id="ms-auto-dano" class="ms-inp" value="' + _esc(danoSaveExpr || (golpesState[0] ? golpesState[0].expr : '')) + '" placeholder="ex: 2d6+4" style="width:140px;">' +
+                '<label style="margin-left:auto;display:inline-flex;align-items:center;gap:5px;cursor:pointer;">' +
+                  '<input type="checkbox" id="ms-roubo-chk"' + (rouboVidaAtivo ? ' checked' : '') + '> 🩸 Roubo de Vida' +
+                '</label>' +
+                (rouboVidaAtivo
+                  ? '<select id="ms-roubo-tipo" class="ms-sel"><option value="metade"' + (rouboVidaTipo === 'metade' ? ' selected' : '') + '>Metade</option><option value="total"' + (rouboVidaTipo === 'total' ? ' selected' : '') + '>100%</option></select>'
+                  : '') +
+              '</div>' +
+            '</div>';
+          configArea.querySelector('#ms-auto-dano').addEventListener('input', e => { danoSaveExpr = e.target.value; });
+          configArea.querySelector('#ms-roubo-chk').addEventListener('change', e => { rouboVidaAtivo = e.target.checked; renderConfig(); });
+          if (rouboVidaAtivo) {
+            configArea.querySelector('#ms-roubo-tipo').addEventListener('change', e => { rouboVidaTipo = e.target.value; });
+          }
+        } else {
+          configArea.innerHTML = '<div class="ms-panel"><div style="font-size:13px;color:#b8ae9e;">Desconta ST/FO do monstro, toca o som e registra a habilidade no log de batalha e no feed da mesa.</div></div>';
+        }
+
+        confirmBtn.textContent = modo === 'ataque' ? '⚔️ Executar Ataque'
+          : modo === 'save' ? '🎯 Rolar Testes (Save)'
+          : modo === 'automatico' ? '⚡ Aplicar Dano'
+          : '📜 Usar Habilidade';
+      }
+
+      function renderEfeitos() {
+        if (modo === 'nenhuma') { efeitosArea.innerHTML = ''; return; }
+        let html = '<div class="ms-sec"><span>Status / Debuffs Aplicados' + (modo === 'save' || (modo === 'ataque' && hasSecSave) ? ' (se falhar no save)' : ' (no acerto)') + '</span>' +
+          '<button type="button" class="ms-mini-btn" id="ms-add-ef">+ Status</button></div>';
+        if (efeitosState.length) {
+          html += '<div class="ms-ef-list">' + efeitosState.map((ef, idx) =>
+            '<label class="ms-ef-chip">' +
+              '<input type="checkbox" class="ms-ef-chk" data-idx="' + idx + '"' + (ef.ativo ? ' checked' : '') + '>' +
+              '<span>' + _esc(ef.texto) + (ef.duracao ? ' (' + ef.duracao + 't)' : '') + '</span>' +
+            '</label>'
+          ).join('') + '</div>';
+        } else {
+          html += '<div style="font-size:12px;color:#8e8679;">Nenhum status automático detectado.</div>';
+        }
+        efeitosArea.innerHTML = html;
+        efeitosArea.querySelectorAll('.ms-ef-chk').forEach(chk => {
+          chk.addEventListener('change', e => { efeitosState[parseInt(e.target.dataset.idx, 10)].ativo = e.target.checked; });
+        });
+        const addEfBtn = efeitosArea.querySelector('#ms-add-ef');
+        if (addEfBtn) {
+          addEfBtn.addEventListener('click', () => {
+            const nome = prompt('Nome do status/debuff (ex: Lento, Derrubado, Sangrando, Abalado):', 'Lento');
+            if (!nome || !nome.trim()) return;
+            const dur = parseInt(prompt('Duração em turnos:', '1'), 10) || 1;
+            efeitosState.push({ ativo: true, tipo: 'status', valor: 0, texto: nome.trim(), duracao: dur, consome: null });
+            renderEfeitos();
+          });
+        }
+      }
+
+      function renderAlvos() {
+        if (modo === 'nenhuma') {
+          alvosArea.innerHTML = '';
+          confirmBtn.disabled = false;
+          return;
+        }
+        if (!playerEntries.length) {
+          alvosArea.innerHTML = '<div class="ms-sec"><span>Alvos (Jogadores)</span></div>' +
+            '<div style="font-size:13px;color:#b8ae9e;background:rgba(255,255,255,0.03);padding:8px 10px;border-radius:5px;">Nenhum jogador conectado na mesa. Ao confirmar, os dados serão rolados localmente e registrados no log.</div>';
+          confirmBtn.disabled = false;
+          return;
+        }
+
+        const saveAttrShow = modo === 'save' ? primSaveAttr : (modo === 'ataque' && hasSecSave ? secSaveAttr : null);
+
+        if (modo === 'ataque' && golpesState.length > 1) {
+          const optsHtml = playerEntries.map(([pid, p]) =>
+            '<option value="' + _esc(pid) + '">' + _esc(p.name || 'Jogador') + ' (CA ' + (p.ca || 0) + ' · HP ' + (p.hpCur || 0) + '/' + (p.hpMax || 0) + ')</option>'
+          ).join('');
+          alvosArea.innerHTML = '<div class="ms-sec"><span>Alvo de cada golpe</span></div>' +
+            golpesState.map((g, gi) =>
+              '<div class="ms-alvo">' +
+                '<span style="font-family:\'Share Tech Mono\',monospace;font-size:12px;color:#ffd978;">Golpe ' + (gi + 1) + ' (' + _esc(g.expr || '?') + ')</span>' +
+                '<select class="ms-sel ms-golpe-target" data-gi="' + gi + '">' + optsHtml + '</select>' +
+              '</div>'
+            ).join('');
+          confirmBtn.disabled = false;
+          return;
+        }
+
+        const isMultiCheck = modo === 'save' || modo === 'automatico' || parsed.isArea;
+        let html = '<div class="ms-sec"><span>' + (isMultiCheck ? 'Alvos (Jogadores)' : 'Alvo (Jogador)') + '</span>' +
+          (playerEntries.length > 1 ? '<button type="button" class="ms-mini-btn" id="ms-sel-all">Selecionar todos</button>' : '') +
+        '</div>';
+
+        html += playerEntries.map(([pid, p], idx) => {
+          const modVal = saveAttrShow && p.attrs && p.attrs[saveAttrShow] !== undefined ? (parseInt(p.attrs[saveAttrShow], 10) || 0) : null;
+          const modTxt = modVal !== null ? ' · ' + saveAttrShow + ' ' + (modVal >= 0 ? '+' : '') + modVal : '';
+          const autoCheck = (playerEntries.length === 1 || (isMultiCheck && parsed.isArea)) ? ' checked' : (idx === 0 && !isMultiCheck ? ' checked' : '');
+          return '<label class="ms-alvo">' +
+            '<span class="ms-alvo-left">' +
+              '<input type="checkbox" class="ms-alvo-chk" value="' + _esc(pid) + '"' + autoCheck + '>' +
+              '<span>🛡️ <strong>' + _esc(p.name || 'Jogador') + '</strong></span>' +
+            '</span>' +
+            '<span class="ms-alvo-meta">HP ' + (p.hpCur || 0) + '/' + (p.hpMax || 0) + ' · CA ' + (p.ca || 0) + modTxt + '</span>' +
+          '</label>';
+        }).join('');
+
+        alvosArea.innerHTML = html;
+
+        const chks = () => Array.from(alvosArea.querySelectorAll('.ms-alvo-chk'));
+        const updateOk = () => { confirmBtn.disabled = !chks().some(c => c.checked); };
+        chks().forEach(c => c.addEventListener('change', updateOk));
+        const selAllBtn = alvosArea.querySelector('#ms-sel-all');
+        if (selAllBtn) {
+          selAllBtn.addEventListener('click', () => {
+            const allChecked = chks().every(c => c.checked);
+            chks().forEach(c => { c.checked = !allChecked; });
+            updateOk();
+          });
+        }
+        updateOk();
+      }
+
+      bg.querySelectorAll('.ms-mode-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          modo = btn.dataset.modo;
+          renderConfig();
+          renderEfeitos();
+          renderAlvos();
+        });
+      });
+
+      bg.addEventListener('mousedown', e => { if (e.target === bg) fecharModalSkillMonstro(); });
+      bg.querySelector('.ms-x').onclick = bg.querySelector('.ms-cancel').onclick = fecharModalSkillMonstro;
+
+      renderConfig();
+      renderEfeitos();
+      renderAlvos();
+
+      confirmBtn.onclick = () => {
+        let selectedIds = [];
+        let golpesComAlvo = [];
+        if (modo === 'ataque' && golpesState.length > 1 && playerEntries.length) {
+          golpesComAlvo = golpesState.map((g, gi) => {
+            const sel = alvosArea.querySelector('.ms-golpe-target[data-gi="' + gi + '"]');
+            return { expr: g.expr, tipo: g.tipo, targetId: sel ? sel.value : playerEntries[0][0] };
+          });
+        } else {
+          selectedIds = Array.from(alvosArea.querySelectorAll('.ms-alvo-chk:checked')).map(c => c.value);
+          golpesComAlvo = selectedIds.map(pid => ({ expr: golpesState[0] ? golpesState[0].expr : '', tipo: golpesState[0] ? golpesState[0].tipo : '', targetId: pid }));
+        }
+
+        const efeitosAtivos = efeitosState.filter(e => e.ativo).map(e => ({
+          tipo: e.tipo, valor: e.valor || 0, texto: e.texto, duracao: e.duracao || 1, consome: e.consome || null
+        }));
+
+        fecharModalSkillMonstro();
+        executarSkillMonstro({
+          monster: m,
+          skill: skill,
+          costInfo: costInfo,
+          modo: modo,
+          atqBonus: atqBonus,
+          rollMode: rollMode,
+          golpesComAlvo: golpesComAlvo,
+          golpesRaw: golpesState,
+          selectedIds: selectedIds,
+          hasSecSave: hasSecSave,
+          secSaveAttr: secSaveAttr,
+          secSaveCd: secSaveCd,
+          primSaveAttr: primSaveAttr,
+          primSaveCd: primSaveCd,
+          primSavePassou: primSavePassou,
+          danoSaveExpr: danoSaveExpr || (golpesState[0] ? golpesState[0].expr : ''),
+          efeitosAtivos: efeitosAtivos,
+          rouboVida: rouboVidaAtivo ? rouboVidaTipo : null
+        });
+      };
+    }
+
+    function _aplicarResultadoNoJogador(playerId, dano, efeitosAplicados, actorName, skillName) {
+      const p = sessionPlayers && sessionPlayers[playerId];
+      if (!p || !playersRef) return { novoHp: 0, hpMax: 0, golpePesado: false };
+      const ts = Date.now();
+      let novoHp = p.hpCur || 0;
+      let golpePesado = false;
+      if (dano > 0) {
+        novoHp = Math.max(0, (p.hpCur || 0) - dano);
+        p.hpCur = novoHp; // atualiza localmente pra multi-golpes no mesmo alvo
+        golpePesado = (p.hpMax || 0) > 0 && dano > (p.hpMax * LIMITE_GOLPE_PESADO);
+        const upd = {
+          hpCur: novoHp,
+          lastEvent: { stat: 'hp', amount: -dano, source: actorName + ' (' + skillName + ')', ts }
+        };
+        if (golpePesado) upd.effect = { tipo: 'impacto', ts };
+        playersRef.child(playerId).update(upd);
+        if (golpePesado) limparEfeitoDepois(playersRef.child(playerId).child('effect'), ts);
+      }
+      if (efeitosAplicados && efeitosAplicados.length) {
+        playersRef.child(playerId).child('incomingBuff').set({
+          list: efeitosAplicados,
+          origem: actorName,
+          skillName: skillName,
+          ts: ts + Math.floor(Math.random() * 999) + 1
+        });
+      }
+      return { novoHp: novoHp, hpMax: p.hpMax || 0, golpePesado: golpePesado };
+    }
+
+    function executarSkillMonstro(ctx) {
+      const E = window.OlaEngine;
+      const m = ctx.monster;
+      const skill = ctx.skill;
+      const { stCost, foCost, isMagic, costs } = ctx.costInfo;
+      const actorName = m.displayName || m.name;
+
+      // Revalida recursos
+      if ((stCost > 0 && m.st < stCost) || (foCost > 0 && m.fo < foCost)) {
+        showToast(actorName + ': recursos insuficientes para <span class="toast-name">' + _esc(skill.name) + '</span>');
+        return;
+      }
       if (stCost > 0) m.st -= stCost;
       if (foCost > 0) m.fo -= foCost;
 
       playSkillAudio(foCost > 0 ? 'fo' : 'st', foCost > 0 ? foCost : stCost);
 
-      saveBattleState();
-      renderBattle();
-
-      let costStr = '';
-      if (stCost > 0) costStr = '-' + stCost + '🟡';
-      if (foCost > 0) costStr += (costStr ? ' / -' + foCost + '🔵' : '-' + foCost + '🔵');
-      var stExtra = costs.fo > 0 ? Math.ceil(costs.fo / 3) : 0;
-      if (isMagic) costStr += ' <span style="font-size:9px;opacity:0.5;">(+' + stExtra + '🟡 magia)</span>';
-
-      addBattleLog(m.displayName || m.name, 'usou <span class="log-skill-name">' + skill.name + '</span>' + (costStr ? ' ' + costStr : '') + (skill.desc ? ' — <span style="font-size:11px;opacity:0.75;font-style:italic;">' + skill.desc + '</span>' : ''));
+      // Publica no skillFeed (sem custos numéricos)
       if (syncDb && currentSessionCode) {
         const sRef = syncDb.ref('sessions/' + currentSessionCode + '/skillFeed');
         sRef.push({
-          sender: m.displayName || m.name,
+          sender: actorName,
           isMonster: true,
           skillName: skill.name,
           desc: skill.desc || '',
           ts: Date.now()
         });
         pruneLog(sRef, 40);
+      }
+
+      let costStr = '';
+      if (stCost > 0) costStr = '-' + stCost + '🟡';
+      if (foCost > 0) costStr += (costStr ? ' / -' + foCost + '🔵' : '-' + foCost + '🔵');
+      const stExtra = costs.fo > 0 ? Math.ceil(costs.fo / 3) : 0;
+      if (isMagic) costStr += ' <span style="font-size:9px;opacity:0.5;">(+' + stExtra + '🟡 magia)</span>';
+
+      let danoTotalCausado = 0;
+      const toastResumo = [];
+
+      if (ctx.modo === 'nenhuma' || !E) {
+        addBattleLog(actorName, 'usou <span class="log-skill-name">' + _esc(skill.name) + '</span>' + (costStr ? ' ' + costStr : '') + (skill.desc ? ' — <span style="font-size:11px;opacity:0.75;font-style:italic;">' + _esc(skill.desc) + '</span>' : ''));
+        toastResumo.push(skill.name + ' usada');
+      } else if (ctx.modo === 'ataque') {
+        const listaGolpes = ctx.golpesComAlvo.length ? ctx.golpesComAlvo : ctx.golpesRaw.map(g => ({ expr: g.expr, tipo: g.tipo, targetId: null }));
+        listaGolpes.forEach((g, idx) => {
+          const p = g.targetId && sessionPlayers ? sessionPlayers[g.targetId] : null;
+          const alvoNome = p ? (p.name || 'Jogador') : 'Alvo (offline)';
+          const caAlvo = p ? (parseInt(p.ca, 10) || 0) : 0;
+          const res = E.resolveMonsterAttack({ atq: ctx.atqBonus, ca: caAlvo, mode: ctx.rollMode, danoExpr: g.expr, kind: isMagic ? 'magia' : 'ataque' });
+          const rollTxt = res.rolls.length > 1 ? '[' + res.rolls.join(',') + ']→' + res.d20 : String(res.d20);
+          const golpeTag = listaGolpes.length > 1 ? ' (golpe ' + (idx + 1) + '/' + listaGolpes.length + ')' : '';
+
+          let secTxt = '';
+          let efsAplicados = [];
+          if (res.hit) {
+            danoTotalCausado += res.dmg;
+            if (ctx.hasSecSave && ctx.efeitosAtivos.length) {
+              const pMod = (p && p.attrs && p.attrs[ctx.secSaveAttr] !== undefined) ? (parseInt(p.attrs[ctx.secSaveAttr], 10) || 0) : 0;
+              const sv = E.resolveSaveAlvo({ mod: pMod, cd: ctx.secSaveCd, dano: 0, regra: 'anula' });
+              secTxt = ' · Save ' + ctx.secSaveAttr + ' ' + sv.d20 + (pMod >= 0 ? '+' : '') + pMod + '=<b>' + sv.total + '</b> vs CD ' + ctx.secSaveCd + ': ' + (sv.passou ? 'passou' : '<b>falhou</b>');
+              if (!sv.passou) efsAplicados = ctx.efeitosAtivos;
+            } else if (ctx.efeitosAtivos.length) {
+              efsAplicados = ctx.efeitosAtivos;
+            }
+            const ap = p ? _aplicarResultadoNoJogador(g.targetId, res.dmg, efsAplicados, actorName, skill.name) : null;
+            const efsStr = efsAplicados.length ? ' · ✨ <i>' + efsAplicados.map(e => _esc(e.texto)).join(', ') + '</i>' : '';
+            addBattleLog(actorName, 'atacou <span class="log-skill-name">' + _esc(alvoNome) + '</span> com <span class="log-skill-name">' + _esc(skill.name) + '</span>' + golpeTag + (idx === 0 && costStr ? ' ' + costStr : '') +
+              ' — d20 ' + rollTxt + (ctx.atqBonus >= 0 ? '+' : '') + ctx.atqBonus + ' = <b>' + res.total + '</b>' + (p ? ' vs CA ' + caAlvo : '') + ': ' +
+              (res.crit ? '💥 <b>CRÍTICO!</b> ' : '<b>ACERTOU</b> ') + '· <b>' + res.dmg + '</b> de dano' + (res.dmgRoll ? ' (' + _esc(res.dmgRoll.text) + ')' : '') +
+              (ap ? ' · HP ' + ap.novoHp + '/' + ap.hpMax + (ap.golpePesado ? ' 🩸' : '') : '') + secTxt + efsStr);
+            toastResumo.push(alvoNome + ': -' + res.dmg + ' HP' + (res.crit ? ' (CRIT!)' : ''));
+          } else {
+            addBattleLog(actorName, 'atacou <span class="log-skill-name">' + _esc(alvoNome) + '</span> com <span class="log-skill-name">' + _esc(skill.name) + '</span>' + golpeTag + (idx === 0 && costStr ? ' ' + costStr : '') +
+              ' — d20 ' + rollTxt + (ctx.atqBonus >= 0 ? '+' : '') + ctx.atqBonus + ' = <b>' + res.total + '</b> vs CA ' + caAlvo + ': ' + (res.fumble ? '💀 falha crítica (errou)' : 'errou'));
+            toastResumo.push(alvoNome + ': errou');
+          }
+
+          if (p && syncDb && currentSessionCode) {
+            const cRef = syncDb.ref('sessions/' + currentSessionCode + '/combatFeed');
+            const feedKey = 'matk_' + Date.now() + '_' + idx + '_' + Math.random().toString(36).slice(2, 6);
+            cRef.child(feedKey).set({
+              type: 'attack',
+              actor: actorName,
+              skillName: skill.name + golpeTag,
+              target: alvoNome,
+              hit: res.hit,
+              dmg: res.dmg,
+              ts: Date.now()
+            });
+            pruneLog(cRef, 40);
+          }
+        });
+      } else if (ctx.modo === 'save') {
+        const dmgRoll = (ctx.danoSaveExpr && ctx.danoSaveExpr.trim())
+          ? E.damageRoll({ expr: ctx.danoSaveExpr.trim(), kind: isMagic ? 'magia' : 'ataque' })
+          : null;
+        const baseDmg = dmgRoll ? dmgRoll.total : 0;
+        const batchResults = [];
+
+        if (!ctx.selectedIds.length) {
+          addBattleLog(actorName, 'usou <span class="log-skill-name">' + _esc(skill.name) + '</span>' + (costStr ? ' ' + costStr : '') +
+            ' — Teste ' + _esc(ctx.primSaveAttr) + ' CD ' + ctx.primSaveCd + (dmgRoll ? ' · Dano base: <b>' + baseDmg + '</b> (' + _esc(dmgRoll.text) + ')' : ''));
+          toastResumo.push(skill.name + (dmgRoll ? ': ' + baseDmg + ' dano' : ''));
+        } else {
+          ctx.selectedIds.forEach((pid, idx) => {
+            const p = sessionPlayers[pid];
+            if (!p) return;
+            const alvoNome = p.name || 'Jogador';
+            const pMod = (p.attrs && p.attrs[ctx.primSaveAttr] !== undefined) ? (parseInt(p.attrs[ctx.primSaveAttr], 10) || 0) : 0;
+            const r = E.resolveSaveAlvo({ mod: pMod, cd: ctx.primSaveCd, dano: baseDmg, regra: ctx.primSavePassou });
+            const efsAplicados = !r.passou ? ctx.efeitosAtivos : [];
+            const ap = _aplicarResultadoNoJogador(pid, r.dano, efsAplicados, actorName, skill.name);
+            danoTotalCausado += r.dano;
+            const efsNames = efsAplicados.map(e => e.texto + (e.duracao ? ' (' + e.duracao + 't)' : ''));
+            addBattleLog(actorName, 'usou <span class="log-skill-name">' + _esc(skill.name) + '</span> em <span class="log-skill-name">' + _esc(alvoNome) + '</span>' + (idx === 0 && costStr ? ' ' + costStr : '') +
+              ' — ' + _esc(ctx.primSaveAttr) + ' ' + r.d20 + (pMod >= 0 ? '+' : '') + pMod + ' = <b>' + r.total + '</b> vs CD ' + ctx.primSaveCd + ': ' +
+              (r.passou ? 'passou' : '<b>falhou</b>') +
+              (baseDmg ? ' · <b>' + r.dano + '</b> de dano' + (dmgRoll && idx === 0 ? ' (' + _esc(dmgRoll.text) + ')' : '') + ' · HP ' + ap.novoHp + '/' + ap.hpMax + (ap.golpePesado ? ' 🩸' : '') : '') +
+              (efsNames.length ? ' · ✨ <i>' + efsNames.map(_esc).join(', ') + '</i>' : ''));
+            batchResults.push({ target: alvoNome, passou: r.passou, dmg: r.dano, efs: efsNames });
+            toastResumo.push(alvoNome + ': ' + (r.passou ? 'passou' : 'falhou') + (r.dano ? ' (-' + r.dano + ')' : ''));
+          });
+
+          if (syncDb && currentSessionCode && batchResults.length) {
+            const cRef = syncDb.ref('sessions/' + currentSessionCode + '/combatFeed');
+            const feedKey = 'msv_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+            cRef.child(feedKey).set({
+              type: 'save_batch',
+              actor: actorName,
+              skillName: skill.name,
+              results: batchResults,
+              ts: Date.now()
+            });
+            pruneLog(cRef, 40);
+          }
+        }
+      } else if (ctx.modo === 'automatico') {
+        const targets = ctx.selectedIds.length ? ctx.selectedIds : [null];
+        const batchResults = [];
+        targets.forEach((pid, idx) => {
+          const p = pid && sessionPlayers ? sessionPlayers[pid] : null;
+          const alvoNome = p ? (p.name || 'Jogador') : 'Alvo (offline)';
+          const dmgRoll = (ctx.danoSaveExpr && ctx.danoSaveExpr.trim())
+            ? E.damageRoll({ expr: ctx.danoSaveExpr.trim(), kind: isMagic ? 'magia' : 'ataque' })
+            : { total: 0, text: '0' };
+          danoTotalCausado += dmgRoll.total;
+          const ap = p ? _aplicarResultadoNoJogador(pid, dmgRoll.total, ctx.efeitosAtivos, actorName, skill.name) : null;
+          const efsNames = ctx.efeitosAtivos.map(e => e.texto + (e.duracao ? ' (' + e.duracao + 't)' : ''));
+          addBattleLog(actorName, 'atingiu <span class="log-skill-name">' + _esc(alvoNome) + '</span> com <span class="log-skill-name">' + _esc(skill.name) + '</span>' + (idx === 0 && costStr ? ' ' + costStr : '') +
+            ' — <b>acerto automático</b>: <b>' + dmgRoll.total + '</b> de dano (' + _esc(dmgRoll.text) + ')' +
+            (ap ? ' · HP ' + ap.novoHp + '/' + ap.hpMax + (ap.golpePesado ? ' 🩸' : '') : '') +
+            (efsNames.length ? ' · ✨ <i>' + efsNames.map(_esc).join(', ') + '</i>' : ''));
+          if (p) batchResults.push({ target: alvoNome, passou: false, dmg: dmgRoll.total, efs: efsNames });
+          toastResumo.push(alvoNome + ': -' + dmgRoll.total + ' HP');
+        });
+        if (syncDb && currentSessionCode && batchResults.length) {
+          const cRef = syncDb.ref('sessions/' + currentSessionCode + '/combatFeed');
+          const feedKey = 'maut_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+          cRef.child(feedKey).set({
+            type: 'save_batch',
+            actor: actorName,
+            skillName: skill.name,
+            results: batchResults,
+            ts: Date.now()
+          });
+          pruneLog(cRef, 40);
+        }
+      }
+
+      // Roubo de vida automático
+      if (ctx.rouboVida && danoTotalCausado > 0) {
+        const curaBruta = ctx.rouboVida === 'total' ? danoTotalCausado : Math.floor(danoTotalCausado / 2);
+        const ganho = Math.max(0, Math.min((m.maxHp || 0) - (m.hp || 0), curaBruta));
+        if (ganho > 0) {
+          m.hp += ganho;
+          addBattleLog('🩸 Roubo de Vida', '<span class="log-skill-name">' + _esc(actorName) + '</span> recuperou <b>+' + ganho + ' HP</b> (' + m.hp + '/' + m.maxHp + ')');
+          toastResumo.push('+' + ganho + ' HP roubado');
+        }
+      }
+
+      saveBattleState();
+      renderBattle();
+      renderPlayers();
+      if (toastResumo.length) {
+        showToast('<span class="toast-name">' + _esc(actorName) + '</span>: ' + _esc(toastResumo.join(' | ')));
       }
     }
 
@@ -8259,9 +9151,11 @@
         html += renderBattleStat(m.id, 'fo', 'FO', m.fo, m.maxFo, foPct);
         html += '</div>';
 
-        // CA and attributes
+        // CA, Atq and attributes
+        m.atq = m.atq != null ? m.atq : 0;
         html += '<div class="battle-meta">';
         html += '<span class="battle-meta-ca">🛡️ CA: <input class="battle-edit" type="number" min="0" value="' + m.ca + '" onchange="editarCA(\'' + m.id + '\', this.value)" title="Editar CA"></span>';
+        html += '<span class="battle-meta-ca">⚔️ Atq: <input class="battle-edit" type="number" value="' + m.atq + '" onchange="editarAtq(\'' + m.id + '\', this.value)" title="Editar Bônus de Ataque"></span>';
         html += '<span class="battle-meta-ca">❤️ HP máx: <input class="battle-edit" type="number" min="1" value="' + m.maxHp + '" onchange="editarMaxHp(\'' + m.id + '\', this.value)" title="Editar HP máximo"></span>';
         // Recovery display
         let recParts = [];
@@ -8305,9 +9199,25 @@
             const totalSt = c.st + (c.fo > 0 ? Math.ceil(c.fo / 3) : 0);
             const canUse = (totalSt === 0 || m.st >= totalSt) && (c.fo === 0 || m.fo >= c.fo);
 
+            const parsedSk = window.OlaEngine && window.OlaEngine.parseMonsterSkill ? window.OlaEngine.parseMonsterSkill(sk, m) : null;
+            let skBadges = '';
+            if (parsedSk) {
+              if (parsedSk.resolucao === 'ataque') {
+                const multiLbl = parsedSk.dano && parsedSk.dano.golpes.length > 1 ? parsedSk.dano.golpes.length + '× ' : '';
+                skBadges += '<span class="ms-chip ms-chip-atk">⚔️ ' + multiLbl + _esc(parsedSk.dano ? parsedSk.dano.expr : '') + '</span>';
+                if (parsedSk.saveSecundario) skBadges += '<span class="ms-chip ms-chip-save">🎯 ' + _esc(parsedSk.saveSecundario.attr + ' ' + parsedSk.saveSecundario.cd) + '</span>';
+              } else if (parsedSk.resolucao === 'save' && parsedSk.save) {
+                skBadges += '<span class="ms-chip ms-chip-save">🎯 ' + _esc(parsedSk.save.attr + ' ' + parsedSk.save.cd) + (parsedSk.dano ? ' · ' + _esc(parsedSk.dano.expr) : '') + '</span>';
+              } else if (parsedSk.resolucao === 'automatico' && parsedSk.dano) {
+                skBadges += '<span class="ms-chip ms-chip-auto">⚡ ' + _esc(parsedSk.dano.expr) + '</span>';
+              }
+              if (parsedSk.rouboVida) skBadges += '<span class="ms-chip ms-chip-heal">🩸 Roubo</span>';
+            }
+
             html += '<div class="battle-skill-row">';
             html += '<div class="battle-skill-header">';
             html += '<span class="battle-skill-name">' + sk.name + '</span>';
+            if (skBadges) html += '<span class="ms-chips-wrap">' + skBadges + '</span>';
             if (sk.cost) {
               html += '<span class="battle-skill-cost">' + sk.cost + '</span>';
             } else {
@@ -8531,6 +9441,11 @@
       m.ca = Math.max(0, parseInt(v) || 0);
       saveBattleState(); renderBattle();
     }
+    function editarAtq(id, v) {
+      const m = battleMonsters.find(x => x.id === id); if (!m) return;
+      m.atq = parseInt(v) || 0;
+      saveBattleState(); renderBattle();
+    }
     function editarMaxHp(id, v) {
       const m = battleMonsters.find(x => x.id === id); if (!m) return;
       const novo = Math.max(1, parseInt(v) || 1), cheio = m.hp >= m.maxHp;
@@ -8604,6 +9519,22 @@
         }
       }
       return 0;
+    }
+
+    function findHtmlAtq(monsterName) {
+      var cards = document.querySelectorAll('.criatura-card');
+      for (var i = 0; i < cards.length; i++) {
+        var title = cards[i].querySelector('.base-card-title');
+        if (title && title.textContent.replace(/★\s*CRIATURA\s*ÚNICA/gi, '').trim() === monsterName) {
+          var pills = cards[i].querySelectorAll('.stat-pill');
+          for (var j = 0; j < pills.length; j++) {
+            var m = pills[j].textContent.match(/Atq:\s*([+-]?\d+)/i);
+            if (m) return parseInt(m[1], 10);
+          }
+          break;
+        }
+      }
+      return null;
     }
 
     /* ── CLEAR BATTLE ── */
@@ -8783,7 +9714,18 @@
         html += renderPlayerStat(id, 'fo', 'FO', p.foCur || 0, p.foMax || 0, foPct);
         html += '</div>';
 
-        html += '<div class="battle-meta"><span class="battle-meta-ca">CA: ' + (p.ca || 0) + '</span></div>';
+        html += '<div class="battle-meta"><span class="battle-meta-ca">🛡️ CA: ' + (p.ca || 0) + '</span>';
+        if (p.attrs && typeof p.attrs === 'object') {
+          html += '<div class="battle-meta-attr">';
+          ['FOR', 'DES', 'CON', 'INT', 'CAR', 'SAB'].forEach(attr => {
+            if (p.attrs[attr] !== undefined) {
+              const v = parseInt(p.attrs[attr], 10) || 0;
+              html += '<span>' + attr + ': <span class="attr-val">' + (v >= 0 ? '+' : '') + v + '</span></span>';
+            }
+          });
+          html += '</div>';
+        }
+        html += '</div>';
 
         html += '<div class="battle-player-damage-row">';
         html += '<select id="atacante-' + id + '">' + monsterOptions + '</select>';

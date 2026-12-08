@@ -254,6 +254,220 @@
     return { ok: true, expr: expr === '0' ? '' : expr, extra: extra, tipo: d.tipo || null, alt: d.alt || null, golpes: d.golpes || d.ataques || null };
   }
 
+  /* ───────── Habilidades de Monstros (Bestiário) ───────── */
+  function rollD20(o) {
+    o = o || {};
+    var rng = o.rng || Math.random;
+    var r1 = o.d20 != null ? o.d20 : 1 + Math.floor(rng() * 20);
+    if (o.mode === 'vantagem' || o.mode === 'desvantagem') {
+      var r2 = o.d20b != null ? o.d20b : 1 + Math.floor(rng() * 20);
+      var chosen = o.mode === 'vantagem' ? Math.max(r1, r2) : Math.min(r1, r2);
+      return { d20: chosen, rolls: [r1, r2], mode: o.mode };
+    }
+    return { d20: r1, rolls: [r1], mode: 'normal' };
+  }
+
+  /**
+   * Resolve um ataque de monstro contra a CA de um jogador.
+   * 20 natural sempre acerta e dobra dados base; 1 natural sempre erra; total >= ca acerta.
+   */
+  function resolveMonsterAttack(o) {
+    o = o || {};
+    var atq = parseInt(o.atq, 10) || 0;
+    var ca = parseInt(o.ca, 10) || 0;
+    var r20 = rollD20({ d20: o.d20, d20b: o.d20b, mode: o.mode || 'normal', rng: o.rng });
+    var total = r20.d20 + atq;
+    var crit = r20.d20 === 20;
+    var fumble = r20.d20 === 1;
+    var hit = crit || (!fumble && total >= ca);
+    var dmgRoll = null;
+    if (hit && o.danoExpr && String(o.danoExpr).trim()) {
+      dmgRoll = damageRoll({ expr: o.danoExpr, flat: o.flat || 0, crit: crit, buffs: o.buffs || [], kind: o.kind || 'ataque', rng: o.rng });
+    }
+    return {
+      d20: r20.d20,
+      rolls: r20.rolls,
+      mode: r20.mode,
+      atq: atq,
+      total: total,
+      ca: ca,
+      crit: crit,
+      fumble: fumble,
+      hit: hit,
+      dmg: dmgRoll ? dmgRoll.total : 0,
+      dmgRoll: dmgRoll
+    };
+  }
+
+  var MONSTER_STATUS_MAP = [
+    { re: /\blent[oa]s?\b/i, nome: 'Lento' },
+    { re: /\bderrubad[oa]s?\b|\bderruba\b|\bou\s+cai\b/i, nome: 'Derrubado' },
+    { re: /\bagarrad[oa]s?\b|\bagarra\b/i, nome: 'Agarrado' },
+    { re: /\bparalisad[oa]s?\b/i, nome: 'Paralisado' },
+    { re: /\bsangrando\b|\bsangramento\b|\bsangra\b/i, nome: 'Sangrando' },
+    { re: /\benvenenad[oa]s?\b/i, nome: 'Envenenado' },
+    { re: /\bsilenciad[oa]s?\b|\bsil[êe]ncio\b/i, nome: 'Silenciado' },
+    { re: /\bseduzid[oa]s?\b/i, nome: 'Seduzido' },
+    { re: /\benfraquecid[oa]s?\b/i, nome: 'Enfraquecido' },
+    { re: /\bceg[oa]s?\b/i, nome: 'Cego' },
+    { re: /\batordoad[oa]s?\b/i, nome: 'Atordoado' },
+    { re: /\bamedrontad[oa]s?\b|\bapavorad[oa]s?\b/i, nome: 'Amedrontado' },
+    { re: /\btont[oa]s?\b/i, nome: 'Tonto' },
+    { re: /\bpres[oa]s?\b|\bimobilizad[oa]s?\b/i, nome: 'Preso' },
+    { re: /\bmarcad[oa]s?\b/i, nome: 'Marcado' },
+    { re: /\bqueimando\b|\binflamad[oa]s?\b/i, nome: 'Queimando' },
+    { re: /\bpetrificad[oa]s?\b/i, nome: 'Petrificado' },
+    { re: /\babalad[oa]s?\b/i, nome: 'Abalado' },
+    { re: /\bconfus[oa]s?\b/i, nome: 'Confuso' },
+    { re: /\bdoen[çc]a\b/i, nome: 'Doença' }
+  ];
+
+  var DANO_TIPOS_RE = /\b(perfurante|contundente|cortante|fogo|gelo|frio|raio|trov[ãa]o|necr[óo]tico|radiante|arcano|ps[íi]quico|veneno|[áa]cido|sombrio|luz|escurid[ãa]o|terra|[áa]gua|elemental)(?:\s*\+\s*(?:perfurante|contundente|cortante|fogo|gelo|frio|raio|trov[ãa]o|necr[óo]tico|radiante|arcano|ps[íi]quico|veneno|[áa]cido|sombrio))?/i;
+
+  function _decodeHtmlBasic(s) {
+    return String(s == null ? '' : s)
+      .replace(/&#(\d+);/g, function (_, n) { return String.fromCharCode(parseInt(n, 10)); })
+      .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"');
+  }
+
+  /**
+   * Analisa uma habilidade de monstro ({ name, cost, desc }) do Bestiário e extrai
+   * estrutura pronta para automação de combate (ataque, save, multi-ataque, efeitos, roubo de vida).
+   */
+  function parseMonsterSkill(skill, monster) {
+    skill = skill || {};
+    monster = monster || {};
+    var name = _decodeHtmlBasic(skill.name || '').trim();
+    var desc = _decodeHtmlBasic(skill.desc || '').replace(/\s+/g, ' ').trim();
+    var tipoAcao = /passiva/i.test(name) ? 'passiva'
+      : /r[áa]pida/i.test(name) ? 'rapida'
+      : /livre/i.test(name) ? 'livre'
+      : 'padrao';
+
+    // Save (ex.: "CON 12", "DES 14", "FOR 14", "CD 13 de SAB")
+    var save = null;
+    var sm = desc.match(/\b(FOR|DES|CON|INT|SAB|CAR)\s*(?:CD\s*)?(\d{1,2})\b/i);
+    if (!sm) {
+      var sm2 = desc.match(/\bCD\s*(\d{1,2})\s*(?:de\s*)?(FOR|DES|CON|INT|SAB|CAR)\b/i);
+      if (sm2) sm = [sm2[0], sm2[2], sm2[1]];
+    }
+    if (sm) {
+      var passou = /reduz\s+[àa]\s+metade|metade\s+do\s+dano/i.test(desc) ? 'metade' : 'anula';
+      save = { attr: sm[1].toUpperCase(), cd: parseInt(sm[2], 10), passou: passou };
+    }
+
+    // Área / múltiplos alvos
+    var isArea = /\b(cone\s+de|linha\s+reta|em\s+linha|blocos\s+ao\s+redor|em\s+\d+\s*blocos|todos\s+no\s+caminho|inimigos\s+em|criaturas\s+em|em\s+[áa]rea|todos\s+os\s+inimigos|todos\s+os\s+alvos|ao\s+redor)\b/i.test(desc);
+
+    // Multi-ataque (ex.: "Dois ataques: 1d8+4 contundente e 1d6+4 perfurante", "Três ataques: 1d6+4 cada")
+    var golpes = [];
+    var multiCount = 1;
+    var mMulti = desc.match(/\b(dois|duas|2|tr[êe]s|3|quatro|4)\s+ataques\b/i);
+    if (mMulti) {
+      var w = mMulti[1].toLowerCase();
+      multiCount = (w === 'dois' || w === 'duas' || w === '2') ? 2
+        : (w === 'três' || w === 'tres' || w === '3') ? 3 : 4;
+    }
+
+    // Extrair expressões de dano relevantes (ignorando cura, redução, reforços, dano extra condicional)
+    var diceRe = /(\d+d\d+(?:\s*[+-]\s*\d+)?)/gi;
+    var dm, primaryDano = null;
+    var candidateDice = [];
+    while ((dm = diceRe.exec(desc))) {
+      var idx = dm.index;
+      var before = desc.slice(Math.max(0, idx - 40), idx).toLowerCase();
+      var after = desc.slice(idx + dm[0].length, idx + dm[0].length + 40).toLowerCase();
+      var exprClean = dm[1].replace(/\s+/g, '');
+      // Ignora dados que claramente não são dano do golpe principal
+      if (/(?:cura|curam|recupera|reduz\s+pr[óo]ximo|chegam|guardas|queda\s*\()/.test(before)) continue;
+      if (/^\s*(?:guardas|criaturas|turnos?|blocos?)/.test(after)) continue;
+      if (/(?:extra|adicional|parede:|se\s+o\s+alvo|se\s+acertar|se\s+dois|abaixo\s+de|dano\s+autom[áa]tico|por\s+turno)/.test(before) && candidateDice.length > 0) continue;
+      if (/^\s*(?:de\s+dano\s+por\s+turno|por\s+turno)/.test(after) && candidateDice.length > 0) continue;
+      var tm = after.match(DANO_TIPOS_RE);
+      candidateDice.push({ expr: exprClean, tipo: tm ? tm[0].toLowerCase() : '' });
+    }
+
+    if (multiCount > 1 && candidateDice.length >= 1) {
+      if (candidateDice.length >= multiCount) {
+        golpes = candidateDice.slice(0, multiCount);
+      } else {
+        for (var gi = 0; gi < multiCount; gi++) {
+          golpes.push({ expr: candidateDice[0].expr, tipo: candidateDice[0].tipo });
+        }
+      }
+      primaryDano = { expr: golpes[0].expr, tipo: golpes[0].tipo, golpes: golpes };
+    } else if (candidateDice.length >= 1) {
+      primaryDano = { expr: candidateDice[0].expr, tipo: candidateDice[0].tipo, golpes: [candidateDice[0]] };
+    }
+
+    // Duração padrão mencionada no texto
+    var durMatch = desc.match(/(?:por|,)\s*(\d+)\s*turnos?/i);
+    var duracaoPadrao = durMatch ? parseInt(durMatch[1], 10) : 1;
+
+    // Efeitos / Status
+    var efeitos = [];
+    var debuffDado = desc.match(/-(\d+)\s*dados?\s*(?:de\s*(?:dano|ataque))?/i);
+    if (debuffDado) {
+      var valD = Math.min(TETO_DADOS, Math.max(1, parseInt(debuffDado[1], 10) || 1));
+      efeitos.push({ tipo: 'debuff_dado', valor: valD, texto: '−' + valD + 'd de dano', duracao: duracaoPadrao, consome: null });
+    }
+    if (/\bdesvantagem\b/i.test(desc) && !/ao\s+perceber\s+desvantagem/i.test(desc)) {
+      efeitos.push({ tipo: 'desvantagem', valor: 1, texto: 'Desvantagem', duracao: duracaoPadrao, consome: 'proximo_teste' });
+    }
+    MONSTER_STATUS_MAP.forEach(function (st) {
+      if (st.re.test(desc)) {
+        // Evita duplicar se já existe mesmo texto
+        if (!efeitos.some(function (e) { return e.texto === st.nome; })) {
+          efeitos.push({ tipo: 'status', valor: 0, texto: st.nome, duracao: duracaoPadrao, consome: null });
+        }
+      }
+    });
+
+    // Roubo de vida (cura o monstro baseado no dano)
+    var rouboVida = null;
+    if (/(?:cura|recupera)[^.]*(?:todo\s+o\s+dano|igual\s+ao\s+dano|100%\s+do\s+dano)/i.test(desc)) {
+      rouboVida = 'total';
+    } else if (/(?:cura|recupera)[^.]*metade\s+do\s+dano/i.test(desc)) {
+      rouboVida = 'metade';
+    }
+
+    // Cooldown / TR
+    var trMatch = desc.match(/\bTR:\s*(\d+)/i);
+    var tr = trMatch ? parseInt(trMatch[1], 10) : null;
+
+    // Determinar tipo de resolução
+    var resolucao = 'nenhuma';
+    var savePrimario = null;
+    var saveSecundario = null;
+    if (tipoAcao !== 'passiva') {
+      var isPureSave = save && (isArea || save.passou === 'metade' || !primaryDano);
+      if (isPureSave) {
+        resolucao = 'save';
+        savePrimario = save;
+      } else if (primaryDano) {
+        resolucao = /acerto\s+autom[áa]tico/i.test(desc) ? 'automatico' : 'ataque';
+        if (save) saveSecundario = save;
+      }
+    }
+
+    return {
+      name: name,
+      cost: skill.cost || '',
+      desc: desc,
+      tipoAcao: tipoAcao,
+      resolucao: resolucao,
+      atq: monster.atq != null ? (parseInt(monster.atq, 10) || 0) : 0,
+      dano: primaryDano,
+      save: savePrimario,
+      saveSecundario: saveSecundario,
+      isArea: isArea,
+      efeitos: efeitos,
+      rouboVida: rouboVida,
+      ignoraArmadura: /ignora\s+armadura/i.test(desc),
+      tr: tr
+    };
+  }
+
   /* ───────── Validador do mec ───────── */
   var V = {
     top: 'v id nome revisado origem acao recurso custo dano cura alvos resolucao efeitos escala opcoes uso requisito preparo usa_arma automacao manual duvidas elemento distribuicao perguntas manutencao nivel_minimo duracao se_matar_recupera_st on_kill'.split(' '),
@@ -310,5 +524,6 @@
     parseExpr: parseExpr, fmt: fmt, applyModifiers: applyModifiers, roll: roll, temDados: temDados,
     diceDelta: diceDelta, addBuff: addBuff, tickTurn: tickTurn, removeBuffs: removeBuffs, damageRoll: damageRoll,
     cdMagica: cdMagica, cdFisica: cdFisica, resolveCD: resolveCD, rollSave: rollSave, applySave: applySave,
-    taxaSt: taxaSt, scaleSpell: scaleSpell, danoExpr: danoExpr, composeDano: composeDano, resolveSaveAlvo: resolveSaveAlvo, efeitosAlvo: efeitosAlvo, validateMec: validateMec };
+    taxaSt: taxaSt, scaleSpell: scaleSpell, danoExpr: danoExpr, composeDano: composeDano, resolveSaveAlvo: resolveSaveAlvo, efeitosAlvo: efeitosAlvo, validateMec: validateMec,
+    rollD20: rollD20, resolveMonsterAttack: resolveMonsterAttack, parseMonsterSkill: parseMonsterSkill };
 });
