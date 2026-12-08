@@ -4690,7 +4690,7 @@
 
     #combat-transition-overlay.active {
       display: flex;
-      animation: combatOverlayFade 0.88s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      animation: combatOverlayFade 1.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
     .cto-vignette {
@@ -4709,15 +4709,15 @@
       transform: scaleX(0);
     }
 
-    .cto-line.top { top: calc(50% - 42px); animation: ctoSlash 0.82s ease-out forwards; }
-    .cto-line.bot { top: calc(50% + 42px); animation: ctoSlash 0.82s ease-out forwards; }
+    .cto-line.top { top: calc(50% - 42px); animation: ctoSlash 1.48s ease-out forwards; }
+    .cto-line.bot { top: calc(50% + 42px); animation: ctoSlash 1.48s ease-out forwards; }
 
     .cto-banner {
       position: relative;
       text-align: center;
       padding: 14px 36px;
       background: linear-gradient(90deg, transparent 0%, rgba(18, 10, 14, 0.88) 20%, rgba(18, 10, 14, 0.88) 80%, transparent 100%);
-      animation: ctoTitlePop 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      animation: ctoTitlePop 1.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
 
     .cto-title {
@@ -9814,26 +9814,49 @@
       document.body.classList.remove('combat-heal-open');
     }
 
+    let _fightAudio = null;
+    try { _fightAudio = new Audio('sons/fight.mp3'); _fightAudio.preload = 'auto'; } catch (_) { _fightAudio = null; }
+
     function dispararTransicaoCombate() {
+      let animDisparada = false;
+      const iniciarAnimacaoVisual = () => {
+        if (animDisparada) return;
+        animDisparada = true;
+        const ov = document.getElementById('combat-transition-overlay');
+        if (ov) {
+          ov.classList.remove('active');
+          void ov.offsetWidth;
+          ov.classList.add('active');
+          setTimeout(() => ov.classList.remove('active'), 1600);
+        }
+        document.body.classList.remove('combat-entering');
+        void document.body.offsetWidth;
+        document.body.classList.add('combat-entering');
+        setTimeout(() => document.body.classList.remove('combat-entering'), 600);
+      };
+
       try {
         const master = (typeof window.getMasterVolume === 'function') ? window.getMasterVolume() : 0.35;
         if (master > 0) {
-          const sfx = new Audio('sons/fight.mp3');
-          sfx.volume = Math.max(0, Math.min(1, 0.75 * master));
-          sfx.play().catch(() => { });
+          const sfx = _fightAudio || new Audio('sons/fight.mp3');
+          _fightAudio = sfx;
+          sfx.pause();
+          try { sfx.currentTime = 0.08; } catch (_) { }
+          sfx.volume = Math.max(0, Math.min(1, master));
+          const onPlay = () => {
+            sfx.removeEventListener('playing', onPlay);
+            iniciarAnimacaoVisual();
+          };
+          sfx.addEventListener('playing', onPlay);
+          const p = sfx.play();
+          if (p && typeof p.catch === 'function') {
+            p.catch(() => { sfx.removeEventListener('playing', onPlay); iniciarAnimacaoVisual(); });
+          }
+          setTimeout(iniciarAnimacaoVisual, 150);
+          return;
         }
       } catch (_) { }
-      const ov = document.getElementById('combat-transition-overlay');
-      if (ov) {
-        ov.classList.remove('active');
-        void ov.offsetWidth;
-        ov.classList.add('active');
-        setTimeout(() => ov.classList.remove('active'), 920);
-      }
-      document.body.classList.remove('combat-entering');
-      void document.body.offsetWidth;
-      document.body.classList.add('combat-entering');
-      setTimeout(() => document.body.classList.remove('combat-entering'), 560);
+      iniciarAnimacaoVisual();
     }
 
     function initCombatMode() {
