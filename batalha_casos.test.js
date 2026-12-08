@@ -827,6 +827,61 @@ testCase('Bestiário Auto', '7.8 Roubo de vida cura monstro após causar dano re
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
+// 8. TESTES RÁPIDOS E ANIMAÇÕES DE 20 NATURAL / 1 NATURAL (FICHA)
+// ─────────────────────────────────────────────────────────────────────────────
+console.log('\n--- 8. TESTES RÁPIDOS E ANIMAÇÕES DE 20/1 NATURAL ---');
+
+testCase('Teste Rápido', '8.1 Teste rápido de atributo soma corretamente o modificador sem proficiência', () => {
+  const r = E.resolveQuickCheck({ d20: 14, mod: 3, prof: 4, isProficiente: false });
+  assert.strictEqual(r.bonus, 3);
+  assert.strictEqual(r.total, 17);
+  assert.strictEqual(r.nat20, false);
+  assert.strictEqual(r.nat1, false);
+  assert.strictEqual(r.triggerCine, null);
+});
+
+testCase('Teste Rápido', '8.2 Teste rápido de perícia proficiente (ex: Intuição) soma atributo + proficiência', () => {
+  const r = E.resolveQuickCheck({ d20: 12, mod: 2, prof: 3, isProficiente: true });
+  assert.strictEqual(r.bonus, 5);
+  assert.strictEqual(r.total, 17);
+});
+
+testCase('Teste Rápido', '8.3 Vantagem e Desvantagem selecionam o maior/menor d20 corretamente', () => {
+  const adv = E.resolveQuickCheck({ d20: 6, d20b: 18, mode: 'vantagem', mod: 4 });
+  assert.strictEqual(adv.d20, 18);
+  assert.strictEqual(adv.total, 22);
+
+  const dis = E.resolveQuickCheck({ d20: 19, d20b: 4, mode: 'desvantagem', mod: 4 });
+  assert.strictEqual(dis.d20, 4);
+  assert.strictEqual(dis.total, 8);
+});
+
+testCase('Teste Rápido', '8.4 20 Natural aciona flag nat20 e animação cinematográfica "nat20"', () => {
+  const r = E.resolveQuickCheck({ d20: 20, mod: 5, prof: 3, isProficiente: true });
+  assert.strictEqual(r.nat20, true);
+  assert.strictEqual(r.nat1, false);
+  assert.strictEqual(r.triggerCine, 'nat20');
+  assert.strictEqual(r.total, 28);
+});
+
+testCase('Teste Rápido', '8.5 1 Natural aciona flag nat1 e animação cinematográfica "crit" (falha crítica)', () => {
+  const r = E.resolveQuickCheck({ d20: 1, mod: 5 });
+  assert.strictEqual(r.nat1, true);
+  assert.strictEqual(r.nat20, false);
+  assert.strictEqual(r.triggerCine, 'crit');
+  assert.strictEqual(r.total, 6);
+});
+
+testCase('Teste Rápido', '8.6 Ficha final.html vincula Teste Rápido, Ataques, Morte e Iniciativa às animações 20/1', () => {
+  const fs = require('fs');
+  const fichaHtml = fs.readFileSync(require('path').join(__dirname, 'Ficha final.html'), 'utf8');
+  assert.ok(fichaHtml.includes('window.dxAttackRoll(res.d20, fullLabel, res.bonus'), 'executarTesteRapido deve usar window.dxAttackRoll');
+  assert.ok(fichaHtml.includes("window.dxPublishRoll(20, roll, 'Teste de morte')"), 'Teste de morte deve usar window.dxPublishRoll');
+  assert.ok(fichaHtml.includes("window.dxPublishRoll(20, roll, 'Iniciativa')"), 'Iniciativa deve usar window.dxPublishRoll');
+  assert.ok(fichaHtml.includes("cinePlay('nat20'") && fichaHtml.includes("cinePlay('crit'"), 'Sistema de rolagens deve disparar cinePlay para 20 e 1 natural');
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
 // RESUMO FINAL
 // ─────────────────────────────────────────────────────────────────────────────
 console.log('\n================================================================');

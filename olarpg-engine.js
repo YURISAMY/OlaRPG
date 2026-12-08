@@ -468,6 +468,33 @@
     };
   }
 
+  /**
+   * Resolve um Teste Rápido (atributo ou perícia) com suporte a vantagem/desvantagem
+   * e sinalização explícita das animações de 20 natural ('nat20') e 1 natural ('crit').
+   */
+  function resolveQuickCheck(o) {
+    o = o || {};
+    var mod = parseInt(o.mod, 10) || 0;
+    var prof = o.isProficiente ? (parseInt(o.prof, 10) || 0) : 0;
+    var bonus = mod + prof;
+    var r20 = rollD20({ d20: o.d20, d20b: o.d20b, mode: o.mode || 'normal', rng: o.rng });
+    var total = r20.d20 + bonus;
+    var nat20 = r20.d20 === 20;
+    var nat1 = r20.d20 === 1;
+    return {
+      d20: r20.d20,
+      rolls: r20.rolls,
+      mode: r20.mode,
+      mod: mod,
+      prof: prof,
+      bonus: bonus,
+      total: total,
+      nat20: nat20,
+      nat1: nat1,
+      triggerCine: nat20 ? 'nat20' : (nat1 ? 'crit' : null)
+    };
+  }
+
   /* ───────── Validador do mec ───────── */
   var V = {
     top: 'v id nome revisado origem acao recurso custo dano cura alvos resolucao efeitos escala opcoes uso requisito preparo usa_arma automacao manual duvidas elemento distribuicao perguntas manutencao nivel_minimo duracao se_matar_recupera_st on_kill'.split(' '),
@@ -525,5 +552,5 @@
     diceDelta: diceDelta, addBuff: addBuff, tickTurn: tickTurn, removeBuffs: removeBuffs, damageRoll: damageRoll,
     cdMagica: cdMagica, cdFisica: cdFisica, resolveCD: resolveCD, rollSave: rollSave, applySave: applySave,
     taxaSt: taxaSt, scaleSpell: scaleSpell, danoExpr: danoExpr, composeDano: composeDano, resolveSaveAlvo: resolveSaveAlvo, efeitosAlvo: efeitosAlvo, validateMec: validateMec,
-    rollD20: rollD20, resolveMonsterAttack: resolveMonsterAttack, parseMonsterSkill: parseMonsterSkill };
+    rollD20: rollD20, resolveMonsterAttack: resolveMonsterAttack, parseMonsterSkill: parseMonsterSkill, resolveQuickCheck: resolveQuickCheck };
 });

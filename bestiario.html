@@ -1945,6 +1945,784 @@
     .roll-init-btn-m:hover {
       background: rgba(201, 146, 26, 0.25);
     }
+    /* ════════════ REWORK VISUAL: MESA DE COMANDO MEDIEVAL (3 COLUNAS) ════════════ */
+    #tab-battle {
+      max-width: 100%;
+      margin: 0 auto;
+      padding: 10px 14px 14px;
+    }
+
+    #tab-battle .battle-command-deck {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: linear-gradient(180deg, #121016 0%, #0b0a0f 100%);
+      border: 1px solid rgba(201, 146, 26, 0.42);
+      border-top: 2px solid #c9921a;
+      border-radius: 6px;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 220, 130, 0.14);
+      padding: 8px 14px;
+      margin-bottom: 12px;
+      gap: 8px;
+    }
+
+    #tab-battle .command-deck-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    #tab-battle .sync-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin: 0;
+      padding: 0;
+      background: transparent;
+      border: none;
+    }
+
+    #tab-battle .sync-bar input {
+      width: 112px;
+      padding: 5px 8px;
+      font-size: 11px;
+      background: #17151f;
+      border: 1px solid rgba(201, 146, 26, 0.35);
+      border-radius: 4px;
+      color: #f5ead6;
+    }
+
+    #tab-battle .sync-bar button {
+      padding: 5px 10px;
+      font-size: 11px;
+    }
+
+    /* OVERVIEW TÁTICO NO TOPO */
+    .tactical-overview {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      flex: 1;
+      justify-content: center;
+    }
+
+    .ov-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid rgba(201, 146, 26, 0.25);
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 11px;
+      color: #eadbc0;
+      white-space: nowrap;
+    }
+
+    .ov-pill-turn {
+      background: linear-gradient(135deg, rgba(201, 146, 26, 0.24), rgba(120, 75, 10, 0.28));
+      border-color: rgba(243, 195, 88, 0.65);
+      color: #ffe394;
+      font-weight: bold;
+      box-shadow: 0 0 12px rgba(201, 146, 26, 0.18);
+    }
+
+    .ov-pill-alert {
+      background: rgba(201, 42, 42, 0.25);
+      border-color: rgba(255, 90, 90, 0.65);
+      color: #ffb3b3;
+      animation: ovPulse 1.8s infinite;
+    }
+
+    @keyframes ovPulse {
+      0%, 100% { box-shadow: 0 0 0 rgba(255, 70, 70, 0); }
+      50% { box-shadow: 0 0 10px rgba(255, 70, 70, 0.45); }
+    }
+
+    .ov-bar {
+      width: 44px;
+      height: 5px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .ov-bar-fill {
+      height: 100%;
+      border-radius: 3px;
+      transition: width 0.25s ease;
+    }
+
+    .ov-bar-fill.party { background: linear-gradient(90deg, #2ecc71, #55efc4); }
+    .ov-bar-fill.party.low { background: linear-gradient(90deg, #e74c3c, #ff7675); }
+    .ov-bar-fill.enemy { background: linear-gradient(90deg, #c0392b, #e17055); }
+
+    /* BOTÕES UTILITÁRIOS DO DECK */
+    .btn-deck-util {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(201, 146, 26, 0.35);
+      border-radius: 4px;
+      color: #e6d5b8;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 11px;
+      padding: 6px 10px;
+      cursor: pointer;
+      transition: all 0.18s;
+      white-space: nowrap;
+    }
+
+    .btn-deck-util:hover, .btn-deck-util.active {
+      background: rgba(201, 146, 26, 0.22);
+      border-color: #f3c358;
+      color: #fff;
+    }
+
+    /* DROPDOWN DE EFEITOS DA MESA */
+    .fx-dropdown-wrap {
+      position: relative;
+      display: inline-flex;
+    }
+
+    .fx-dropdown-menu {
+      display: none;
+      position: absolute;
+      top: calc(100% + 6px);
+      right: 0;
+      width: 250px;
+      background: #13111a;
+      border: 1px solid rgba(201, 146, 26, 0.55);
+      border-radius: 6px;
+      padding: 8px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.85);
+      z-index: 90;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+    }
+
+    .fx-dropdown-menu.open {
+      display: grid;
+    }
+
+    .fx-dropdown-menu .fx-btn {
+      width: 100%;
+      text-align: left;
+      padding: 5px 7px;
+      font-size: 11px;
+    }
+
+    /* MESA DE COMANDO 3 COLUNAS */
+    .battle-desk {
+      display: grid;
+      grid-template-columns: minmax(270px, 310px) minmax(0, 1fr) minmax(270px, 320px);
+      gap: 12px;
+      height: calc(100vh - 150px);
+      min-height: 520px;
+      align-items: stretch;
+    }
+
+    .battle-desk.log-hidden {
+      grid-template-columns: minmax(270px, 320px) minmax(0, 1fr);
+    }
+
+    .battle-desk.log-hidden .desk-sidebar {
+      display: none;
+    }
+
+    .desk-col {
+      display: flex;
+      flex-direction: column;
+      background: linear-gradient(180deg, rgba(17, 15, 22, 0.96) 0%, rgba(11, 10, 15, 0.98) 100%);
+      border: 1px solid rgba(201, 146, 26, 0.24);
+      border-radius: 7px;
+      overflow: hidden;
+      box-shadow: 0 8px 26px rgba(0, 0, 0, 0.55);
+      min-height: 0;
+    }
+
+    .desk-col-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      background: linear-gradient(90deg, rgba(201, 146, 26, 0.14) 0%, rgba(18, 15, 22, 0.6) 100%);
+      border-bottom: 1px solid rgba(201, 146, 26, 0.25);
+      flex-shrink: 0;
+    }
+
+    .desk-col-title {
+      font-family: 'Cinzel', serif;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      color: #f3c358;
+      margin: 0;
+    }
+
+    .desk-col-count {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 11px;
+      padding: 1px 7px;
+      border-radius: 10px;
+      background: rgba(201, 146, 26, 0.18);
+      border: 1px solid rgba(201, 146, 26, 0.4);
+      color: #ffd978;
+    }
+
+    .desk-col-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px;
+      min-height: 0;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(201, 146, 26, 0.4) rgba(0, 0, 0, 0.2);
+    }
+
+    .desk-col-body::-webkit-scrollbar { width: 6px; }
+    .desk-col-body::-webkit-scrollbar-track { background: rgba(0, 0, 0, 0.25); }
+    .desk-col-body::-webkit-scrollbar-thumb { background: rgba(201, 146, 26, 0.35); border-radius: 3px; }
+    .desk-col-body::-webkit-scrollbar-thumb:hover { background: rgba(201, 146, 26, 0.65); }
+
+    /* COLUNA ESQUERDA: JOGADORES COMPACTOS + EXPANSÃO */
+    #tab-battle #players-container {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin: 0;
+    }
+
+    .p-card {
+      background: #13121a;
+      border: 1px solid rgba(90, 139, 232, 0.28);
+      border-left: 3px solid #4a7bd8;
+      border-radius: 6px;
+      overflow: hidden;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .p-card.is-active-turn {
+      border-color: #f3c358;
+      border-left-color: #f3c358;
+      box-shadow: 0 0 18px rgba(243, 195, 88, 0.28);
+    }
+
+    .p-card.is-critical {
+      border-left-color: #e74c3c;
+      border-color: rgba(231, 76, 60, 0.55);
+    }
+
+    .p-card-summary {
+      padding: 8px 10px;
+      cursor: pointer;
+      user-select: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .p-card-summary:hover {
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .p-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .p-card-name {
+      font-family: 'Cinzel', serif;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #f5ead6;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .p-card-badges {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 10.5px;
+      color: #b8ae9e;
+      flex-shrink: 0;
+    }
+
+    .p-mini-bars {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .p-mini-stat {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .p-mini-lbl {
+      display: flex;
+      justify-content: space-between;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 10px;
+      color: #d6c5a3;
+    }
+
+    .p-mini-track {
+      height: 5px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .p-mini-fill {
+      height: 100%;
+      border-radius: 3px;
+      transition: width 0.25s ease;
+    }
+
+    .p-mini-fill.hp { background: linear-gradient(90deg, #b83227, #e74c3c); }
+    .p-mini-fill.st { background: linear-gradient(90deg, #b78516, #f1c40f); }
+    .p-mini-fill.fo { background: linear-gradient(90deg, #2962b8, #4ea1ff); }
+
+    /* GAVETA EXPANDIDA DO JOGADOR */
+    .p-card-drawer {
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(0, 0, 0, 0.35);
+      padding: 8px 10px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .p-drawer-tabs {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .p-drawer-tab {
+      flex: 1;
+      min-width: 44px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 4px;
+      color: #b8ae9e;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 10px;
+      padding: 4px 4px;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .p-drawer-tab.active {
+      background: rgba(201, 146, 26, 0.24);
+      border-color: #f3c358;
+      color: #ffd978;
+      font-weight: bold;
+    }
+
+    .p-drawer-pane {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .p-quick-adj {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+    }
+
+    .p-adj-box {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 4px;
+      padding: 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 10px;
+    }
+
+    .p-adj-btns {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .p-adj-btns button {
+      width: 20px;
+      height: 20px;
+      border-radius: 3px;
+      border: 1px solid rgba(201, 146, 26, 0.35);
+      background: #1a1824;
+      color: #f5ead6;
+      cursor: pointer;
+      font-size: 12px;
+      line-height: 1;
+    }
+
+    .p-adj-btns input {
+      width: 34px;
+      text-align: center;
+      background: #0f0e15;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 3px;
+      color: #fff;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 11px;
+      padding: 1px;
+    }
+
+    .p-fx-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+    }
+
+    .p-fx-grid .fx-btn {
+      font-size: 10.5px;
+      padding: 4px 6px;
+      text-align: left;
+    }
+
+    /* COLUNA CENTRAL: MONSTROS (COMPACTO E DETALHADO) */
+    #tab-battle #battle-container {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+      grid-auto-rows: max-content;
+      gap: 12px;
+      align-items: start;
+      align-content: start;
+    }
+
+    #tab-battle .battle-monster {
+      background: linear-gradient(180deg, #14121b 0%, #0d0c12 100%);
+      border: 1px solid rgba(201, 64, 64, 0.3);
+      border-radius: 6px;
+      padding: 10px 12px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.55);
+      transition: border-color 0.2s, box-shadow 0.2s;
+      min-width: 0;
+      height: auto;
+      overflow: visible;
+    }
+
+    #tab-battle .battle-monster.boss-tier.boss-lendario,
+    #tab-battle .battle-monster.boss-tier.boss-mortal {
+      grid-column: 1 / -1 !important;
+    }
+
+    #tab-battle .battle-monster.is-active-turn {
+      border-color: #f3c358;
+      box-shadow: 0 0 22px rgba(243, 195, 88, 0.32), inset 0 0 12px rgba(243, 195, 88, 0.08);
+    }
+
+    #tab-battle .battle-monster.is-dead {
+      opacity: 0.55;
+      filter: grayscale(0.4);
+    }
+
+    .turn-crown-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 9.5px;
+      letter-spacing: 0.1em;
+      padding: 1px 7px;
+      border-radius: 3px;
+      background: linear-gradient(90deg, rgba(201, 146, 26, 0.35), rgba(243, 195, 88, 0.18));
+      border: 1px solid #f3c358;
+      color: #ffe394;
+      margin-bottom: 5px;
+    }
+
+    .m-compact-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+
+    .m-compact-title {
+      font-family: 'Cinzel', serif;
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+
+    .m-compact-sub {
+      font-size: 11px;
+      color: rgba(245, 234, 214, 0.48);
+      font-style: italic;
+    }
+
+    .m-compact-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 7px;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 10.5px;
+      color: #cfc5b4;
+    }
+
+    .m-compact-stats {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) minmax(0, 1fr);
+      gap: 5px;
+      margin-bottom: 8px;
+      width: 100%;
+    }
+
+    .m-cstat {
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 4px;
+      padding: 4px 5px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .m-cstat-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 2px;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 9.5px;
+      white-space: nowrap;
+      min-width: 0;
+    }
+
+    .m-cstat-ctrl {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+
+    .m-cstat-ctrl button {
+      width: 16px;
+      height: 16px;
+      border-radius: 3px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: #1b1925;
+      color: #f5ead6;
+      font-size: 10px;
+      cursor: pointer;
+      padding: 0;
+      line-height: 1;
+    }
+
+    .m-cstat-ctrl button:hover {
+      border-color: #f3c358;
+      color: #ffd978;
+    }
+
+    .m-cstat-ctrl input {
+      width: 26px;
+      text-align: center;
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+      color: #fff;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 10.5px;
+      font-weight: bold;
+      padding: 0;
+      -moz-appearance: textfield;
+    }
+
+    .m-cstat-ctrl input::-webkit-outer-spin-button,
+    .m-cstat-ctrl input::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+
+    /* SKILLS EM PÍLULAS CLICÁVEIS (MODO COMPACTO) */
+    .m-skill-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 4px;
+    }
+
+    .m-skill-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 9px;
+      border-radius: 5px;
+      background: linear-gradient(180deg, rgba(35, 30, 48, 0.9) 0%, rgba(22, 19, 32, 0.95) 100%);
+      border: 1px solid rgba(201, 146, 26, 0.35);
+      color: #f5ead6;
+      font-family: 'Crimson Pro', serif;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+      text-align: left;
+    }
+
+    .m-skill-pill:hover:not(:disabled) {
+      border-color: #f3c358;
+      background: linear-gradient(180deg, rgba(60, 46, 24, 0.9) 0%, rgba(36, 27, 14, 0.95) 100%);
+      transform: translateY(-1px);
+      box-shadow: 0 3px 10px rgba(201, 146, 26, 0.25);
+    }
+
+    .m-skill-pill:disabled {
+      opacity: 0.38;
+      cursor: not-allowed;
+    }
+
+    .m-skill-pill .pill-cost {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 10px;
+      color: #ffd978;
+    }
+
+    .m-skill-pill .pill-tag {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 9.5px;
+      padding: 0 4px;
+      border-radius: 3px;
+      background: rgba(201, 64, 64, 0.25);
+      color: #ffa6a6;
+    }
+
+    .m-skill-pill .pill-tag.save {
+      background: rgba(138, 102, 219, 0.28);
+      color: #d6c2ff;
+    }
+
+    .m-passives-strip {
+      margin-top: 6px;
+      padding-top: 5px;
+      border-top: 1px dashed rgba(255, 255, 255, 0.08);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      align-items: center;
+    }
+
+    .m-passive-chip {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 9.5px;
+      padding: 2px 6px;
+      border-radius: 3px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #a89f91;
+      cursor: help;
+    }
+
+    /* COLUNA DIREITA: ORDEM DE TURNO + LOG */
+    .desk-sidebar {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .desk-sidebar-turn {
+      display: flex;
+      flex-direction: column;
+      max-height: 44%;
+      border-bottom: 1px solid rgba(201, 146, 26, 0.28);
+      flex-shrink: 0;
+    }
+
+    #tab-battle .turn-order-container {
+      margin: 0;
+      padding: 8px;
+      background: transparent;
+      border: none;
+      border-radius: 0;
+      overflow-y: auto;
+      box-shadow: none;
+    }
+
+    #tab-battle .turn-order-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    #tab-battle .turn-order-item {
+      padding: 5px 8px;
+      font-size: 12px;
+      border-radius: 4px;
+    }
+
+    .desk-turn-empty {
+      padding: 12px;
+      font-size: 12px;
+      color: rgba(245, 234, 214, 0.42);
+      font-style: italic;
+      text-align: center;
+    }
+
+    .desk-sidebar-log {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-height: 0;
+    }
+
+    #tab-battle .battle-log {
+      margin: 0;
+      padding: 8px 10px;
+      background: transparent;
+      border: none;
+      border-radius: 0;
+      max-height: none;
+      flex: 1;
+      overflow-y: auto;
+      box-shadow: none;
+      display: block !important;
+    }
+
+    #tab-battle .battle-log-entry {
+      font-size: 12px;
+      line-height: 1.45;
+      padding: 5px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    @media (max-width: 1120px) {
+      .battle-desk {
+        grid-template-columns: 260px minmax(0, 1fr);
+        height: auto;
+      }
+      .desk-sidebar {
+        grid-column: 1 / -1;
+        max-height: 360px;
+      }
+    }
+
+    @media (max-width: 760px) {
+      .battle-desk {
+        grid-template-columns: 1fr;
+      }
+      .desk-col {
+        max-height: none;
+      }
+    }
   </style>
 
   <!-- Firebase (sincronização em tempo real com os jogadores) -->
@@ -8142,59 +8920,98 @@
   <!-- end tab-bestiary -->
 
   <div class="tab-content" id="tab-battle">
-    <!-- DECK DE COMANDO TÁTICO SUPERIOR (CONTROLE HORIZONTAL) -->
+    <!-- DECK DE COMANDO TÁTICO SUPERIOR (FIXO NO TOPO) -->
     <div class="battle-command-deck">
       <div class="command-deck-top">
         <div class="sync-bar">
-          <input type="text" id="session-code-input" placeholder="Código da mesa (ex: MESA01)" maxlength="20"
+          <input type="text" id="session-code-input" placeholder="Código (MESA01)" maxlength="20"
             onkeydown="if(event.key==='Enter') conectarSessaoBatalha()">
           <button id="sync-connect-btn" onclick="conectarSessaoBatalha()">🔗 Conectar</button>
-          <button id="sync-disconnect-btn" onclick="desconectarSessaoBatalha()"
-            style="display:none;">Desconectar</button>
-          <span class="sync-status offline" id="sync-status-label">desconectado</span>
+          <button id="sync-disconnect-btn" onclick="desconectarSessaoBatalha()" style="display:none;">Sair</button>
+          <span class="sync-status offline" id="sync-status-label">offline</span>
         </div>
 
-        <div class="fx-broadcast-bar" id="fx-broadcast-bar">
-          <span class="fx-label">🎭 EFEITO:</span>
-          <button class="fx-btn" onclick="dispararEfeitoMesa('glitch')">⚡ Glitch</button>
-          <button class="fx-btn" onclick="dispararEfeitoMesa('estatico')">📺 Estático</button>
-          <button class="fx-btn" onclick="dispararEfeitoMesa('nevoa')">🌫️ Névoa</button>
-          <button class="fx-btn" onclick="dispararEfeitoMesa('chamas')">🔥 Chamas</button>
-          <button class="fx-btn" onclick="dispararEfeitoMesa('galaxia')">✨ Galáxia</button>
-          <button class="fx-btn" onclick="dispararEfeitoMesa('olhos')">👁️ Olhos</button>
-          <button class="fx-btn" onclick="dispararEfeitoMesa('coracao')">💓 Coração</button>
-          <button class="fx-btn" onclick="dispararEfeitoMesa('morcegos')">🦇 Morcegos</button>
-          <button class="fx-btn" onclick="dispararEfeitoMesa('vidro')">🪟 Tela quebrando</button>
-          <button class="fx-btn" onclick="dispararEfeitoMesa('impacto')">🩸 Impacto</button>
+        <div class="tactical-overview" id="tactical-overview"></div>
+
+        <div class="command-deck-actions">
+          <button class="btn-next-turn" onclick="avancarTurno()" title="Passa a vez para o próximo combatente">⚔️ Próximo Turno</button>
+          <button class="btn-new-round" onclick="nextTurn()" title="Nova rodada e regenera ST/FO dos monstros">🔄 Rodada</button>
+          <button type="button" class="btn-deck-util active" id="btn-toggle-compact" onclick="toggleCompactMode()" title="Alternar entre modo Compacto e Detalhado">⚡ Compacto</button>
+
+          <div class="fx-dropdown-wrap" id="fx-broadcast-bar" style="display:none;">
+            <button type="button" class="btn-deck-util" onclick="toggleFxMenu(event)" title="Disparar efeito visual para a mesa toda">🎭 Efeitos ▾</button>
+            <div class="fx-dropdown-menu" id="fx-dropdown-menu">
+              <button class="fx-btn" onclick="dispararEfeitoMesa('glitch');fecharFxMenu()">⚡ Glitch</button>
+              <button class="fx-btn" onclick="dispararEfeitoMesa('estatico');fecharFxMenu()">📺 Estático</button>
+              <button class="fx-btn" onclick="dispararEfeitoMesa('nevoa');fecharFxMenu()">🌫️ Névoa</button>
+              <button class="fx-btn" onclick="dispararEfeitoMesa('chamas');fecharFxMenu()">🔥 Chamas</button>
+              <button class="fx-btn" onclick="dispararEfeitoMesa('galaxia');fecharFxMenu()">✨ Galáxia</button>
+              <button class="fx-btn" onclick="dispararEfeitoMesa('olhos');fecharFxMenu()">👁️ Olhos</button>
+              <button class="fx-btn" onclick="dispararEfeitoMesa('coracao');fecharFxMenu()">💓 Coração</button>
+              <button class="fx-btn" onclick="dispararEfeitoMesa('morcegos');fecharFxMenu()">🦇 Morcegos</button>
+              <button class="fx-btn" onclick="dispararEfeitoMesa('vidro');fecharFxMenu()">🪟 Tela quebrando</button>
+              <button class="fx-btn" onclick="dispararEfeitoMesa('impacto');fecharFxMenu()">🩸 Impacto</button>
+            </div>
+          </div>
+
+          <button type="button" class="btn-deck-util active" id="btn-toggle-log" onclick="toggleLogColumn()" title="Mostrar/ocultar painel de Turno e Log">📜 Turno/Log</button>
+          <span id="battle-actions" style="display:none;">
+            <button class="btn-clear-battle" onclick="clearBattle()" title="Limpar todos os monstros">🗑️</button>
+          </span>
         </div>
-
-        <div class="command-deck-actions" id="battle-actions" style="display: none;">
-          <button class="btn-next-turn" onclick="avancarTurno()" title="Passa a vez para o próximo combatente">⚔️
-            Próximo Turno</button>
-          <button class="btn-new-round" onclick="nextTurn()" title="Inicia nova rodada e regenera ST/FO dos monstros">🔄
-            Nova Rodada</button>
-          <button class="btn-clear-battle" onclick="clearBattle()" title="Limpar todos os monstros">🗑️ Limpar</button>
-        </div>
-      </div>
-
-      <div class="turn-order-container" id="turn-order-container" style="display:none;"></div>
-    </div>
-
-    <div class="players-title" id="players-title" style="display:none;">🧑‍🤝‍🧑 JOGADORES CONECTADOS</div>
-    <div id="players-container"></div>
-
-    <!-- ARENA MULTI-COLUNA DE MONSTROS -->
-    <div id="battle-container">
-      <div class="battle-empty">
-        <p>Nenhum monstro em batalha.</p>
-        <p style="font-size:14px;margin-top:12px;">Vá ao Bestiário e clique em <strong>"Adicionar ➕"</strong> nos
-          monstros para incluí-los aqui.</p>
       </div>
     </div>
 
-    <div class="battle-log" id="battle-log" style="display: none;">
-      <div class="battle-log-title">REGISTRO DE COMBATE</div>
-      <div id="battle-log-entries"></div>
+    <!-- MESA DE COMANDO 3 COLUNAS -->
+    <div class="battle-desk" id="battle-desk">
+      <!-- COLUNA ESQUERDA: JOGADORES -->
+      <aside class="desk-col desk-players" id="desk-players-col">
+        <div class="desk-col-head">
+          <span class="desk-col-title" id="players-title">🛡️ JOGADORES</span>
+          <span class="desk-col-count" id="players-count">0</span>
+        </div>
+        <div class="desk-col-body" id="players-container">
+          <div class="players-empty" style="font-size:12px;padding:18px 10px;">Conecte uma mesa para ver os jogadores aqui.</div>
+        </div>
+      </aside>
+
+      <!-- COLUNA CENTRAL: CRIATURAS EM COMBATE -->
+      <section class="desk-col desk-monsters">
+        <div class="desk-col-head">
+          <span class="desk-col-title">👹 CRIATURAS EM COMBATE</span>
+          <span class="desk-col-count" id="monsters-count">0</span>
+        </div>
+        <div class="desk-col-body" id="battle-container">
+          <div class="battle-empty">
+            <p>Nenhum monstro em batalha.</p>
+            <p style="font-size:14px;margin-top:12px;">Vá ao Bestiário e clique em <strong>"Adicionar ➕"</strong> nos monstros para incluí-los aqui.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- COLUNA DIREITA: ORDEM DE TURNO + LOG AO VIVO -->
+      <aside class="desk-col desk-sidebar" id="desk-sidebar">
+        <div class="desk-sidebar-turn">
+          <div class="desk-col-head">
+            <span class="desk-col-title">⚔️ ORDEM DE TURNO</span>
+            <div style="display:flex;align-items:center;gap:5px;">
+              <span class="desk-col-count" id="turn-round-pill">R1</span>
+              <button type="button" class="ms-mini-btn" onclick="reiniciarTurno()" title="Reiniciar ordem de turno">🔄</button>
+            </div>
+          </div>
+          <div class="turn-order-container" id="turn-order-container" style="display:none;"></div>
+          <div class="desk-turn-empty" id="turn-order-empty">Role iniciativa nos combatentes para iniciar a ordem.</div>
+        </div>
+        <div class="desk-sidebar-log">
+          <div class="desk-col-head">
+            <span class="desk-col-title">📜 REGISTRO DE COMBATE</span>
+            <button type="button" class="ms-mini-btn" onclick="limparLogBatalha()" title="Limpar registro">Limpar</button>
+          </div>
+          <div class="battle-log" id="battle-log">
+            <div id="battle-log-entries"></div>
+          </div>
+        </div>
+      </aside>
     </div>
   </div>
 
@@ -9098,30 +9915,156 @@
       }
     }
 
+    /* ── ESTADO VISUAL DA MESA DE COMANDO ── */
+    let battleCompactMode = localStorage.getItem('rpg-battle-compact') !== 'false';
+    const expandedMonsters = {};
+    const expandedPlayers = {};
+    const activePlayerTab = {};
+
+    function toggleCompactMode() {
+      battleCompactMode = !battleCompactMode;
+      try { localStorage.setItem('rpg-battle-compact', battleCompactMode ? 'true' : 'false'); } catch (_) { }
+      const btn = document.getElementById('btn-toggle-compact');
+      if (btn) {
+        btn.classList.toggle('active', battleCompactMode);
+        btn.textContent = battleCompactMode ? '⚡ Compacto' : '📖 Detalhado';
+      }
+      renderBattle();
+    }
+
+    function toggleMonsterDetail(id) {
+      expandedMonsters[id] = !expandedMonsters[id];
+      renderBattle();
+    }
+
+    function togglePlayerCard(id) {
+      expandedPlayers[id] = !expandedPlayers[id];
+      if (!activePlayerTab[id]) activePlayerTab[id] = 'dano';
+      renderPlayers();
+    }
+
+    function setPlayerDrawerTab(id, tab) {
+      activePlayerTab[id] = tab;
+      expandedPlayers[id] = true;
+      renderPlayers();
+    }
+
+    function toggleFxMenu(ev) {
+      if (ev) ev.stopPropagation();
+      const menu = document.getElementById('fx-dropdown-menu');
+      if (menu) menu.classList.toggle('open');
+    }
+
+    function fecharFxMenu() {
+      const menu = document.getElementById('fx-dropdown-menu');
+      if (menu) menu.classList.remove('open');
+    }
+
+    document.addEventListener('click', function (e) {
+      const wrap = document.getElementById('fx-broadcast-bar');
+      if (wrap && !wrap.contains(e.target)) fecharFxMenu();
+    });
+
+    function toggleLogColumn() {
+      const desk = document.getElementById('battle-desk');
+      const btn = document.getElementById('btn-toggle-log');
+      if (!desk) return;
+      const hidden = desk.classList.toggle('log-hidden');
+      if (btn) btn.classList.toggle('active', !hidden);
+    }
+
+    function limparLogBatalha() {
+      const entries = document.getElementById('battle-log-entries');
+      if (entries) entries.innerHTML = '';
+    }
+
+    function renderTacticalOverview() {
+      const ov = document.getElementById('tactical-overview');
+      if (!ov) return;
+      const parts = [];
+
+      // Turno atual
+      const combatants = getSortedCombatants();
+      const activeC = currentTurnKey ? combatants.find(c => c.key === currentTurnKey) : null;
+      if (activeC) {
+        parts.push('<span class="ov-pill ov-pill-turn">⚔️ R' + roundNumber + ' · ' + _esc(activeC.name) + '</span>');
+      } else if (combatants.length) {
+        parts.push('<span class="ov-pill">⚔️ Rodada ' + roundNumber + '</span>');
+      }
+
+      // Resumo do grupo
+      const pList = Object.values(sessionPlayers || {}).filter(Boolean);
+      if (pList.length) {
+        const pAlive = pList.filter(p => (p.hpCur || 0) > 0).length;
+        const pHpCur = pList.reduce((s, p) => s + Math.max(0, p.hpCur || 0), 0);
+        const pHpMax = pList.reduce((s, p) => s + Math.max(0, p.hpMax || 0), 0);
+        const pPct = pHpMax > 0 ? Math.round((pHpCur / pHpMax) * 100) : 0;
+        parts.push('<span class="ov-pill" title="HP total do grupo: ' + pHpCur + '/' + pHpMax + '">🛡️ Grupo ' + pAlive + '/' + pList.length +
+          ' <span class="ov-bar"><span class="ov-bar-fill party' + (pPct <= 35 ? ' low' : '') + '" style="width:' + pPct + '%"></span></span> ' + pPct + '%</span>');
+
+        // Alertas críticos
+        pList.forEach(p => {
+          const pct = (p.hpMax || 0) > 0 ? (p.hpCur || 0) / p.hpMax : 1;
+          if ((p.hpCur || 0) <= 0) {
+            parts.push('<span class="ov-pill ov-pill-alert">💀 ' + _esc(p.name || 'Jogador') + ' caído</span>');
+          } else if (pct <= 0.25) {
+            parts.push('<span class="ov-pill ov-pill-alert">⚠️ ' + _esc(p.name || 'Jogador') + ' ' + p.hpCur + ' HP</span>');
+          }
+        });
+      }
+
+      // Resumo dos monstros
+      if (battleMonsters.length) {
+        const mAlive = battleMonsters.filter(m => (m.hp || 0) > 0).length;
+        const mHpCur = battleMonsters.reduce((s, m) => s + Math.max(0, m.hp || 0), 0);
+        const mHpMax = battleMonsters.reduce((s, m) => s + Math.max(0, m.maxHp || 0), 0);
+        const mPct = mHpMax > 0 ? Math.round((mHpCur / mHpMax) * 100) : 0;
+        parts.push('<span class="ov-pill" title="HP total das criaturas: ' + mHpCur + '/' + mHpMax + '">👹 Criaturas ' + mAlive + '/' + battleMonsters.length +
+          ' <span class="ov-bar"><span class="ov-bar-fill enemy" style="width:' + mPct + '%"></span></span> ' + mPct + '%</span>');
+      }
+
+      ov.innerHTML = parts.join('');
+    }
+
+    function scrollToActiveCombatant(key) {
+      if (!key) return;
+      const el = document.querySelector('[data-combatant-key="' + key + '"]');
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
     /* ── RENDER BATTLE ── */
     function renderBattle() {
       const container = document.getElementById('battle-container');
       const actionsEl = document.getElementById('battle-actions');
-      const logEl = document.getElementById('battle-log');
+      const countEl = document.getElementById('monsters-count');
+      const compactBtn = document.getElementById('btn-toggle-compact');
+      if (compactBtn) {
+        compactBtn.classList.toggle('active', battleCompactMode);
+        compactBtn.textContent = battleCompactMode ? '⚡ Compacto' : '📖 Detalhado';
+      }
+      if (countEl) countEl.textContent = String(battleMonsters.length);
 
       if (battleMonsters.length === 0) {
         container.innerHTML = '<div class="battle-empty"><p>Nenhum monstro em batalha.</p><p style="font-size:14px;margin-top:12px;">Vá ao Bestiário e clique em <strong>"Adicionar ➕"</strong> nos monstros para incluí-los aqui.</p></div>';
-        actionsEl.style.display = 'none';
-        logEl.style.display = 'none';
+        if (actionsEl) actionsEl.style.display = 'none';
         renderTurnOrder();
+        renderTacticalOverview();
         return;
       }
 
-      actionsEl.style.display = 'flex';
-      logEl.style.display = 'block';
+      if (actionsEl) actionsEl.style.display = 'inline-flex';
 
       let html = '';
       battleMonsters.forEach(m => {
         m.ca = m.ca || 0;
+        m.atq = m.atq != null ? m.atq : 0;
         m.attributes = m.attributes || {};
         const hpPct = m.maxHp > 0 ? (m.hp / m.maxHp * 100) : 0;
         const stPct = m.maxSt > 0 ? (m.st / m.maxSt * 100) : 0;
         const foPct = m.maxFo > 0 ? (m.fo / m.maxFo * 100) : 0;
+        const isActiveTurn = currentTurnKey === ('monster:' + m.id);
+        const isDead = (m.hp || 0) <= 0;
+        const showDetailed = !battleCompactMode || !!expandedMonsters[m.id];
 
         let bossClass = '';
         let bossBadge = '';
@@ -9133,104 +10076,174 @@
           bossBadge = '<div class="battle-boss-badge mortal">💀 AMEAÇA MORTAL</div>';
         }
 
-        html += '<div class="battle-monster' + bossClass + '">';
+        html += '<div class="battle-monster' + bossClass + (isActiveTurn ? ' is-active-turn' : '') + (isDead ? ' is-dead' : '') + '" data-combatant-key="monster:' + m.id + '">';
+        if (isActiveTurn) html += '<div class="turn-crown-badge">🎯 TURNO ATUAL</div>';
         if (bossBadge) html += bossBadge;
 
-        html += '<div class="battle-monster-header">';
-        html += '<div><div class="battle-monster-name" style="' + (m.titleColor ? 'color:' + m.titleColor + ';' : '') + '">' + (m.displayName || m.name) + '</div>';
-        html += '<div class="battle-monster-subtitle">' + m.subtitle + '</div></div>';
-        html += '<div style="display:flex;gap:6px;align-items:center;">';
+        // Cabeçalho compacto unificado
+        html += '<div class="m-compact-head">';
+        html += '<div><div class="m-compact-title" style="' + (m.titleColor ? 'color:' + m.titleColor + ';' : '') + '">' + (isDead ? '💀 ' : '') + _esc(m.displayName || m.name) + '</div>';
+        if (showDetailed && m.subtitle) html += '<div class="m-compact-sub">' + _esc(m.subtitle) + '</div>';
+        html += '</div>';
+        html += '<div style="display:flex;gap:4px;align-items:center;flex-shrink:0;">';
         html += '<button class="roll-init-btn-m" onclick="rolarIniciativaMonstro(\'' + m.id + '\')" title="Rolar iniciativa: d20 + DES">🎲 ' + (m.initiative !== undefined && m.initiative !== null ? m.initiative : 'Inic') + '</button>';
+        html += '<button class="ms-mini-btn" onclick="toggleMonsterDetail(\'' + m.id + '\')" title="' + (showDetailed ? 'Recolher detalhes' : 'Expandir atributos e descrições') + '">' + (showDetailed ? '▴' : '▾') + '</button>';
         html += '<button class="remove-monster-btn" onclick="removeFromBattle(\'' + m.id + '\')" title="Remover da batalha">✕</button>';
         html += '</div>';
         html += '</div>';
 
-        html += '<div class="battle-stats">';
-        html += renderBattleStat(m.id, 'hp', 'HP', m.hp, m.maxHp, hpPct);
-        html += renderBattleStat(m.id, 'st', 'ST', m.st, m.maxSt, stPct);
-        html += renderBattleStat(m.id, 'fo', 'FO', m.fo, m.maxFo, foPct);
+        // Meta compacta: CA, Atq, (e HP máx/Rec quando detalhado)
+        html += '<div class="m-compact-meta">';
+        html += '<span>🛡️ CA <input class="battle-edit" type="number" min="0" value="' + m.ca + '" onchange="editarCA(\'' + m.id + '\', this.value)" title="Editar CA"></span>';
+        html += '<span>⚔️ Atq <input class="battle-edit" type="number" value="' + m.atq + '" onchange="editarAtq(\'' + m.id + '\', this.value)" title="Editar Bônus de Ataque"></span>';
+        if (showDetailed) {
+          html += '<span>❤️ Máx <input class="battle-edit" type="number" min="1" value="' + m.maxHp + '" onchange="editarMaxHp(\'' + m.id + '\', this.value)" title="Editar HP máximo"></span>';
+          let recParts = [];
+          if (m.recSt > 0) recParts.push(m.recSt + '🟡');
+          if (m.recFo > 0) recParts.push(m.recFo + '🔵');
+          if (recParts.length) html += '<span style="opacity:0.6;">🔄 ' + recParts.join('/') + '</span>';
+        }
         html += '</div>';
 
-        // CA, Atq and attributes
-        m.atq = m.atq != null ? m.atq : 0;
-        html += '<div class="battle-meta">';
-        html += '<span class="battle-meta-ca">🛡️ CA: <input class="battle-edit" type="number" min="0" value="' + m.ca + '" onchange="editarCA(\'' + m.id + '\', this.value)" title="Editar CA"></span>';
-        html += '<span class="battle-meta-ca">⚔️ Atq: <input class="battle-edit" type="number" value="' + m.atq + '" onchange="editarAtq(\'' + m.id + '\', this.value)" title="Editar Bônus de Ataque"></span>';
-        html += '<span class="battle-meta-ca">❤️ HP máx: <input class="battle-edit" type="number" min="1" value="' + m.maxHp + '" onchange="editarMaxHp(\'' + m.id + '\', this.value)" title="Editar HP máximo"></span>';
-        // Recovery display
-        let recParts = [];
-        if (m.recSt > 0) recParts.push(m.recSt + '🟡');
-        if (m.recFo > 0) recParts.push(m.recFo + '🔵');
-        if (recParts.length > 0) {
-          html += '<span class="battle-meta-ca" style="color:rgba(245,234,214,0.4);font-size:10px;">🔄 ' + recParts.join('/') + '/turno</span>';
+        // Barras compactas de HP / ST / FO
+        html += '<div class="m-compact-stats">';
+        html += '<div class="m-cstat" title="Vida (HP)">' +
+          '<div class="m-cstat-top"><span style="color:#ff8a80;">❤️</span>' +
+          '<span class="m-cstat-ctrl">' +
+            '<button onclick="updateStat(\'' + m.id + '\',\'hp\',-5)" title="-5">-5</button>' +
+            '<button onclick="updateStat(\'' + m.id + '\',\'hp\',-1)" title="-1">−</button>' +
+            '<input type="number" value="' + m.hp + '" onchange="manualStat(\'' + m.id + '\',\'hp\',this.value)">' +
+            '<button onclick="updateStat(\'' + m.id + '\',\'hp\',1)" title="+1">+</button>' +
+          '</span><span style="opacity:0.55;">/' + m.maxHp + '</span></div>' +
+          '<div class="p-mini-track"><div class="p-mini-fill hp" style="width:' + Math.min(100, Math.max(0, hpPct)) + '%"></div></div>' +
+        '</div>';
+        html += '<div class="m-cstat" title="Stamina (ST)">' +
+          '<div class="m-cstat-top"><span style="color:#ffd978;">🟡</span>' +
+          '<span class="m-cstat-ctrl">' +
+            '<button onclick="updateStat(\'' + m.id + '\',\'st\',-1)" title="-1">−</button>' +
+            '<input type="number" value="' + m.st + '" onchange="manualStat(\'' + m.id + '\',\'st\',this.value)">' +
+            '<button onclick="updateStat(\'' + m.id + '\',\'st\',1)" title="+1">+</button>' +
+          '</span><span style="opacity:0.55;">/' + m.maxSt + '</span></div>' +
+          '<div class="p-mini-track"><div class="p-mini-fill st" style="width:' + Math.min(100, Math.max(0, stPct)) + '%"></div></div>' +
+        '</div>';
+        html += '<div class="m-cstat" title="Foco / Mana (FO)">' +
+          '<div class="m-cstat-top"><span style="color:#82c0ff;">🔵</span>' +
+          '<span class="m-cstat-ctrl">' +
+            '<button onclick="updateStat(\'' + m.id + '\',\'fo\',-1)" title="-1">−</button>' +
+            '<input type="number" value="' + m.fo + '" onchange="manualStat(\'' + m.id + '\',\'fo\',this.value)">' +
+            '<button onclick="updateStat(\'' + m.id + '\',\'fo\',1)" title="+1">+</button>' +
+          '</span><span style="opacity:0.55;">/' + m.maxFo + '</span></div>' +
+          '<div class="p-mini-track"><div class="p-mini-fill fo" style="width:' + Math.min(100, Math.max(0, foPct)) + '%"></div></div>' +
+        '</div>';
+        html += '</div>';
+
+        // Atributos (só quando detalhado)
+        if (showDetailed) {
+          html += '<div class="battle-meta-attr" style="margin-bottom:6px;">';
+          ['FOR', 'DES', 'CON', 'INT', 'CAR', 'SAB'].forEach(function (attr) {
+            if (m.attributes[attr] !== undefined) {
+              const v = m.attributes[attr];
+              html += '<span>' + attr + ': <span class="attr-val">' + (v > 0 ? '+' : '') + v + '</span></span>';
+            }
+          });
+          html += '</div>';
         }
-        html += '<div class="battle-meta-attr">';
-        const attrOrder = ['FOR', 'DES', 'CON', 'INT', 'CAR', 'SAB'];
-        attrOrder.forEach(function (attr) {
-          if (m.attributes[attr] !== undefined) {
-            const v = m.attributes[attr];
-            const sign = v > 0 ? '+' : '';
-            html += '<span>' + attr + ': <span class="attr-val">' + sign + v + '</span></span>';
-          }
-        });
-        html += '</div></div>';
 
         // Efeitos ativos no monstro (DoT / Status)
         if (m.effects && m.effects.length > 0) {
-          html += '<div class="battle-effects-row" style="display:flex;flex-wrap:wrap;gap:5px;margin:8px 0;padding:6px;background:rgba(0,0,0,0.3);border-radius:4px;border:1px solid rgba(255,255,255,0.08);">';
+          html += '<div class="battle-effects-row" style="display:flex;flex-wrap:wrap;gap:4px;margin:6px 0;padding:5px;background:rgba(0,0,0,0.3);border-radius:4px;border:1px solid rgba(255,255,255,0.08);">';
           m.effects.forEach((ef, efIdx) => {
             const isDot = ef.tipo === 'dot' || ef.tipo === 'dano_por_turno' || /sangr|venen|fogo|queim|corros|praga|hemorr/i.test(ef.texto || '');
             const badgeBg = isDot ? 'rgba(231,76,60,0.25)' : 'rgba(155,89,182,0.25)';
             const borderCol = isDot ? '#e74c3c' : '#9b59b6';
             const durText = ef.duracao != null ? ' (' + ef.duracao + 't)' : '';
-            html += '<span class="battle-effect-chip" style="display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:12px;background:' + badgeBg + ';border:1px solid ' + borderCol + ';font-size:11px;color:#f5ead6;">' +
+            html += '<span class="battle-effect-chip" style="display:inline-flex;align-items:center;gap:4px;padding:1px 7px;border-radius:12px;background:' + badgeBg + ';border:1px solid ' + borderCol + ';font-size:10.5px;color:#f5ead6;">' +
               '<span>' + (isDot ? '🩸 ' : '✨ ') + _esc(ef.texto || ef.tipo) + durText + '</span>' +
-              '<button type="button" style="background:none;border:none;color:#ff7675;cursor:pointer;padding:0 2px;font-size:11px;" onclick="removerEfeitoMonstro(\'' + m.id + '\', ' + efIdx + ')" title="Remover efeito">✕</button>' +
+              '<button type="button" style="background:none;border:none;color:#ff7675;cursor:pointer;padding:0 2px;font-size:10px;" onclick="removerEfeitoMonstro(\'' + m.id + '\', ' + efIdx + ')" title="Remover efeito">✕</button>' +
               '</span>';
           });
           html += '</div>';
         }
 
-        if (m.skills.length > 0) {
-          html += '<div class="battle-skills-title">HABILIDADES & AÇÕES (' + m.skills.length + ')</div>';
-          html += '<div class="battle-skills-grid">';
-          m.skills.forEach((sk, i) => {
-            const c = parseCost(sk.cost);
-            const totalSt = c.st + (c.fo > 0 ? Math.ceil(c.fo / 3) : 0);
-            const canUse = (totalSt === 0 || m.st >= totalSt) && (c.fo === 0 || m.fo >= c.fo);
-
-            const parsedSk = window.OlaEngine && window.OlaEngine.parseMonsterSkill ? window.OlaEngine.parseMonsterSkill(sk, m) : null;
-            let skBadges = '';
-            if (parsedSk) {
-              if (parsedSk.resolucao === 'ataque') {
-                const multiLbl = parsedSk.dano && parsedSk.dano.golpes.length > 1 ? parsedSk.dano.golpes.length + '× ' : '';
-                skBadges += '<span class="ms-chip ms-chip-atk">⚔️ ' + multiLbl + _esc(parsedSk.dano ? parsedSk.dano.expr : '') + '</span>';
-                if (parsedSk.saveSecundario) skBadges += '<span class="ms-chip ms-chip-save">🎯 ' + _esc(parsedSk.saveSecundario.attr + ' ' + parsedSk.saveSecundario.cd) + '</span>';
-              } else if (parsedSk.resolucao === 'save' && parsedSk.save) {
-                skBadges += '<span class="ms-chip ms-chip-save">🎯 ' + _esc(parsedSk.save.attr + ' ' + parsedSk.save.cd) + (parsedSk.dano ? ' · ' + _esc(parsedSk.dano.expr) : '') + '</span>';
-              } else if (parsedSk.resolucao === 'automatico' && parsedSk.dano) {
-                skBadges += '<span class="ms-chip ms-chip-auto">⚡ ' + _esc(parsedSk.dano.expr) + '</span>';
+        // Skills: Pílulas compactas OU Lista detalhada
+        if (m.skills && m.skills.length > 0) {
+          if (!showDetailed) {
+            const passivas = [];
+            html += '<div class="m-skill-pills">';
+            m.skills.forEach((sk, i) => {
+              const parsedSk = window.OlaEngine && window.OlaEngine.parseMonsterSkill ? window.OlaEngine.parseMonsterSkill(sk, m) : null;
+              const cleanName = String(sk.name || '').replace(/^⚪\s*/, '').replace(/\s*-\s*(Padrão|Rápida|Livre|Passiva)$/i, '').trim();
+              if (parsedSk && parsedSk.tipoAcao === 'passiva') {
+                passivas.push({ name: cleanName, desc: sk.desc || '' });
+                return;
               }
-              if (parsedSk.rouboVida) skBadges += '<span class="ms-chip ms-chip-heal">🩸 Roubo</span>';
-            }
+              const c = parseCost(sk.cost);
+              const totalSt = c.st + (c.fo > 0 ? Math.ceil(c.fo / 3) : 0);
+              const canUse = (totalSt === 0 || m.st >= totalSt) && (c.fo === 0 || m.fo >= c.fo);
 
-            html += '<div class="battle-skill-row">';
-            html += '<div class="battle-skill-header">';
-            html += '<span class="battle-skill-name">' + sk.name + '</span>';
-            if (skBadges) html += '<span class="ms-chips-wrap">' + skBadges + '</span>';
-            if (sk.cost) {
-              html += '<span class="battle-skill-cost">' + sk.cost + '</span>';
-            } else {
-              html += '<span class="battle-skill-no-cost">sem custo</span>';
-            }
-            html += '<button class="battle-skill-use-btn" onclick="useSkill(\'' + m.id + '\',' + i + ')"' + (canUse ? '' : ' disabled') + '>USAR</button>';
+              let tagHtml = '';
+              if (parsedSk) {
+                if (parsedSk.resolucao === 'ataque' && parsedSk.dano) {
+                  const multiLbl = parsedSk.dano.golpes.length > 1 ? parsedSk.dano.golpes.length + '× ' : '';
+                  tagHtml = '<span class="pill-tag">' + multiLbl + _esc(parsedSk.dano.expr) + '</span>';
+                } else if (parsedSk.resolucao === 'save' && parsedSk.save) {
+                  tagHtml = '<span class="pill-tag save">' + _esc(parsedSk.save.attr + ' ' + parsedSk.save.cd) + '</span>';
+                }
+              }
+              const tooltip = (sk.name || '') + (sk.cost ? ' (' + sk.cost + ')' : '') + (sk.desc ? '\n' + sk.desc : '');
+              html += '<button type="button" class="m-skill-pill" onclick="useSkill(\'' + m.id + '\',' + i + ')" title="' + _esc(tooltip) + '"' + (canUse ? '' : ' disabled') + '>' +
+                '<span>' + _esc(cleanName) + '</span>' +
+                (sk.cost ? '<span class="pill-cost">' + _esc(sk.cost) + '</span>' : '') +
+                tagHtml +
+              '</button>';
+            });
             html += '</div>';
-            if (sk.desc) {
-              html += '<div class="battle-skill-desc">' + sk.desc + '</div>';
+            if (passivas.length) {
+              html += '<div class="m-passives-strip"><span style="font-family:\'Share Tech Mono\',monospace;font-size:9px;color:#7a7267;">PASSIVAS:</span>' +
+                passivas.map(pv => '<span class="m-passive-chip" title="' + _esc(pv.desc) + '">' + _esc(pv.name) + '</span>').join('') +
+              '</div>';
             }
+          } else {
+            html += '<div class="battle-skills-title" style="margin-top:6px;">HABILIDADES & AÇÕES (' + m.skills.length + ')</div>';
+            html += '<div class="battle-skills-grid">';
+            m.skills.forEach((sk, i) => {
+              const c = parseCost(sk.cost);
+              const totalSt = c.st + (c.fo > 0 ? Math.ceil(c.fo / 3) : 0);
+              const canUse = (totalSt === 0 || m.st >= totalSt) && (c.fo === 0 || m.fo >= c.fo);
+
+              const parsedSk = window.OlaEngine && window.OlaEngine.parseMonsterSkill ? window.OlaEngine.parseMonsterSkill(sk, m) : null;
+              let skBadges = '';
+              if (parsedSk) {
+                if (parsedSk.resolucao === 'ataque') {
+                  const multiLbl = parsedSk.dano && parsedSk.dano.golpes.length > 1 ? parsedSk.dano.golpes.length + '× ' : '';
+                  skBadges += '<span class="ms-chip ms-chip-atk">⚔️ ' + multiLbl + _esc(parsedSk.dano ? parsedSk.dano.expr : '') + '</span>';
+                  if (parsedSk.saveSecundario) skBadges += '<span class="ms-chip ms-chip-save">🎯 ' + _esc(parsedSk.saveSecundario.attr + ' ' + parsedSk.saveSecundario.cd) + '</span>';
+                } else if (parsedSk.resolucao === 'save' && parsedSk.save) {
+                  skBadges += '<span class="ms-chip ms-chip-save">🎯 ' + _esc(parsedSk.save.attr + ' ' + parsedSk.save.cd) + (parsedSk.dano ? ' · ' + _esc(parsedSk.dano.expr) : '') + '</span>';
+                } else if (parsedSk.resolucao === 'automatico' && parsedSk.dano) {
+                  skBadges += '<span class="ms-chip ms-chip-auto">⚡ ' + _esc(parsedSk.dano.expr) + '</span>';
+                }
+                if (parsedSk.rouboVida) skBadges += '<span class="ms-chip ms-chip-heal">🩸 Roubo</span>';
+              }
+
+              html += '<div class="battle-skill-row">';
+              html += '<div class="battle-skill-header">';
+              html += '<span class="battle-skill-name">' + sk.name + '</span>';
+              if (skBadges) html += '<span class="ms-chips-wrap">' + skBadges + '</span>';
+              if (sk.cost) {
+                html += '<span class="battle-skill-cost">' + sk.cost + '</span>';
+              } else {
+                html += '<span class="battle-skill-no-cost">sem custo</span>';
+              }
+              html += '<button class="battle-skill-use-btn" onclick="useSkill(\'' + m.id + '\',' + i + ')"' + (canUse ? '' : ' disabled') + '>USAR</button>';
+              html += '</div>';
+              if (sk.desc) {
+                html += '<div class="battle-skill-desc">' + sk.desc + '</div>';
+              }
+              html += '</div>';
+            });
             html += '</div>';
-          });
-          html += '</div>';
+          }
         }
 
         html += '</div>';
@@ -9238,6 +10251,7 @@
 
       container.innerHTML = html;
       renderTurnOrder();
+      renderTacticalOverview();
     }
 
     function renderBattleStat(id, stat, label, val, maxVal, pct) {
@@ -9667,106 +10681,144 @@
 
     function renderPlayers() {
       const container = document.getElementById('players-container');
-      const title = document.getElementById('players-title');
-      const ids = Object.keys(sessionPlayers);
+      const countEl = document.getElementById('players-count');
+      const ids = Object.keys(sessionPlayers || {});
+      if (countEl) countEl.textContent = String(ids.length);
 
       if (!playersRef) {
-        title.style.display = 'none';
-        container.innerHTML = '';
+        container.innerHTML = '<div class="players-empty" style="font-size:12px;padding:18px 10px;">Conecte uma mesa para ver os jogadores aqui.</div>';
         renderTurnOrder();
+        renderTacticalOverview();
         return;
       }
-      title.style.display = '';
 
       if (ids.length === 0) {
-        container.innerHTML = '<div class="players-empty">Nenhum jogador conectado ainda. Peça para eles abrirem a Ficha e conectarem com este mesmo código.</div>';
+        container.innerHTML = '<div class="players-empty" style="font-size:12px;padding:18px 10px;">Nenhum jogador conectado ainda. Peça para eles conectarem com este código.</div>';
         renderTurnOrder();
+        renderTacticalOverview();
         return;
       }
 
-      // Opções de "atacante" — monstros atualmente em batalha
       let monsterOptions = '<option value="">— sem atacante —</option>';
       battleMonsters.forEach(m => {
-        monsterOptions += '<option value="' + (m.displayName || m.name) + '">' + (m.displayName || m.name) + '</option>';
+        monsterOptions += '<option value="' + _esc(m.displayName || m.name) + '">' + _esc(m.displayName || m.name) + '</option>';
       });
 
       let html = '';
       ids.forEach(id => {
         const p = sessionPlayers[id];
         if (!p) return;
-        const hpPct = p.hpMax > 0 ? Math.max(0, Math.min(100, (p.hpCur / p.hpMax) * 100)) : 0;
-        const stPct = p.stMax > 0 ? Math.max(0, Math.min(100, (p.stCur / p.stMax) * 100)) : 0;
-        const foPct = p.foMax > 0 ? Math.max(0, Math.min(100, (p.foCur / p.foMax) * 100)) : 0;
+        const hpCur = p.hpCur || 0, hpMax = p.hpMax || 0;
+        const stCur = p.stCur || 0, stMax = p.stMax || 0;
+        const foCur = p.foCur || 0, foMax = p.foMax || 0;
+        const hpPct = hpMax > 0 ? Math.max(0, Math.min(100, (hpCur / hpMax) * 100)) : 0;
+        const stPct = stMax > 0 ? Math.max(0, Math.min(100, (stCur / stMax) * 100)) : 0;
+        const foPct = foMax > 0 ? Math.max(0, Math.min(100, (foCur / foMax) * 100)) : 0;
         const initLabel = (p.initiative !== undefined && p.initiative !== null) ? p.initiative : '—';
+        const isActiveTurn = currentTurnKey === ('player:' + id);
+        const isCritical = hpMax > 0 && hpPct <= 25;
+        const isExpanded = !!expandedPlayers[id];
+        const tab = activePlayerTab[id] || 'dano';
 
-        html += '<div class="battle-player">';
-        html += '<div class="battle-monster-header">';
-        html += '<div><div class="battle-player-name">' + (p.name || 'Jogador') + '</div></div>';
-        html += '<div style="display:flex;align-items:center;gap:8px;">';
-        html += '<span class="roll-init-btn-m" style="cursor:default;" title="Iniciativa rolada pelo jogador">🎲 ' + initLabel + '</span>';
-        html += '<button class="battle-player-kick-btn" title="Remove este jogador da mesa" onclick="expulsarJogador(\'' + id + '\')">🚪 Expulsar</button>';
+        html += '<div class="p-card' + (isActiveTurn ? ' is-active-turn' : '') + (isCritical ? ' is-critical' : '') + '" data-combatant-key="player:' + id + '">';
+
+        // Resumo clicável (sempre compacto)
+        html += '<div class="p-card-summary" onclick="togglePlayerCard(\'' + id + '\')" title="Clique para expandir/recolher interações">';
+        html += '<div class="p-card-top">';
+        html += '<div class="p-card-name">' + (isActiveTurn ? '🎯 ' : '') + (hpCur <= 0 ? '💀 ' : '') + _esc(p.name || 'Jogador') + '</div>';
+        html += '<div class="p-card-badges"><span>🛡️' + (p.ca || 0) + '</span><span>🎲' + initLabel + '</span><span>' + (isExpanded ? '▴' : '▾') + '</span></div>';
+        html += '</div>';
+
+        html += '<div class="p-mini-bars">';
+        html += '<div class="p-mini-stat"><div class="p-mini-lbl"><span style="color:#ff8a80;">❤️</span><span>' + hpCur + '/' + hpMax + '</span></div><div class="p-mini-track"><div class="p-mini-fill hp" style="width:' + hpPct + '%"></div></div></div>';
+        html += '<div class="p-mini-stat"><div class="p-mini-lbl"><span style="color:#ffd978;">🟡</span><span>' + stCur + '/' + stMax + '</span></div><div class="p-mini-track"><div class="p-mini-fill st" style="width:' + stPct + '%"></div></div></div>';
+        html += '<div class="p-mini-stat"><div class="p-mini-lbl"><span style="color:#82c0ff;">🔵</span><span>' + foCur + '/' + foMax + '</span></div><div class="p-mini-track"><div class="p-mini-fill fo" style="width:' + foPct + '%"></div></div></div>';
         html += '</div>';
         html += '</div>';
 
-        html += '<div class="battle-stats">';
-        html += renderPlayerStat(id, 'hp', 'HP', p.hpCur || 0, p.hpMax || 0, hpPct);
-        html += renderPlayerStat(id, 'st', 'ST', p.stCur || 0, p.stMax || 0, stPct);
-        html += renderPlayerStat(id, 'fo', 'FO', p.foCur || 0, p.foMax || 0, foPct);
-        html += '</div>';
+        // Gaveta expandida com abas limpas
+        if (isExpanded) {
+          html += '<div class="p-card-drawer">';
+          html += '<div class="p-drawer-tabs">' +
+            '<button type="button" class="p-drawer-tab' + (tab === 'dano' ? ' active' : '') + '" onclick="setPlayerDrawerTab(\'' + id + '\',\'dano\')">⚔️ HP</button>' +
+            '<button type="button" class="p-drawer-tab' + (tab === 'buff' ? ' active' : '') + '" onclick="setPlayerDrawerTab(\'' + id + '\',\'buff\')">✨ Buff</button>' +
+            '<button type="button" class="p-drawer-tab' + (tab === 'sussurro' ? ' active' : '') + '" onclick="setPlayerDrawerTab(\'' + id + '\',\'sussurro\')">🤫 Chat</button>' +
+            '<button type="button" class="p-drawer-tab' + (tab === 'fx' ? ' active' : '') + '" onclick="setPlayerDrawerTab(\'' + id + '\',\'fx\')">🎭 FX</button>' +
+            '<button type="button" class="p-drawer-tab' + (tab === 'stats' ? ' active' : '') + '" onclick="setPlayerDrawerTab(\'' + id + '\',\'stats\')">📊</button>' +
+          '</div>';
 
-        html += '<div class="battle-meta"><span class="battle-meta-ca">🛡️ CA: ' + (p.ca || 0) + '</span>';
-        if (p.attrs && typeof p.attrs === 'object') {
-          html += '<div class="battle-meta-attr">';
-          ['FOR', 'DES', 'CON', 'INT', 'CAR', 'SAB'].forEach(attr => {
-            if (p.attrs[attr] !== undefined) {
-              const v = parseInt(p.attrs[attr], 10) || 0;
-              html += '<span>' + attr + ': <span class="attr-val">' + (v >= 0 ? '+' : '') + v + '</span></span>';
+          if (tab === 'dano') {
+            html += '<div class="p-drawer-pane">';
+            html += '<div class="battle-player-damage-row" style="margin:0;flex-wrap:wrap;gap:5px;">';
+            html += '<select id="atacante-' + id + '" style="flex:1;min-width:110px;">' + monsterOptions + '</select>';
+            html += '<input type="number" id="dano-' + id + '" placeholder="Qtd" min="0" value="1" style="width:52px;">';
+            html += '<button class="battle-player-dmg-btn" style="flex:1;" onclick="aplicarDanoJogador(\'' + id + '\')">⚔️ Dano</button>';
+            html += '<button class="battle-player-heal-btn" style="flex:1;" onclick="aplicarCuraJogador(\'' + id + '\')">✚ Curar</button>';
+            html += '</div>';
+            html += '<div class="p-quick-adj">';
+            [['hp', 'HP', hpCur], ['st', 'ST', stCur], ['fo', 'FO', foCur]].forEach(([k, lbl, val]) => {
+              html += '<div class="p-adj-box"><span>' + lbl + '</span><div class="p-adj-btns">' +
+                '<button onclick="ajustarStatJogador(\'' + id + '\',\'' + k + '\',-1)">−</button>' +
+                '<input type="number" value="' + val + '" onchange="definirStatJogador(\'' + id + '\',\'' + k + '\',this.value)">' +
+                '<button onclick="ajustarStatJogador(\'' + id + '\',\'' + k + '\',1)">+</button>' +
+              '</div></div>';
+            });
+            html += '</div>';
+            html += '</div>';
+          } else if (tab === 'buff') {
+            html += '<div class="p-drawer-pane" style="flex-direction:row;flex-wrap:wrap;gap:4px;">';
+            html += '<button class="fx-btn" onclick="aplicarBuffJogador(\'' + id + '\', \'debuff_dado\', 1, \'−1d Ataque\', \'proximo_ataque\')">−1d Atk</button>';
+            html += '<button class="fx-btn" onclick="aplicarBuffJogador(\'' + id + '\', \'buff_dado\', 1, \'+1d Ataque\', \'proximo_ataque\')">+1d Atk</button>';
+            html += '<button class="fx-btn" onclick="aplicarBuffJogador(\'' + id + '\', \'desvantagem\', 1, \'Desvantagem\', \'proximo_teste\')">Desvantagem</button>';
+            html += '<button class="fx-btn" onclick="aplicarBuffJogador(\'' + id + '\', \'vantagem\', 1, \'Vantagem\', \'proximo_teste\')">Vantagem</button>';
+            html += '<button class="fx-btn" onclick="promptStatusJogador(\'' + id + '\')">Status...</button>';
+            html += '</div>';
+          } else if (tab === 'sussurro') {
+            html += '<div class="p-drawer-pane">';
+            html += '<div class="battle-player-whisper-row" style="margin:0;">';
+            html += '<input type="text" id="sussurro-' + id + '" placeholder="Sussurro privado..." onkeydown="if(event.key===\'Enter\') enviarSussurro(\'' + id + '\')">';
+            html += '<button class="battle-player-whisper-btn" onclick="enviarSussurro(\'' + id + '\')">🤫</button>';
+            html += '</div>';
+            html += '</div>';
+          } else if (tab === 'fx') {
+            html += '<div class="p-fx-grid">';
+            html += '<button class="fx-btn" onclick="dispararEfeitoJogador(\'' + id + '\',\'glitch\')">⚡ Glitch</button>';
+            html += '<button class="fx-btn" onclick="dispararEfeitoJogador(\'' + id + '\',\'estatico\')">📺 Estático</button>';
+            html += '<button class="fx-btn" onclick="dispararEfeitoJogador(\'' + id + '\',\'nevoa\')">🌫️ Névoa</button>';
+            html += '<button class="fx-btn" onclick="dispararEfeitoJogador(\'' + id + '\',\'chamas\')">🔥 Chamas</button>';
+            html += '<button class="fx-btn" onclick="dispararEfeitoJogador(\'' + id + '\',\'galaxia\')">✨ Galáxia</button>';
+            html += '<button class="fx-btn" onclick="dispararEfeitoJogador(\'' + id + '\',\'olhos\')">👁️ Olhos</button>';
+            html += '<button class="fx-btn" onclick="dispararEfeitoJogador(\'' + id + '\',\'coracao\')">💓 Coração</button>';
+            html += '<button class="fx-btn" onclick="dispararEfeitoJogador(\'' + id + '\',\'morcegos\')">🦇 Morcegos</button>';
+            html += '<button class="fx-btn" onclick="dispararEfeitoJogador(\'' + id + '\',\'vidro\')">🪟 Quebrando</button>';
+            html += '<button class="fx-btn" onclick="dispararEfeitoJogador(\'' + id + '\',\'impacto\')">🩸 Impacto</button>';
+            html += '</div>';
+          } else if (tab === 'stats') {
+            html += '<div class="p-drawer-pane">';
+            if (p.attrs && typeof p.attrs === 'object') {
+              html += '<div class="battle-meta-attr" style="justify-content:space-between;">';
+              ['FOR', 'DES', 'CON', 'INT', 'CAR', 'SAB'].forEach(attr => {
+                if (p.attrs[attr] !== undefined) {
+                  const v = parseInt(p.attrs[attr], 10) || 0;
+                  html += '<span>' + attr + ': <span class="attr-val">' + (v >= 0 ? '+' : '') + v + '</span></span>';
+                }
+              });
+              html += '</div>';
+            } else {
+              html += '<div style="font-size:11px;color:#8e8679;">Atributos serão sincronizados quando o jogador recarregar a Ficha.</div>';
             }
-          });
+            html += '<button class="battle-player-kick-btn" style="width:100%;margin-top:4px;" onclick="expulsarJogador(\'' + id + '\')">🚪 Expulsar da mesa</button>';
+            html += '</div>';
+          }
           html += '</div>';
         }
-        html += '</div>';
-
-        html += '<div class="battle-player-damage-row">';
-        html += '<select id="atacante-' + id + '">' + monsterOptions + '</select>';
-        html += '<input type="number" id="dano-' + id + '" placeholder="Qtd" min="0" value="1">';
-        html += '<button class="battle-player-dmg-btn" onclick="aplicarDanoJogador(\'' + id + '\')">⚔️ Causar Dano</button>';
-        html += '<button class="battle-player-heal-btn" onclick="aplicarCuraJogador(\'' + id + '\')">✚ Curar</button>';
-        html += '</div>';
-
-        html += '<div class="battle-player-buff-row" style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;align-items:center;">';
-        html += '<span style="font-size:11px;color:var(--gold-dim);margin-right:2px;">✨ Buff/Debuff:</span>';
-        html += '<button class="fx-btn" onclick="aplicarBuffJogador(\'' + id + '\', \'debuff_dado\', 1, \'−1d Ataque\', \'proximo_ataque\')">−1d Atk</button>';
-        html += '<button class="fx-btn" onclick="aplicarBuffJogador(\'' + id + '\', \'buff_dado\', 1, \'+1d Ataque\', \'proximo_ataque\')">+1d Atk</button>';
-        html += '<button class="fx-btn" onclick="aplicarBuffJogador(\'' + id + '\', \'desvantagem\', 1, \'Desvantagem\', \'proximo_teste\')">Desvantagem</button>';
-        html += '<button class="fx-btn" onclick="aplicarBuffJogador(\'' + id + '\', \'vantagem\', 1, \'Vantagem\', \'proximo_teste\')">Vantagem</button>';
-        html += '<button class="fx-btn" onclick="promptStatusJogador(\'' + id + '\')">Status...</button>';
-        html += '</div>';
-
-        html += '<div class="battle-player-whisper-row">';
-        html += '<input type="text" id="sussurro-' + id + '" placeholder="Mensagem privada só pra este jogador..." onkeydown="if(event.key===\'Enter\') enviarSussurro(\'' + id + '\')">';
-        html += '<button class="battle-player-whisper-btn" onclick="enviarSussurro(\'' + id + '\')">🤫 Sussurrar</button>';
-        html += '</div>';
-
-        html += '<div class="battle-player-fx-row">';
-        html += '<span class="fx-label">🎭 Efeito:</span>';
-        html += '<button class="fx-btn" onclick="dispararEfeitoJogador(\'' + id + '\',\'glitch\')">⚡ Glitch</button>';
-        html += '<button class="fx-btn" onclick="dispararEfeitoJogador(\'' + id + '\',\'estatico\')">📺 Estático</button>';
-        html += '<button class="fx-btn" onclick="dispararEfeitoJogador(\'' + id + '\',\'nevoa\')">🌫️ Névoa</button>';
-        html += '<button class="fx-btn" onclick="dispararEfeitoJogador(\'' + id + '\',\'chamas\')">🔥 Chamas</button>';
-        html += '<button class="fx-btn" onclick="dispararEfeitoJogador(\'' + id + '\',\'galaxia\')">✨ Galáxia</button>';
-        html += '<button class="fx-btn" onclick="dispararEfeitoJogador(\'' + id + '\',\'olhos\')">👁️ Olhos</button>';
-        html += '<button class="fx-btn" onclick="dispararEfeitoJogador(\'' + id + '\',\'coracao\')">💓 Coração</button>';
-        html += '<button class="fx-btn" onclick="dispararEfeitoJogador(\'' + id + '\',\'morcegos\')">🦇 Morcegos</button>';
-        html += '<button class="fx-btn" onclick="dispararEfeitoJogador(\'' + id + '\',\'vidro\')">🪟 Tela quebrando</button>';
-        html += '<button class="fx-btn" onclick="dispararEfeitoJogador(\'' + id + '\',\'impacto\')">🩸 Impacto</button>';
-        html += '</div>';
 
         html += '</div>';
       });
 
       container.innerHTML = html;
       renderTurnOrder();
+      renderTacticalOverview();
     }
 
     function rolarIniciativaMonstro(id) {
@@ -9784,6 +10836,9 @@
 
     function renderTurnOrder() {
       const container = document.getElementById('turn-order-container');
+      const emptyEl = document.getElementById('turn-order-empty');
+      const roundPill = document.getElementById('turn-round-pill');
+      if (roundPill) roundPill.textContent = 'R' + roundNumber;
       if (!container) return;
 
       const combatants = getSortedCombatants();
@@ -9792,31 +10847,28 @@
       if (combatants.length === 0) {
         container.style.display = 'none';
         container.innerHTML = '';
+        if (emptyEl) emptyEl.style.display = '';
+        renderTacticalOverview();
         return;
       }
 
       container.style.display = '';
+      if (emptyEl) emptyEl.style.display = 'none';
 
-      let html = '<div class="turn-order-header">';
-      html += '<div class="turn-order-title">⚔ ORDEM DE TURNO <span class="turn-round-badge">Rodada ' + roundNumber + '</span></div>';
-      html += '<div class="turn-order-controls">';
-      html += '<button class="turn-order-btn" onclick="avancarTurno()">▶ Próximo Turno</button>';
-      html += '<button class="turn-order-btn secondary" onclick="reiniciarTurno()">🔄 Reiniciar</button>';
-      html += '</div></div>';
-
-      html += '<div class="turn-order-list">';
+      let html = '<div class="turn-order-list">';
       combatants.forEach((c, i) => {
         const isActive = c.key === currentTurnKey;
-        html += '<div class="turn-order-item ' + c.type + (isActive ? ' active-turn' : '') + '">';
+        html += '<div class="turn-order-item ' + c.type + (isActive ? ' active-turn' : '') + '" onclick="scrollToActiveCombatant(\'' + c.key + '\')" style="cursor:pointer;" title="Ir para ' + _esc(c.name) + '">';
         html += '<span class="turn-order-pos">' + (i + 1) + '</span>';
-        html += '<span class="turn-order-name">' + (isActive ? '🎯 ' : '') + c.name + '</span>';
+        html += '<span class="turn-order-name">' + (isActive ? '🎯 ' : '') + _esc(c.name) + '</span>';
         html += '<span class="turn-order-val">' + c.value + '</span>';
         const kickTitle = c.type === 'player' ? 'Expulsar jogador da mesa' : 'Remover monstro da batalha';
-        html += '<button class="turn-order-kick" title="' + kickTitle + '" onclick="retirarDaOrdem(\'' + c.type + '\',\'' + c.refId + '\')">✕</button>';
+        html += '<button class="turn-order-kick" title="' + kickTitle + '" onclick="event.stopPropagation();retirarDaOrdem(\'' + c.type + '\',\'' + c.refId + '\')">✕</button>';
         html += '</div>';
       });
       html += '</div>';
       container.innerHTML = html;
+      renderTacticalOverview();
     }
 
     // Envia só nomes + tipo (jogador/monstro) pra Ficha — nunca os valores de iniciativa
@@ -10163,7 +11215,10 @@
           if (parts.length) addBattleLog('🔄 Turno', (mm.displayName || mm.name) + ': ' + parts.join(' / '));
         }
       }
+      renderBattle();
+      renderPlayers();
       renderTurnOrder();
+      scrollToActiveCombatant(next.key);
       addBattleLog('⚔', 'Rodada <strong>' + roundNumber + '</strong> — turno de <span class="log-skill-name">' + next.name + '</span>');
     }
 
@@ -10172,6 +11227,8 @@
       roundNumber = 1;
       salvarEstadoTurno();
       pushTurnToFirebase(null);
+      renderBattle();
+      renderPlayers();
       renderTurnOrder();
       addBattleLog('🔄', 'ordem de turno reiniciada.');
     }
