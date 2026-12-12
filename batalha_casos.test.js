@@ -908,6 +908,138 @@ testCase('Efeitos', '8.8 Buff Empenho não acumula e permanece ativo até o joga
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
+// 9. ANIMAÇÃO DE DADOS (OlaDiceFX — DANO EM VERMELHO, ERROU E RACE CONDITION)
+// ─────────────────────────────────────────────────────────────────────────────
+console.log('\n--- 9. ANIMAÇÃO DE DADOS (DANO / ERROU / SINCRONIZAÇÃO) ---');
+
+function createMockDiceEnv() {
+  const fs = require('fs');
+  const vm = require('vm');
+  const path = require('path');
+  const byId = {};
+  const makeEl = (id) => {
+    const classes = new Set();
+    const el = {
+      id: id || '',
+      innerHTML: '',
+      textContent: '',
+      value: '',
+      checked: false,
+      style: {},
+      dataset: {},
+      classList: {
+        add(...cs) { cs.forEach(c => classes.add(c)); },
+        remove(...cs) { cs.forEach(c => classes.delete(c)); },
+        toggle(c, f) { if (f === undefined) { if (classes.has(c)) classes.delete(c); else classes.add(c); } else if (f) classes.add(c); else classes.delete(c); },
+        contains(c) { return classes.has(c); }
+      },
+      setAttribute() {},
+      addEventListener() {},
+      appendChild(child) {
+        if (child && child.id) byId[child.id] = child;
+        // Registra sub-elementos presentes em innerHTML com id="..."
+        if (child && child.innerHTML) {
+          const ms = child.innerHTML.matchAll(/\bid="([^"]+)"/g);
+          for (const m of ms) { if (!byId[m[1]]) byId[m[1]] = makeEl(m[1]); }
+        }
+        return child;
+      },
+      insertAdjacentElement() {},
+      querySelector() { return makeEl(); },
+      querySelectorAll() { return []; },
+      getContext() {
+        return {
+          clearRect() {}, save() {}, restore() {}, translate() {}, scale() {},
+          createRadialGradient() { return { addColorStop() {} }; },
+          beginPath() {}, arc() {}, fill() {}, stroke() {}, moveTo() {}, lineTo() {}, closePath() {}, fillText() {}
+        };
+      }
+    };
+    if (id) byId[id] = el;
+    return el;
+  };
+  let nowMs = 1000;
+  let rafQueue = [];
+  const ctx = {
+    console,
+    Date,
+    Math,
+    parseInt,
+    isNaN,
+    Array,
+    String,
+    Object,
+    innerWidth: 1280,
+    performance: { now: () => nowMs },
+    requestAnimationFrame: (fn) => { rafQueue.push(fn); return rafQueue.length; },
+    cancelAnimationFrame: () => { rafQueue = []; },
+    setTimeout: () => 1,
+    clearTimeout: () => {},
+    localStorage: { getItem: () => null, setItem: () => {} },
+    document: {
+      readyState: 'complete',
+      head: makeEl('head'),
+      body: makeEl('body'),
+      getElementById: (id) => byId[id] || null,
+      querySelectorAll: () => [],
+      createElement: (tag) => makeEl(tag === 'canvas' ? 'odx-canvas-3d' : ''),
+      addEventListener: () => {}
+    }
+  };
+  ctx.window = ctx;
+  const src = fs.readFileSync(path.join(__dirname, 'olarpg-dice-fx.js'), 'utf8');
+  vm.runInNewContext(src, ctx, { filename: 'olarpg-dice-fx.js' });
+  return {
+    OlaDiceFX: ctx.window.OlaDiceFX,
+    byId,
+    flushRafToEnd() {
+      nowMs += 2000;
+      const q = rafQueue.slice();
+      rafQueue = [];
+      q.forEach(fn => fn(nowMs));
+    }
+  };
+}
+
+testCase('Dados FX', '9.1 Ao acertar ataque, OlaDiceFX.setDamage exibe DANO em vermelho com tooltip do alvo', () => {
+  const env = createMockDiceEnv();
+  env.OlaDiceFX.setDamage({ total: 14, text: '[6, 5] +3', target: 'Minotauro 1', crit: false });
+  const box = env.byId['odx-dmg-box'];
+  assert.ok(box && box.classList.contains('show'), 'Banner de dano deve ficar visível (.show)');
+  assert.ok(box.innerHTML.includes('DANO: 14'), 'Deve mostrar o dano total');
+  assert.ok(box.innerHTML.includes('Minotauro 1') && box.innerHTML.includes('[6, 5] +3'), 'Tooltip deve detalhar rolagem e alvo');
+});
+
+testCase('Dados FX', '9.2 Ao errar ataque, OlaDiceFX.setDamage({ miss: true }) exibe ❌ ERROU em vermelho', () => {
+  const env = createMockDiceEnv();
+  env.OlaDiceFX.setDamage({ miss: true, target: 'Minotauro 1', critFail: false });
+  const box = env.byId['odx-dmg-box'];
+  assert.ok(box && box.classList.contains('show'), 'Banner de erro deve ficar visível (.show)');
+  assert.ok(box.innerHTML.includes('ERROU'), 'Deve exibir ERROU no banner vermelho');
+  assert.ok(box.innerHTML.includes('Minotauro 1'), 'Tooltip deve informar o alvo');
+});
+
+testCase('Dados FX', '9.3 Race condition: ERROU que chega antes da animação pousar é preservado e exibido ao final', () => {
+  const env = createMockDiceEnv();
+  // Simula processarAtaques no Bestiário rodando antes de onRemote iniciar play()
+  env.OlaDiceFX.setDamage({ miss: true, target: 'Quimera 1', critFail: false });
+  env.OlaDiceFX.play({ value: 5, label: 'Ataque · Katana', mod: 2 });
+  env.flushRafToEnd();
+  const box = env.byId['odx-dmg-box'];
+  assert.ok(box && box.classList.contains('show'), 'Banner deve estar visível após o dado pousar');
+  assert.ok(box.innerHTML.includes('ERROU') && box.innerHTML.includes('Quimera 1'), 'Deve preservar e exibir ERROU após o giro do dado');
+});
+
+testCase('Dados FX', '9.4 Ficha final.html e bestiario.html disparam setDamage({ miss: true }) ao errar ataque', () => {
+  const fs = require('fs');
+  const path = require('path');
+  const fichaHtml = fs.readFileSync(path.join(__dirname, 'Ficha final.html'), 'utf8');
+  const bestHtml = fs.readFileSync(path.join(__dirname, 'bestiario.html'), 'utf8');
+  assert.ok(fichaHtml.includes('OlaDiceFX.setDamage({ miss: true'), 'Ficha deve chamar setDamage({ miss: true }) em erro de ataque');
+  assert.ok(bestHtml.includes('OlaDiceFX.setDamage({ miss: true'), 'Bestiário deve chamar setDamage({ miss: true }) em erro de ataque');
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
 // RESUMO FINAL
 // ─────────────────────────────────────────────────────────────────────────────
 console.log('\n================================================================');

@@ -400,14 +400,14 @@
 
   /* ── ENGINE DE REPRODUÇÃO ── */
   var _raf = null, _holdTimer = null, _fadeTimer = null, _activeStartFade = null, _activePin = false;
+  var _pendingDmg = null, _pendingDmgTs = 0;
 
   function isActive() {
     var ov = document.getElementById('odx-overlay');
     return !!(ov && ov.classList.contains('active'));
   }
 
-  function setDamage(dmgInfo) {
-    var box = document.getElementById('odx-dmg-box');
+  function _applyDmgDom(box, dmgInfo) {
     if (!box) return;
     if (!dmgInfo || (!dmgInfo.miss && !(dmgInfo.total > 0))) {
       box.classList.remove('show');
@@ -423,6 +423,20 @@
         '<span class="odx-tip">' + _esc(tip) + '</span>';
     }
     box.classList.add('show');
+  }
+
+  function setDamage(dmgInfo) {
+    ensureOverlay();
+    var box = document.getElementById('odx-dmg-box');
+    if (!dmgInfo || (!dmgInfo.miss && !(dmgInfo.total > 0))) {
+      _pendingDmg = null;
+      _pendingDmgTs = 0;
+      _applyDmgDom(box, null);
+      return;
+    }
+    _pendingDmg = dmgInfo;
+    _pendingDmgTs = Date.now();
+    _applyDmgDom(box, dmgInfo);
     // Se o card está visível em modo temporizado, dá tempo extra para ler o resultado em vermelho
     if (isActive() && !_activePin && _activeStartFade) {
       var ov = document.getElementById('odx-overlay');
@@ -464,7 +478,11 @@
     die2d.style.display = mode3d ? 'none' : '';
     shadow.style.display = mode3d ? 'none' : '';
     canvas3d.style.display = mode3d ? 'block' : 'none';
-    setDamage(null);
+    // Preserva dano/erro recém-chegado (< 2.5s) para evitar race condition entre atk e rolls no Firebase
+    var carryDmg = opts.dmg || ((_pendingDmg && (Date.now() - _pendingDmgTs) < 2500) ? _pendingDmg : null);
+    _pendingDmg = null;
+    _pendingDmgTs = 0;
+    _applyDmgDom(document.getElementById('odx-dmg-box'), null);
 
     var callbackCalled = false;
     var callOnFinish = function () {
@@ -550,7 +568,8 @@
             ? '<span class="odx-part total">?<span class="odx-tip">20 ou 1 Natural!</span></span>'
             : renderPartsHtml(value, mod, opts.parts);
         }
-        if (opts.dmg) setDamage(opts.dmg);
+        var finalDmg = carryDmg || ((_pendingDmg && (Date.now() - _pendingDmgTs) < 4000) ? _pendingDmg : null);
+        if (finalDmg) _applyDmgDom(document.getElementById('odx-dmg-box'), finalDmg);
         card.classList.add('show');
 
         // Dispara o envio/resolução assim que o dado pousa (assim o dano chega e já aparece em vermelho!)

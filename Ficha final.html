@@ -14579,7 +14579,16 @@
       combatFeedRef = db.ref('sessions/' + code + '/combatFeed').limitToLast(40);
       combatFeedRef.on('child_added', (snapshot) => {
         const item = snapshot.val();
-        if (item) lxAddCombatEntry(item, snapshot.key);
+        if (item) {
+          lxAddCombatEntry(item, snapshot.key);
+          if (item.type === 'attack' && item.ts && (Date.now() - item.ts) < 12000 && window.OlaDiceFX) {
+            if (item.hit === false) {
+              window.OlaDiceFX.setDamage({ miss: true, target: item.target || '' });
+            } else if (item.hit && item.dmg > 0 && window.OlaDiceFX.isActive && window.OlaDiceFX.isActive()) {
+              window.OlaDiceFX.setDamage({ total: item.dmg, target: item.target || '' });
+            }
+          }
+        }
       });
 
       syncSetStatus('online', '🟢 sincronizado: ' + code);
