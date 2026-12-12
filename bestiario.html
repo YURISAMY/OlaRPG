@@ -10438,8 +10438,12 @@
             ' — d20 ' + d20 + ' = <b>' + total + '</b> vs CA ' + ca + ': ' +
             (hit ? '<b>ACERTOU</b> · ' + dmg + ' de dano ' + (a.dmgText ? '(' + _esc(a.dmgText) + ') ' : '') + '· HP ' + m.hp + '/' + m.maxHp + (appliedEfs.length ? ' · <i>' + appliedEfs.map(_esc).join('; ') + '</i>' : '') : 'errou'));
           playersRef.child(id).child('atkResult').set({ nonce: a.nonce, hit: hit, dmg: dmg, target: alvo, killed: hit && m.hp === 0, efs: appliedEfs });
-          if (hit && dmg > 0 && window.OlaDiceFX && window.OlaDiceFX.isActive && window.OlaDiceFX.isActive()) {
-            window.OlaDiceFX.setDamage({ total: dmg, text: a.dmgText || '', target: alvo, crit: d20 === 20 });
+          if (window.OlaDiceFX && window.OlaDiceFX.isActive && window.OlaDiceFX.isActive()) {
+            if (hit && dmg > 0) {
+              window.OlaDiceFX.setDamage({ total: dmg, text: a.dmgText || '', target: alvo, crit: d20 === 20 });
+            } else if (!hit) {
+              window.OlaDiceFX.setDamage({ miss: true, target: alvo, critFail: d20 === 1 });
+            }
           }
           if (syncDb && currentSessionCode) {
             const cRef = syncDb.ref('sessions/' + currentSessionCode + '/combatFeed');

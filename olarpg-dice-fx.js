@@ -409,16 +409,21 @@
   function setDamage(dmgInfo) {
     var box = document.getElementById('odx-dmg-box');
     if (!box) return;
-    if (!dmgInfo || !(dmgInfo.total > 0)) {
+    if (!dmgInfo || (!dmgInfo.miss && !(dmgInfo.total > 0))) {
       box.classList.remove('show');
       box.innerHTML = '';
       return;
     }
-    var tip = (dmgInfo.text ? 'Rolagem de dano: ' + dmgInfo.text : 'Dano total causado') + (dmgInfo.target ? ' · Alvo: ' + dmgInfo.target : '');
-    box.innerHTML = '🩸 ' + (dmgInfo.crit ? 'DANO CRÍTICO: ' : 'DANO: ') + dmgInfo.total +
-      '<span class="odx-tip">' + _esc(tip) + '</span>';
+    if (dmgInfo.miss) {
+      var missTip = (dmgInfo.critFail ? 'Falha crítica no ataque' : 'O ataque não superou a CA do alvo') + (dmgInfo.target ? ' · Alvo: ' + dmgInfo.target : '');
+      box.innerHTML = '❌ ERROU' + '<span class="odx-tip">' + _esc(missTip) + '</span>';
+    } else {
+      var tip = (dmgInfo.text ? 'Rolagem de dano: ' + dmgInfo.text : 'Dano total causado') + (dmgInfo.target ? ' · Alvo: ' + dmgInfo.target : '');
+      box.innerHTML = '🩸 ' + (dmgInfo.crit ? 'DANO CRÍTICO: ' : 'DANO: ') + dmgInfo.total +
+        '<span class="odx-tip">' + _esc(tip) + '</span>';
+    }
     box.classList.add('show');
-    // Se o card está visível em modo temporizado, dá tempo extra para ler o dano em vermelho
+    // Se o card está visível em modo temporizado, dá tempo extra para ler o resultado em vermelho
     if (isActive() && !_activePin && _activeStartFade) {
       var ov = document.getElementById('odx-overlay');
       if (ov) ov.classList.remove('fading-out');

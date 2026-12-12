@@ -13597,6 +13597,9 @@
           wpnPreview();
           syncPushState(true);
         }
+        if (window.OlaDiceFX) {
+          window.OlaDiceFX.setDamage({ miss: true, target: r.target, critFail: p.d20 === 1 });
+        }
         msg = (p.d20 === 1 ? '💀 Falha crítica! ' : '❌ Errou ') + r.target + '.';
       }
       setTimeout(() => wpnWhenIdle(() => {
