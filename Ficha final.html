@@ -13409,6 +13409,10 @@
           if (!manterLocal && foEl && data.foCur !== undefined && String(data.foCur) !== foEl.value) {
             foEl.value = data.foCur; updateBar('fo');
           }
+          if (!manterLocal && !primeira && (data.initiative === undefined || data.initiative === null) && state.battleInitiative !== null && state.battleInitiative !== undefined) {
+            state.battleInitiative = null;
+            if (typeof atualizarDisplayIniciativa === 'function') atualizarDisplayIniciativa();
+          }
           collectState();
           gravarEstadoAtivo();
 

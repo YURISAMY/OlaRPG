@@ -8999,7 +8999,8 @@
             <span class="desk-col-title">⚔️ ORDEM DE TURNO</span>
             <div style="display:flex;align-items:center;gap:5px;">
               <span class="desk-col-count" id="turn-round-pill">R1</span>
-              <button type="button" class="ms-mini-btn" onclick="reiniciarTurno()" title="Reiniciar ordem de turno">🔄</button>
+              <button type="button" class="ms-mini-btn" onclick="reiniciarTurno()" title="Voltar para a Rodada 1 mantendo as iniciativas">🔄</button>
+              <button type="button" class="ms-mini-btn" onclick="limparOrdemTurno()" title="Esvaziar a ordem de turno (zera iniciativas sem expulsar ninguém da mesa)">🧹 Limpar</button>
             </div>
           </div>
           <div class="turn-order-container" id="turn-order-container" style="display:none;"></div>
@@ -11294,6 +11295,41 @@
       renderPlayers();
       renderTurnOrder();
       addBattleLog('🔄', 'ordem de turno reiniciada.');
+    }
+
+    function limparOrdemTurno() {
+      const combatants = getSortedCombatants();
+      if (!combatants.length && !currentTurnKey) {
+        showToast('A ordem de turno já está vazia.');
+        return;
+      }
+      if (!confirm('Limpar toda a ordem de turno?\n\nAs iniciativas serão zeradas sem expulsar nenhum jogador nem remover monstros da batalha.')) return;
+      battleMonsters.forEach(m => {
+        if (!m) return;
+        m.initiative = null;
+        m.lastInitiativeRoll = null;
+      });
+      if (playersRef && sessionPlayers) {
+        Object.keys(sessionPlayers).forEach(pid => {
+          if (sessionPlayers[pid]) {
+            sessionPlayers[pid].initiative = null;
+            playersRef.child(pid).update({ initiative: null }).catch(() => { });
+          }
+        });
+      }
+      currentTurnKey = null;
+      roundNumber = 1;
+      saveBattleState();
+      salvarEstadoTurno();
+      pushTurnToFirebase(null);
+      if (currentSessionCode && syncDb) {
+        syncDb.ref('sessions/' + currentSessionCode + '/turnOrder').set([]).catch(() => { });
+      }
+      renderBattle();
+      renderPlayers();
+      renderTurnOrder();
+      addBattleLog('🧹', 'ordem de turno limpa (ninguém foi expulso da mesa).');
+      showToast('🧹 Ordem de turno limpa!');
     }
 
     /* ════════════ GERENCIADOR DE VOLUME MASTER GLOBAL ════════════ */
