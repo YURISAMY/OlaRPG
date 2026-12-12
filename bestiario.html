@@ -2731,6 +2731,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
   <script src="olarpg-engine.js"></script>
+  <script src="olarpg-dice-fx.js"></script>
   <style>
     /* ══════════════ GAVETA DE DADOS + 20 NATURAL ══════════════ */
     .dx-drawer {
@@ -10422,6 +10423,9 @@
             ' — d20 ' + d20 + ' = <b>' + total + '</b> vs CA ' + ca + ': ' +
             (hit ? '<b>ACERTOU</b> · ' + dmg + ' de dano ' + (a.dmgText ? '(' + _esc(a.dmgText) + ') ' : '') + '· HP ' + m.hp + '/' + m.maxHp : 'errou'));
           playersRef.child(id).child('atkResult').set({ nonce: a.nonce, hit: hit, dmg: dmg, target: alvo, killed: hit && m.hp === 0 });
+          if (hit && dmg > 0 && window.OlaDiceFX && window.OlaDiceFX.isActive && window.OlaDiceFX.isActive()) {
+            window.OlaDiceFX.setDamage({ total: dmg, text: a.dmgText || '', target: alvo, crit: d20 === 20 });
+          }
           if (syncDb && currentSessionCode) {
             const cRef = syncDb.ref('sessions/' + currentSessionCode + '/combatFeed');
             const feedKey = a.nonce || ('atk_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6));
@@ -11324,12 +11328,6 @@
                 dotVal = ef.valor || 2;
               } else if (/corros/i.test(ef.texto || '')) {
                 dotVal = ef.valor || 3;
-              } else if (/hemorr|sangr/i.test(ef.texto || '')) {
-                dotVal = ef.valor || 2;
-              } else if (/praga/i.test(ef.texto || '')) {
-                dotVal = ef.valor || 2;
-              } else if (/queim|fogo/i.test(ef.texto || '')) {
-                dotVal = ef.valor || 2;
               } else if (/venen/i.test(ef.texto || '')) {
                 dotVal = ef.valor || 2;
               }
@@ -11966,8 +11964,31 @@
         addFeed(e);
         if (!ready) return;                                        // histórico de antes de eu entrar: só lista, não anima
         if (v.ts && (Date.now() + srvOff - v.ts) > 20000) return;  // evento velho (ex.: reconexão): só lista
-        if (isNat(e) || isFail(e)) { e.spoil = true; renderFeed(); cinePlay(isNat(e) ? 'nat20' : 'crit', e.name, e.label, e); }
-        else toast(e);
+        if (e.label && /^Dano\b/i.test(e.label) && window.OlaDiceFX && window.OlaDiceFX.isActive && window.OlaDiceFX.isActive()) {
+          var dTxt = '[' + e.dice.join(', ') + ']' + (e.flat ? (e.flat > 0 ? ' +' + e.flat : ' ' + e.flat) : '');
+          window.OlaDiceFX.setDamage({ total: e.total, text: dTxt, crit: /cr[ií]tico/i.test(e.label) });
+        }
+        var canPlayPeer = !!(e.die === 20 && e.dice.length === 1 && window.OlaDiceFX && window.OlaDiceFX.isEnabled() && window.OlaDiceFX.isPeersEnabled());
+        if (canPlayPeer) {
+          var isSp = isNat(e) || isFail(e);
+          if (isSp) { e.spoil = true; renderFeed(); }
+          window.OlaDiceFX.play({
+            value: e.dice[0],
+            actor: e.name,
+            label: e.label || (e.attr ? ('Teste de ' + e.attr) : 'Teste d20'),
+            mod: (e.mod || 0) + (e.flat || 0),
+            parts: Array.isArray(v.parts) ? v.parts : null,
+            color: v.color || null,
+            isSpecial: isSp,
+            onFinish: function () {
+              if (isSp) cinePlay(isNat(e) ? 'nat20' : 'crit', e.name, e.label, e);
+              else toast(e);
+            }
+          });
+        } else {
+          if (isNat(e) || isFail(e)) { e.spoil = true; renderFeed(); cinePlay(isNat(e) ? 'nat20' : 'crit', e.name, e.label, e); }
+          else toast(e);
+        }
         if (!drawer.classList.contains('open')) handle.classList.add('has-new');
       }
 
@@ -11996,6 +12017,9 @@
             if (e.dice.length === 1) payload.value = e.dice[0];     // compatível com páginas antigas
             if (e.attr) payload.attr = e.attr;
             if (e.label) payload.label = e.label;
+            var diceColor = r.color || (window.OlaDiceFX ? window.OlaDiceFX.getColor() : '');
+            if (diceColor) payload.color = diceColor;
+            if (Array.isArray(r.parts) && r.parts.length) payload.parts = r.parts;
             db.ref('sessions/' + code + '/rolls').push(payload).then(function () { prune(db, code); }).catch(function (err) {
               console.error('Não consegui enviar a rolagem pra mesa:', err);
               if (!warned) { warned = true; toast(null, 'Não consegui enviar a rolagem pra mesa (confira as regras do Firebase).'); }
@@ -12150,6 +12174,25 @@
         resLab.textContent = formula(res);
         resBox.className = 'dx-result rolling';
         btn.classList.remove('rolling'); void btn.offsetWidth; btn.classList.add('rolling');
+        if (sides === 20 && n === 1 && window.OlaDiceFX && window.OlaDiceFX.isEnabled()) {
+          var dParts = [{ label: 'Rolagem natural do d20', val: dice[0], isDie: true }];
+          if (attr && mod) dParts.push({ label: 'Atributo (' + attr + ')', val: mod });
+          if (flat) dParts.push({ label: 'Bônus fixo', val: flat });
+          window.OlaDiceFX.play({
+            value: dice[0],
+            label: attr ? ('Teste de ' + attr) : 'Rolagem d20',
+            mod: mod + flat,
+            parts: dParts,
+            isSpecial: isNat(res) || isFail(res),
+            onFinish: function () {
+              if (isNat(res) || isFail(res)) { showDice(['?'], sides, false); resNum.textContent = '?'; resBox.className = 'dx-result'; pendingDrawer = true; }
+              else { showDice(dice, sides, true); resNum.textContent = res.total; resBox.className = 'dx-result'; }
+              busy = false;
+              publish({ die: sides, dice: dice, mod: mod, flat: flat, attr: attr, label: '', parts: dParts });
+            }
+          });
+          return;
+        }
         var ticks = 0, TOTAL = 11;
         var timer = setInterval(function () {
           var tmp = []; for (var k = 0; k < n; k++) tmp.push(rnd(sides));

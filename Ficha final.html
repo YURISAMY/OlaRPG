@@ -6144,6 +6144,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
   <script src="olarpg-engine.js"></script>
   <script src="olarpg-catalog.js"></script>
+  <script src="olarpg-dice-fx.js"></script>
   <style>
     /* ══════════════ GAVETA DE DADOS + 20 NATURAL ══════════════ */
     .dx-drawer {
@@ -8083,32 +8084,6 @@
           <input type="range" class="rpg-volume-slider" id="rpgVolumeSlider" min="0" max="100" value="35"
             title="Ajustar volume geral">
           <span class="rpg-volume-pct" id="rpgVolumePct">35%</span>
-        </div>
-        <div class="cfg-wrap" id="cfg-wrap">
-          <button type="button" class="cfg-gear-btn" id="cfg-gear-btn" onclick="toggleCfgMenu(event)" title="Configurações da animação de dados">⚙️</button>
-          <div class="cfg-popover" id="cfg-popover" onclick="event.stopPropagation()">
-            <div class="cfg-title">⚙️ Configurações de Dados</div>
-            <label class="dx-anim-toggle" style="margin:0 0 8px;">
-              <span>🎬 Animação d20 na tela</span>
-              <input type="checkbox" id="cfg-d20-anim-chk" checked onchange="toggleD20Anim(this.checked)">
-            </label>
-            <div class="cfg-sec">Modo da Animação</div>
-            <div class="cfg-switch-row">
-              <button type="button" class="cfg-mode-btn" id="cfg-mode-2d" onclick="setD20AnimMode('2d')">🎨 2D Clássico</button>
-              <button type="button" class="cfg-mode-btn active" id="cfg-mode-3d" onclick="setD20AnimMode('3d')">🧊 3D Real</button>
-            </div>
-            <div class="cfg-sec">Cor do Dado</div>
-            <div class="cfg-colors" id="cfg-colors">
-              <button type="button" class="cfg-swatch" data-col="#c9921a" style="background:#c9921a;" title="Dourado Real" onclick="setD20Color('#c9921a')"></button>
-              <button type="button" class="cfg-swatch" data-col="#b82525" style="background:#b82525;" title="Rubi Sangue" onclick="setD20Color('#b82525')"></button>
-              <button type="button" class="cfg-swatch" data-col="#2563c9" style="background:#2563c9;" title="Safira Arcana" onclick="setD20Color('#2563c9')"></button>
-              <button type="button" class="cfg-swatch" data-col="#1e8a4c" style="background:#1e8a4c;" title="Esmeralda" onclick="setD20Color('#1e8a4c')"></button>
-              <button type="button" class="cfg-swatch" data-col="#7e3cc9" style="background:#7e3cc9;" title="Ametista Sombria" onclick="setD20Color('#7e3cc9')"></button>
-              <button type="button" class="cfg-swatch" data-col="#5c6678" style="background:#5c6678;" title="Obsidiana Prata" onclick="setD20Color('#5c6678')"></button>
-              <input type="color" class="cfg-color-input" id="cfg-color-custom" value="#c9921a" title="Escolher cor personalizada" oninput="setD20Color(this.value)">
-            </div>
-            <button type="button" class="cfg-test-btn" onclick="testarAnimacaoD20()">🎲 Testar Animação</button>
-          </div>
         </div>
       </div>
     </div>
@@ -11989,8 +11964,12 @@
           wpnToast(prefix + label + modeTag + ': d20 (' + rollsInfo + ') ' + bonusBaseStr + empStr + ' = ' + res.total);
         };
 
+        const parts = [{ label: 'Rolagem natural do d20' + (res.rolls.length > 1 ? ' (' + rollsInfo + ')' : ''), val: res.d20, isDie: true }];
+        if (bonus) parts.push({ label: 'Modificador (' + label + ')', val: bonus });
+        if (emp.usado) parts.push({ label: 'Buff Empenho (' + emp.dieExpr + ')', val: emp.bonus });
+
         if (window.dxAttackRoll) {
-          window.dxAttackRoll(res.d20, fullLabel, res.bonus, showResultToast);
+          window.dxAttackRoll(res.d20, fullLabel, res.bonus, showResultToast, { parts: parts });
         } else {
           if (window.dxPublishRoll) window.dxPublishRoll(20, res.d20, fullLabel, res.bonus);
           showResultToast();
@@ -12144,7 +12123,7 @@
     // Envia o ataque pro Bestiário (que confere a CA e tira o HP). Serve pra arma e pra magia.
     function wpnDisparar(o) {
       const nonce = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-      wpnPending = { nonce: nonce, d20: o.d20, groups: o.dm.groups, flat: o.dm.flat, consumidos: o.dm.consumidos || [], label: (o.d20 === 20 ? 'Dano crítico · ' : 'Dano · ') + o.nome, recuperaStOnKill: o.recuperaStOnKill || 0 };
+      wpnPending = { nonce: nonce, d20: o.d20, groups: o.dm.groups, flat: o.dm.flat, dmgText: o.dm.text || '', consumidos: o.dm.consumidos || [], label: (o.d20 === 20 ? 'Dano crítico · ' : 'Dano · ') + o.nome, recuperaStOnKill: o.recuperaStOnKill || 0 };
       const send = () => {
         if (!syncRef) return;
         syncRef.child('atk').set({
@@ -12153,7 +12132,7 @@
         }).catch(e => console.error('Erro ao enviar ataque:', e));
       };
       const label = 'Ataque · ' + o.nome;
-      if (window.dxAttackRoll) window.dxAttackRoll(o.d20, label, o.bonus, send);
+      if (window.dxAttackRoll) window.dxAttackRoll(o.d20, label, o.bonus, send, { parts: o.parts || null });
       else { if (window.dxPublishRoll) window.dxPublishRoll(20, o.d20, label, o.bonus); send(); }
     }
     function wpnAtacarAlvo(id, name) {
@@ -12170,12 +12149,19 @@
           refreshUseButtons();
           syncPushState(true);
           playSkillAudio('st', CUSTO_ACAO_PADRAO_ST);
-          const bonus = attrM + w.mod + w.bAtk + buffBonus('bonus_acerto') + (emp.usado ? emp.bonus : 0), extra = w.mod + (w.addAttr ? attrM : 0) + w.bDano;
+          const bAcerto = buffBonus('bonus_acerto');
+          const bonus = attrM + w.mod + w.bAtk + bAcerto + (emp.usado ? emp.bonus : 0), extra = w.mod + (w.addAttr ? attrM : 0) + w.bDano;
+          const parts = [{ label: 'Rolagem natural do d20', val: d20, isDie: true }];
+          if (attrM) parts.push({ label: 'Atributo (' + String(w.attr || 'for').toUpperCase() + ')', val: attrM });
+          if (w.mod) parts.push({ label: 'Modificação da arma', val: w.mod });
+          if (w.bAtk) parts.push({ label: 'Bônus extra de ataque', val: w.bAtk });
+          if (bAcerto) parts.push({ label: 'Buff de acerto', val: bAcerto });
+          if (emp.usado) parts.push({ label: 'Buff Empenho (' + emp.dieExpr + ')', val: emp.bonus });
           const danoExprFinal = ds.ativo ? (w.dano + '+' + ds.dados) : w.dano;
           if (emp.usado) wpnToast('✨ Empenho aplicado no ataque: +' + emp.bonus + ' (' + emp.dieExpr + ')!');
           if (ds.ativo) wpnToast('🌑 Das Sombras ativo: +' + ds.dados + ' de dano!');
           const sufixo = (ds.ativo ? ' [Das Sombras]' : '') + (emp.usado ? ' +Empenho' : '');
-          wpnDisparar({ id: id, alvo: name, d20: d20, bonus: bonus, nome: (w.name || 'Arma') + sufixo, skill: w.skill || '', dm: wpnCalcDano(danoExprFinal, extra, d20 === 20, 'ataque') });
+          wpnDisparar({ id: id, alvo: name, d20: d20, bonus: bonus, parts: parts, nome: (w.name || 'Arma') + sufixo, skill: w.skill || '', dm: wpnCalcDano(danoExprFinal, extra, d20 === 20, 'ataque') });
         });
       });
     }
@@ -12316,17 +12302,36 @@
         playSkillAudio(c.recurso, costReal);
       }
       let bonus;
-      if (a.mec.resolucao.atributo === 'arma') bonus = getModValue(w.attr) + w.mod + w.bAtk;
-      else if (a.mec.resolucao.atributo === 'luta') bonus = Math.max(getModValue('for'), getModValue('des')) + getProfBonus(state.level || 1);
-      else bonus = Math.max(getModValue('int'), getModValue('sab'), getModValue('car')) + getProfBonus(state.level || 1);
-      bonus += buffBonus('bonus_acerto');
+      const parts = [{ label: 'Rolagem natural do d20', val: d20, isDie: true }];
+      if (a.mec.resolucao.atributo === 'arma') {
+        const am = getModValue(w.attr);
+        bonus = am + w.mod + w.bAtk;
+        if (am) parts.push({ label: 'Atributo (' + String(w.attr || 'for').toUpperCase() + ')', val: am });
+        if (w.mod) parts.push({ label: 'Modificação da arma', val: w.mod });
+        if (w.bAtk) parts.push({ label: 'Bônus extra de ataque', val: w.bAtk });
+      } else if (a.mec.resolucao.atributo === 'luta') {
+        const lm = Math.max(getModValue('for'), getModValue('des'));
+        const pr = getProfBonus(state.level || 1);
+        bonus = lm + pr;
+        if (lm) parts.push({ label: 'Atributo de Luta', val: lm });
+        if (pr) parts.push({ label: 'Proficiência', val: pr });
+      } else {
+        const cm = Math.max(getModValue('int'), getModValue('sab'), getModValue('car'));
+        const pr = getProfBonus(state.level || 1);
+        bonus = cm + pr;
+        if (cm) parts.push({ label: 'Atributo de Conjuração', val: cm });
+        if (pr) parts.push({ label: 'Proficiência', val: pr });
+      }
+      const bAcerto = buffBonus('bonus_acerto');
+      bonus += bAcerto;
+      if (bAcerto) parts.push({ label: 'Buff de acerto', val: bAcerto });
       const exprDano = opts.exprDano || a.dano.expr;
       const dm = a.dano.semDano ? { total: 0, flat: 0, groups: [], text: '0', consumidos: [], expr: '0' } : wpnCalcDano(exprDano, a.dano.extra, d20 === 20, c.recurso === 'fo' ? 'magia' : 'ataque');
       const elemNome = opts.elemento || (a.mec.elemento && typeof a.mec.elemento === 'string' ? a.mec.elemento : '');
       const sufixoGolpe = opts.totalGolpes ? ' (' + opts.golpeIdx + '/' + opts.totalGolpes + ')' : '';
       const labelDano = (elemNome ? 'Dano (' + elemNome + ') · ' : 'Dano · ') + item.name + sufixoGolpe;
       const recuperaStOnKill = (a.mec && a.mec.se_matar_recupera_st) || 0;
-      wpnDisparar({ id: id, alvo: name, d20: d20, bonus: bonus, nome: item.name + (elemNome ? ' (' + elemNome + ')' : '') + sufixoGolpe, skill: '', dm: dm, label: labelDano, tipo: elemNome, recuperaStOnKill: recuperaStOnKill });
+      wpnDisparar({ id: id, alvo: name, d20: d20, bonus: bonus, parts: parts, nome: item.name + (elemNome ? ' (' + elemNome + ')' : '') + sufixoGolpe, skill: '', dm: dm, label: labelDano, tipo: elemNome, recuperaStOnKill: recuperaStOnKill });
       if (a.dano.alt && a.dano.alt.condicao) wpnToast('Atenção: ' + a.dano.alt.condicao + ' → ' + (a.dano.alt.efeito || 'efeito alternativo') + ' (manual).');
     }
 
@@ -13183,7 +13188,7 @@
       if (optEscala && optEscala.extraEfeitos && optEscala.extraEfeitos.length) {
         efs.push(...optEscala.extraEfeitos);
       }
-      castPending = { nonce: nonce, groups: dm ? dm.groups : [], flat: dm ? dm.flat : 0, label: 'Dano · ' + nomeSkill };
+      castPending = { nonce: nonce, groups: dm ? dm.groups : [], flat: dm ? dm.flat : 0, dmgText: dm ? dm.text : '', label: 'Dano · ' + nomeSkill };
       syncRef.child('cast').set({
         nonce: nonce, nome: nomeSkill, save: m.resolucao.save, cd: cd, regra: m.resolucao.passou || 'nada', dmg: dm ? dm.total : 0, dmgText: dm ? dm.text : '',
         tipo: elemFinal, targets: alvos, efeitos: efs, ts: Date.now()
@@ -13209,6 +13214,11 @@
         return s;
       });
       const dano = (r.results || []).some(x => x.dmg > 0);
+      const totalDmgCast = (r.results || []).reduce((acc, x) => acc + (x.dmg || 0), 0);
+      if (dano && totalDmgCast > 0 && window.OlaDiceFX && window.OlaDiceFX.isActive && window.OlaDiceFX.isActive()) {
+        const alvosHit = (r.results || []).filter(x => x.dmg > 0).map(x => x.target).join(', ');
+        window.OlaDiceFX.setDamage({ total: totalDmgCast, text: p.dmgText || '', target: alvosHit, crit: false });
+      }
       wpnWhenIdle(() => {
         wpnToast('✨ ' + linhas.join(' · '));
         if (dano && window.dxPublishDamage && p.groups && p.groups.length) window.dxPublishDamage(p.groups, p.flat, p.label);
@@ -13236,6 +13246,9 @@
           spendResource('st', -p.recuperaStOnKill);
           refreshUseButtons();
           syncPushState(true);
+        }
+        if (r.dmg > 0 && window.OlaDiceFX) {
+          window.OlaDiceFX.setDamage({ total: r.dmg, text: p.dmgText || '', target: r.target, crit: p.d20 === 20 });
         }
         msg = (p.d20 === 20 ? '💥 CRÍTICO! ' : '🎯 Acertou ') + r.target + ' — ' + r.dmg + ' de dano' + (r.killed && p.recuperaStOnKill ? ' (+2🟡)' : '') + '.';
       }
@@ -13811,10 +13824,15 @@
         const baseRaw = document.getElementById('char-iniciativa').value;
         const desVal = parseInt(document.getElementById('attr-des').value) || 10;
         const desMod = Math.floor((desVal - 10) / 2);
-        const base = ((baseRaw !== '' && baseRaw !== null) ? (parseInt(baseRaw) || 0) : desMod) + (emp.usado ? emp.bonus : 0);
+        const baseOnly = (baseRaw !== '' && baseRaw !== null) ? (parseInt(baseRaw) || 0) : desMod;
+        const base = baseOnly + (emp.usado ? emp.bonus : 0);
         const roll = Math.floor(Math.random() * 20) + 1;
         const total = roll + base;
-        if (window.dxPublishRoll) window.dxPublishRoll(20, roll, 'Iniciativa' + (emp.usado ? ' +Empenho' : ''), base);
+        const parts = [{ label: 'Rolagem natural do d20', val: roll, isDie: true }];
+        if (baseOnly) parts.push({ label: 'Iniciativa base', val: baseOnly });
+        if (emp.usado) parts.push({ label: 'Buff Empenho (' + emp.dieExpr + ')', val: emp.bonus });
+        if (window.dxAttackRoll) window.dxAttackRoll(roll, 'Iniciativa' + (emp.usado ? ' +Empenho' : ''), base, null, { parts: parts });
+        else if (window.dxPublishRoll) window.dxPublishRoll(20, roll, 'Iniciativa' + (emp.usado ? ' +Empenho' : ''), base);
         if (emp.usado) wpnToast('✨ Empenho aplicado na Iniciativa: +' + emp.bonus + ' (' + emp.dieExpr + ') → Total ' + total + '!');
         state.battleInitiative = total;
         state.battleInitiativeRoll = roll;
@@ -16369,8 +16387,31 @@
         addFeed(e);
         if (!ready) return;                                        // histórico de antes de eu entrar: só lista, não anima
         if (v.ts && (Date.now() + srvOff - v.ts) > 20000) return;  // evento velho (ex.: reconexão): só lista
-        if (isNat(e) || isFail(e)) { e.spoil = true; renderFeed(); cinePlay(isNat(e) ? 'nat20' : 'crit', e.name, e.label, e); }
-        else toast(e);
+        if (e.label && /^Dano\b/i.test(e.label) && window.OlaDiceFX && window.OlaDiceFX.isActive && window.OlaDiceFX.isActive()) {
+          var dTxt = '[' + e.dice.join(', ') + ']' + (e.flat ? (e.flat > 0 ? ' +' + e.flat : ' ' + e.flat) : '');
+          window.OlaDiceFX.setDamage({ total: e.total, text: dTxt, crit: /cr[ií]tico/i.test(e.label) });
+        }
+        var canPlayPeer = !!(e.die === 20 && e.dice.length === 1 && window.OlaDiceFX && window.OlaDiceFX.isEnabled() && window.OlaDiceFX.isPeersEnabled());
+        if (canPlayPeer) {
+          var isSp = isNat(e) || isFail(e);
+          if (isSp) { e.spoil = true; renderFeed(); }
+          window.OlaDiceFX.play({
+            value: e.dice[0],
+            actor: e.name,
+            label: e.label || (e.attr ? ('Teste de ' + e.attr) : 'Teste d20'),
+            mod: (e.mod || 0) + (e.flat || 0),
+            parts: Array.isArray(v.parts) ? v.parts : null,
+            color: v.color || null,
+            isSpecial: isSp,
+            onFinish: function () {
+              if (isSp) cinePlay(isNat(e) ? 'nat20' : 'crit', e.name, e.label, e);
+              else toast(e);
+            }
+          });
+        } else {
+          if (isNat(e) || isFail(e)) { e.spoil = true; renderFeed(); cinePlay(isNat(e) ? 'nat20' : 'crit', e.name, e.label, e); }
+          else toast(e);
+        }
         if (!drawer.classList.contains('open')) handle.classList.add('has-new');
       }
 
@@ -16399,6 +16440,9 @@
             if (e.dice.length === 1) payload.value = e.dice[0];     // compatível com páginas antigas
             if (e.attr) payload.attr = e.attr;
             if (e.label) payload.label = e.label;
+            var diceColor = r.color || (window.OlaDiceFX ? window.OlaDiceFX.getColor() : '');
+            if (diceColor) payload.color = diceColor;
+            if (Array.isArray(r.parts) && r.parts.length) payload.parts = r.parts;
             db.ref('sessions/' + code + '/rolls').push(payload).then(function () { prune(db, code); }).catch(function (err) {
               console.error('Não consegui enviar a rolagem pra mesa:', err);
               if (!warned) { warned = true; toast(null, 'Não consegui enviar a rolagem pra mesa (confira as regras do Firebase).'); }
@@ -16553,6 +16597,25 @@
         resLab.textContent = formula(res);
         resBox.className = 'dx-result rolling';
         btn.classList.remove('rolling'); void btn.offsetWidth; btn.classList.add('rolling');
+        if (sides === 20 && n === 1 && window.OlaDiceFX && window.OlaDiceFX.isEnabled()) {
+          var dParts = [{ label: 'Rolagem natural do d20', val: dice[0], isDie: true }];
+          if (attr && mod) dParts.push({ label: 'Atributo (' + attr + ')', val: mod });
+          if (flat) dParts.push({ label: 'Bônus fixo', val: flat });
+          window.OlaDiceFX.play({
+            value: dice[0],
+            label: attr ? ('Teste de ' + attr) : 'Rolagem d20',
+            mod: mod + flat,
+            parts: dParts,
+            isSpecial: isNat(res) || isFail(res),
+            onFinish: function () {
+              if (isNat(res) || isFail(res)) { showDice(['?'], sides, false); resNum.textContent = '?'; resBox.className = 'dx-result'; pendingDrawer = true; }
+              else { showDice(dice, sides, true); resNum.textContent = res.total; resBox.className = 'dx-result'; }
+              busy = false;
+              publish({ die: sides, dice: dice, mod: mod, flat: flat, attr: attr, label: '', parts: dParts });
+            }
+          });
+          return;
+        }
         var ticks = 0, TOTAL = 11;
         var timer = setInterval(function () {
           var tmp = []; for (var k = 0; k < n; k++) tmp.push(rnd(sides));
@@ -17253,406 +17316,16 @@
         publish({ die: die, dice: [value], mod: mod | 0, flat: 0, attr: '', label: label });
       };
       window.dxToast = function (m) { toast(null, m); };
-      // d20 de ataque com valor já sorteado: passa pelo mesmo caminho do d20 da gaveta (animação do número, "?", 20/1 natural, mesa)
-      var D20_ANIM_KEY = 'rpg-d20-anim';
-      var D20_MODE_KEY = 'rpg-d20-mode';
-      var D20_COLOR_KEY = 'rpg-d20-color';
-
-      function isD20AnimEnabled() {
-        try { return localStorage.getItem(D20_ANIM_KEY) !== 'false'; } catch (e) { return true; }
-      }
-      function getD20AnimMode() {
-        try { return localStorage.getItem(D20_MODE_KEY) === '2d' ? '2d' : '3d'; } catch (e) { return '3d'; }
-      }
-      function getD20Color() {
-        try { return localStorage.getItem(D20_COLOR_KEY) || '#c9921a'; } catch (e) { return '#c9921a'; }
-      }
-
-      function _hexToRgb(hex) {
-        hex = String(hex || '#c9921a').replace('#', '');
-        if (hex.length === 3) hex = hex[0]+hex[0]+hex[1]+hex[1]+hex[2]+hex[2];
-        var n = parseInt(hex, 16);
-        if (isNaN(n)) return { r: 201, g: 146, b: 26 };
-        return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
-      }
-      function _mixRgb(c, t, target) {
-        return 'rgb(' + Math.round(c.r + (target - c.r) * t) + ',' + Math.round(c.g + (target - c.g) * t) + ',' + Math.round(c.b + (target - c.b) * t) + ')';
-      }
-
-      function applyD20ColorToSvg(hex) {
-        var c = _hexToRgb(hex);
-        var bStops = document.querySelectorAll('#d20tBody stop');
-        if (bStops.length >= 3) {
-          bStops[0].setAttribute('stop-color', _mixRgb(c, 0.55, 0));
-          bStops[1].setAttribute('stop-color', _mixRgb(c, 0.78, 0));
-          bStops[2].setAttribute('stop-color', _mixRgb(c, 0.9, 0));
-        }
-        var eStops = document.querySelectorAll('#d20tEdge stop');
-        if (eStops.length >= 3) {
-          eStops[0].setAttribute('stop-color', _mixRgb(c, 0.72, 255));
-          eStops[1].setAttribute('stop-color', 'rgb(' + c.r + ',' + c.g + ',' + c.b + ')');
-          eStops[2].setAttribute('stop-color', _mixRgb(c, 0.45, 0));
-        }
-        var wrap = document.getElementById('d20t-die-wrap');
-        if (wrap) wrap.style.filter = 'drop-shadow(0 10px 24px rgba(0,0,0,0.85)) drop-shadow(0 0 22px rgba(' + c.r + ',' + c.g + ',' + c.b + ',0.45))';
-      }
-
-      function syncCfgUI() {
-        var on = isD20AnimEnabled();
-        var mode = getD20AnimMode();
-        var col = getD20Color();
-        var chk1 = document.getElementById('dx-d20-anim-chk');
-        var chk2 = document.getElementById('cfg-d20-anim-chk');
-        if (chk1) chk1.checked = on;
-        if (chk2) chk2.checked = on;
-        var b2 = document.getElementById('cfg-mode-2d');
-        var b3 = document.getElementById('cfg-mode-3d');
-        if (b2) b2.classList.toggle('active', mode === '2d');
-        if (b3) b3.classList.toggle('active', mode === '3d');
-        var inp = document.getElementById('cfg-color-custom');
-        if (inp) inp.value = col;
-        document.querySelectorAll('.cfg-swatch').forEach(function (sw) {
-          sw.classList.toggle('active', (sw.dataset.col || '').toLowerCase() === col.toLowerCase());
-        });
-        applyD20ColorToSvg(col);
-      }
-
+      // Compatibilidade com checkbox legado dentro da gaveta de dados
       window.toggleD20Anim = function (on) {
-        try { localStorage.setItem(D20_ANIM_KEY, on ? 'true' : 'false'); } catch (e) { }
-        syncCfgUI();
+        try { localStorage.setItem('rpg-d20-anim', on ? 'true' : 'false'); } catch (e) { }
+        if (window.OlaDiceFX && window.OlaDiceFX.syncUI) window.OlaDiceFX.syncUI();
       };
-      window.setD20AnimMode = function (mode) {
-        try { localStorage.setItem(D20_MODE_KEY, mode === '2d' ? '2d' : '3d'); } catch (e) { }
-        syncCfgUI();
-      };
-      window.setD20Color = function (hex) {
-        try { localStorage.setItem(D20_COLOR_KEY, hex); } catch (e) { }
-        syncCfgUI();
-      };
-      window.toggleCfgMenu = function (ev) {
-        if (ev) ev.stopPropagation();
-        var pop = document.getElementById('cfg-popover');
-        var btn = document.getElementById('cfg-gear-btn');
-        if (!pop) return;
-        var open = pop.classList.toggle('open');
-        if (btn) btn.classList.toggle('active', open);
-        if (open) syncCfgUI();
-      };
-      document.addEventListener('click', function (e) {
-        var wrap = document.getElementById('cfg-wrap');
-        if (wrap && !wrap.contains(e.target)) {
-          var pop = document.getElementById('cfg-popover');
-          var btn = document.getElementById('cfg-gear-btn');
-          if (pop) pop.classList.remove('open');
-          if (btn) btn.classList.remove('active');
-        }
-      });
-      window.testarAnimacaoD20 = function () {
-        var pop = document.getElementById('cfg-popover');
-        var btn = document.getElementById('cfg-gear-btn');
-        if (pop) pop.classList.remove('open');
-        if (btn) btn.classList.remove('active');
-        var sample = 2 + Math.floor(Math.random() * 18); // 2..19 para testar o d20 sem disparar nat20/nat1
-        playD20TossOverlay(sample, 'PRÉVIA DO DADO', 4, false, null);
-      };
-      syncCfgUI();
-
-      function playDiceClack(volScale) {
-        try {
-          var master = (typeof window.getMasterVolume === 'function') ? window.getMasterVolume() : 0.35;
-          if (master <= 0) return;
-          var AC = window.AudioContext || window.webkitAudioContext;
-          if (!AC) return;
-          if (!window._d20ClackCtx) window._d20ClackCtx = new AC();
-          var ctx = window._d20ClackCtx;
-          if (ctx.state === 'suspended') ctx.resume();
-          var now = ctx.currentTime;
-          var osc = ctx.createOscillator();
-          var gain = ctx.createGain();
-          osc.type = 'triangle';
-          osc.frequency.setValueAtTime(240 + Math.random() * 140, now);
-          osc.frequency.exponentialRampToValueAtTime(65, now + 0.055);
-          var g = Math.min(0.45, 0.32 * master * (volScale || 1));
-          gain.gain.setValueAtTime(g, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
-          osc.connect(gain); gain.connect(ctx.destination);
-          osc.start(now); osc.stop(now + 0.065);
-        } catch (e) { }
-      }
-
-      /* ── GEOMETRIA 3D DO ICOSAEDRO (pré-alinhada para face 0 apontar para +Z com vértice no topo) ── */
-      var _ICO = (function buildIcosahedron() {
-        var phi = (1 + Math.sqrt(5)) / 2;
-        var raw = [
-          [-1, phi, 0], [1, phi, 0], [-1, -phi, 0], [1, -phi, 0],
-          [0, -1, phi], [0, 1, phi], [0, -1, -phi], [0, 1, -phi],
-          [phi, 0, -1], [phi, 0, 1], [-phi, 0, -1], [-phi, 0, 1]
-        ].map(function (v) {
-          var l = Math.hypot(v[0], v[1], v[2]);
-          return [v[0] / l, v[1] / l, v[2] / l];
-        });
-        var faces = [
-          [0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11],
-          [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8],
-          [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9],
-          [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]
-        ];
-        // Normal da face 0 e vetor 'up' apontando para o vértice 0 da face 0
-        var f0 = faces[0];
-        var v0 = raw[f0[0]], v1 = raw[f0[1]], v2 = raw[f0[2]];
-        var c0 = [(v0[0]+v1[0]+v2[0])/3, (v0[1]+v1[1]+v2[1])/3, (v0[2]+v1[2]+v2[2])/3];
-        var cl = Math.hypot(c0[0], c0[1], c0[2]);
-        var zAx = [c0[0]/cl, c0[1]/cl, c0[2]/cl];
-        var uRaw = [v0[0]-c0[0], v0[1]-c0[1], v0[2]-c0[2]];
-        var dotUZ = uRaw[0]*zAx[0] + uRaw[1]*zAx[1] + uRaw[2]*zAx[2];
-        var yAx = [uRaw[0]-dotUZ*zAx[0], uRaw[1]-dotUZ*zAx[1], uRaw[2]-dotUZ*zAx[2]];
-        var yl = Math.hypot(yAx[0], yAx[1], yAx[2]);
-        yAx = [-yAx[0]/yl, -yAx[1]/yl, -yAx[2]/yl]; // -Y é para cima no canvas
-        var xAx = [
-          yAx[1]*zAx[2] - yAx[2]*zAx[1],
-          yAx[2]*zAx[0] - yAx[0]*zAx[2],
-          yAx[0]*zAx[1] - yAx[1]*zAx[0]
-        ];
-        var verts = raw.map(function (v) {
-          return [
-            v[0]*xAx[0] + v[1]*xAx[1] + v[2]*xAx[2],
-            v[0]*yAx[0] + v[1]*yAx[1] + v[2]*yAx[2],
-            v[0]*zAx[0] + v[1]*zAx[1] + v[2]*zAx[2]
-          ];
-        });
-        return { verts: verts, faces: faces };
-      })();
-
-      function renderIco3D(canvas, rx, ry, rz, offsetX, offsetY, scaleFactor, face0Text, otherNums, hexColor) {
-        var ctx = canvas.getContext('2d');
-        var W = canvas.width, H = canvas.height;
-        ctx.clearRect(0, 0, W, H);
-        var cx = W / 2 + offsetX, cy = H / 2 + offsetY;
-        var c = _hexToRgb(hexColor);
-
-        // Sombra elíptica no chão
-        var shY = H * 0.78;
-        var shScale = Math.max(0.38, 1 + offsetY / 260);
-        ctx.save();
-        ctx.translate(cx, shY);
-        ctx.scale(shScale, shScale * 0.24);
-        var shGrad = ctx.createRadialGradient(0, 0, 8, 0, 0, 110);
-        shGrad.addColorStop(0, 'rgba(0,0,0,0.68)');
-        shGrad.addColorStop(1, 'rgba(0,0,0,0)');
-        ctx.fillStyle = shGrad;
-        ctx.beginPath(); ctx.arc(0, 0, 110, 0, Math.PI * 2); ctx.fill();
-        ctx.restore();
-
-        var cosX = Math.cos(rx), sinX = Math.sin(rx);
-        var cosY = Math.cos(ry), sinY = Math.sin(ry);
-        var cosZ = Math.cos(rz), sinZ = Math.sin(rz);
-
-        var rotV = _ICO.verts.map(function (v) {
-          var x = v[0], y = v[1], z = v[2];
-          var y1 = y * cosX - z * sinX, z1 = y * sinX + z * cosX;
-          var x2 = x * cosY + z1 * sinY, z2 = -x * sinY + z1 * cosY;
-          var x3 = x2 * cosZ - y1 * sinZ, y3 = x2 * sinZ + y1 * cosZ;
-          return [x3, y3, z2];
-        });
-
-        var R = 122 * scaleFactor;
-        var fov = 4.2;
-        var proj = rotV.map(function (v) {
-          var k = fov / (fov - v[2]);
-          return [cx + v[0] * R * k, cy + v[1] * R * k, v[2], k];
-        });
-
-        // Luz direcional (topo-esquerda-frente)
-        var L = [-0.36, -0.52, 0.77];
-        var drawList = [];
-        for (var i = 0; i < _ICO.faces.length; i++) {
-          var f = _ICO.faces[i];
-          var a = rotV[f[0]], b = rotV[f[1]], d = rotV[f[2]];
-          var ux = b[0]-a[0], uy = b[1]-a[1], uz = b[2]-a[2];
-          var vx = d[0]-a[0], vy = d[1]-a[1], vz = d[2]-a[2];
-          var nx = uy*vz - uz*vy, ny = uz*vx - ux*vz, nz = ux*vy - uy*vx;
-          var nl = Math.hypot(nx, ny, nz) || 1;
-          nx /= nl; ny /= nl; nz /= nl;
-          // Garantir normal apontando para fora (dot com centroide > 0)
-          var mx = (a[0]+b[0]+d[0])/3, my = (a[1]+b[1]+d[1])/3, mz = (a[2]+b[2]+d[2])/3;
-          if (nx*mx + ny*my + nz*mz < 0) { nx = -nx; ny = -ny; nz = -nz; }
-          if (nz <= 0.02) continue;
-          var diff = Math.max(0, nx*L[0] + ny*L[1] + nz*L[2]);
-          var spec = Math.pow(Math.max(0, 2*diff*nz - L[2]), 14);
-          drawList.push({ i: i, f: f, z: mz, nz: nz, diff: diff, spec: spec });
-        }
-        drawList.sort(function (a, b) { return a.z - b.z; });
-
-        var edgeCol = _mixRgb(c, 0.65, 255);
-        drawList.forEach(function (item) {
-          var p0 = proj[item.f[0]], p1 = proj[item.f[1]], p2 = proj[item.f[2]];
-          var shade = 0.24 + item.diff * 0.72;
-          var sp = item.spec * 115;
-          var r = Math.min(255, Math.round(c.r * shade + sp));
-          var g = Math.min(255, Math.round(c.g * shade + sp));
-          var b = Math.min(255, Math.round(c.b * shade + sp));
-
-          ctx.beginPath();
-          ctx.moveTo(p0[0], p0[1]);
-          ctx.lineTo(p1[0], p1[1]);
-          ctx.lineTo(p2[0], p2[1]);
-          ctx.closePath();
-          ctx.fillStyle = 'rgb(' + r + ',' + g + ',' + b + ')';
-          ctx.fill();
-          ctx.strokeStyle = edgeCol;
-          ctx.lineWidth = 2.4;
-          ctx.lineJoin = 'round';
-          ctx.stroke();
-
-          if (item.nz > 0.38) {
-            var gx = (p0[0] + p1[0] + p2[0]) / 3;
-            var gy = (p0[1] + p1[1] + p2[1]) / 3;
-            var txt = item.i === 0 ? String(face0Text) : String(otherNums[item.i % otherNums.length]);
-            var alpha = Math.min(1, (item.nz - 0.35) * 1.85);
-            var fontSize = Math.round(34 * scaleFactor * (0.62 + 0.38 * item.nz));
-            ctx.save();
-            ctx.globalAlpha = alpha;
-            ctx.font = '900 ' + fontSize + 'px Cinzel, serif';
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.fillStyle = 'rgba(0,0,0,0.7)';
-            ctx.fillText(txt, gx + 1.5, gy + 2);
-            ctx.fillStyle = '#fff9e6';
-            ctx.fillText(txt, gx, gy);
-            ctx.restore();
-          }
-        });
-      }
-
-      var _tossRaf = null, _tossHideTimer = null, _tossFadeTimer = null;
-      function playD20TossOverlay(value, label, mod, isSpecial, onFinish) {
-        var ov = document.getElementById('d20-toss-overlay');
-        var wrap = document.getElementById('d20t-die-wrap');
-        var shadow = document.getElementById('d20t-shadow');
-        var numEl = document.getElementById('d20t-num');
-        var canvas3d = document.getElementById('d20t-canvas-3d');
-        var card = document.getElementById('d20t-card');
-        var labEl = document.getElementById('d20t-label');
-        var totEl = document.getElementById('d20t-total');
-        if (!ov || !wrap || !numEl) { if (onFinish) onFinish(); return; }
-
-        if (_tossRaf) cancelAnimationFrame(_tossRaf);
-        if (_tossHideTimer) clearTimeout(_tossHideTimer);
-        if (_tossFadeTimer) clearTimeout(_tossFadeTimer);
-
-        var mode3d = getD20AnimMode() === '3d' && !!canvas3d;
-        var colHex = getD20Color();
-        applyD20ColorToSvg(colHex);
-
-        wrap.style.display = mode3d ? 'none' : '';
-        if (shadow) shadow.style.display = mode3d ? 'none' : '';
-        if (canvas3d) canvas3d.style.display = mode3d ? 'block' : 'none';
-
-        var finished = false;
-        var finishImmediate = function () {
-          if (finished) return;
-          finished = true;
-          if (_tossRaf) cancelAnimationFrame(_tossRaf);
-          if (_tossHideTimer) clearTimeout(_tossHideTimer);
-          if (_tossFadeTimer) clearTimeout(_tossFadeTimer);
-          ov.classList.remove('active', 'fading-out');
-          ov.onclick = null;
-          if (onFinish) onFinish();
-        };
-        var startSlowFadeOut = function () {
-          if (finished) return;
-          ov.classList.add('fading-out');
-          _tossFadeTimer = setTimeout(finishImmediate, 700);
-        };
-
-        ov.onclick = finishImmediate;
-        wrap.classList.remove('settled');
-        card.classList.remove('show');
-        ov.classList.remove('fading-out');
-        ov.classList.add('active');
-
-        var dir = Math.random() < 0.5 ? -1 : 1;
-        var startX = dir * Math.min(300, window.innerWidth * 0.30);
-        var startRot = dir * -540;
-        var startRx = Math.PI * (3.2 + Math.random() * 1.4) * (Math.random() < 0.5 ? 1 : -1);
-        var startRy = Math.PI * (3.6 + Math.random() * 1.4) * dir;
-        var startRz = Math.PI * (2.0 + Math.random() * 1.0) * -dir;
-        var otherNums = [2, 18, 7, 14, 11, 5, 19, 3, 16, 9, 13, 6, 17, 4, 15, 8, 12, 10, 1, 20];
-        var dur = 820;
-        var t0 = performance.now();
-        var lastTick = 0, bounced1 = false, bounced2 = false;
-        playDiceClack(0.9);
-
-        function frame(now) {
-          if (finished) return;
-          var p = Math.min(1, (now - t0) / dur);
-          var ease = 1 - Math.pow(1 - p, 3);
-          var x = startX * (1 - ease);
-          var y = 0;
-          if (p < 0.48) {
-            var q = p / 0.48;
-            y = -Math.sin(q * Math.PI) * 135;
-          } else if (p < 0.78) {
-            if (!bounced1) { bounced1 = true; playDiceClack(0.7); }
-            var q2 = (p - 0.48) / 0.30;
-            y = -Math.sin(q2 * Math.PI) * 48;
-          } else {
-            if (!bounced2) { bounced2 = true; playDiceClack(0.45); }
-            var q3 = (p - 0.78) / 0.22;
-            y = -Math.sin(q3 * Math.PI) * 14;
-          }
-          var sc = 0.74 + 0.26 * ease;
-
-          if (mode3d) {
-            var faceTxt = p < 0.88 ? String(1 + Math.floor((now / 45) % 20)) : (isSpecial ? '?' : String(value));
-            renderIco3D(canvas3d, startRx * (1 - ease), startRy * (1 - ease), startRz * (1 - ease), x * 0.42, y * 0.65, sc, faceTxt, otherNums, colHex);
-          } else {
-            var rot = startRot * (1 - ease);
-            wrap.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px) rotate(' + rot.toFixed(1) + 'deg) scale(' + sc.toFixed(3) + ')';
-            if (shadow) {
-              var shScale = Math.max(0.42, 1 + y / 220);
-              shadow.style.transform = 'translateX(' + x.toFixed(1) + 'px) scale(' + shScale.toFixed(3) + ')';
-              shadow.style.opacity = String(Math.max(0.2, 0.85 + y / 210));
-            }
-            if (p < 0.92 && now - lastTick > 48) {
-              lastTick = now;
-              numEl.textContent = String(1 + Math.floor(Math.random() * 20));
-            }
-          }
-
-          if (p < 1) {
-            _tossRaf = requestAnimationFrame(frame);
-          } else {
-            if (mode3d) {
-              renderIco3D(canvas3d, 0, 0, 0, 0, 0, 1.04, isSpecial ? '?' : String(value), otherNums, colHex);
-              setTimeout(function () { if (!finished) renderIco3D(canvas3d, 0, 0, 0, 0, 0, 1.0, isSpecial ? '?' : String(value), otherNums, colHex); }, 110);
-            } else {
-              wrap.style.transform = 'translate(0px,0px) rotate(0deg) scale(1.06)';
-              wrap.classList.add('settled');
-              setTimeout(function () { if (!finished) wrap.style.transform = 'translate(0px,0px) rotate(0deg) scale(1)'; }, 110);
-            }
-            if (isSpecial) {
-              if (!mode3d) numEl.textContent = '?';
-              labEl.textContent = label || 'D20';
-              totEl.textContent = '?';
-              card.classList.add('show');
-              _tossHideTimer = setTimeout(finishImmediate, 380);
-            } else {
-              if (!mode3d) numEl.textContent = String(value);
-              labEl.textContent = label || 'TESTE D20';
-              var modTxt = mod ? (' ' + (mod > 0 ? '+' : '−') + Math.abs(mod) + ' = ') : ' → ';
-              totEl.textContent = mod ? ('d20 (' + value + ')' + modTxt + (value + mod)) : String(value);
-              card.classList.add('show');
-              _tossHideTimer = setTimeout(startSlowFadeOut, 1100);
-            }
-          }
-        }
-        _tossRaf = requestAnimationFrame(frame);
-      }
-
-      window.dxAttackRoll = function (value, label, mod, done) {
+      // d20 de ataque / teste rápido com valor já sorteado: anima via OlaDiceFX (2D/3D) e publica para toda a mesa
+      window.dxAttackRoll = function (value, label, mod, done, extraOpts) {
         value = +value; mod = mod | 0;
-        var r = { die: 20, dice: [value], mod: mod, flat: 0, attr: '', label: label };
+        extraOpts = extraOpts || {};
+        var r = { die: 20, dice: [value], mod: mod, flat: 0, attr: '', label: label, parts: extraOpts.parts || null, color: extraOpts.color || null };
         if (!(value >= 1 && value <= 20)) return;
         if (busy || natActive || critBusy() || preBusy) { publish(r); if (done) done(); return; }
         busy = true;
@@ -17668,8 +17341,18 @@
           if (done) done();
         };
 
-        if (isD20AnimEnabled()) {
-          playD20TossOverlay(value, label, mod, isNat(res) || isFail(res), concluir);
+        if (window.OlaDiceFX && window.OlaDiceFX.isEnabled()) {
+          window.OlaDiceFX.play({
+            value: value,
+            actor: extraOpts.actor || '',
+            label: label,
+            mod: mod,
+            parts: extraOpts.parts || null,
+            color: extraOpts.color || null,
+            dmg: extraOpts.dmg || null,
+            isSpecial: isNat(res) || isFail(res),
+            onFinish: concluir
+          });
           return;
         }
 
@@ -18118,49 +17801,6 @@
       window.dxCritActive = function () { return active; };
     })();
   </script>
-
-
-  <!-- OVERLAY DE ANIMAÇÃO DO D20 ARREMESSADO -->
-  <div id="d20-toss-overlay" aria-hidden="true">
-    <div class="d20t-stage">
-      <canvas id="d20t-canvas-3d" width="480" height="480"></canvas>
-      <div class="d20t-shadow" id="d20t-shadow"></div>
-      <div class="d20t-die-wrap" id="d20t-die-wrap">
-        <svg class="d20t-die-svg" viewBox="0 0 200 200" aria-hidden="true">
-          <defs>
-            <radialGradient id="d20tBody" cx="50%" cy="40%" r="65%">
-              <stop offset="0%" stop-color="#3c2b10" />
-              <stop offset="62%" stop-color="#191208" />
-              <stop offset="100%" stop-color="#0b0804" />
-            </radialGradient>
-            <linearGradient id="d20tEdge" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stop-color="#fff1c4" />
-              <stop offset="50%" stop-color="#f3c358" />
-              <stop offset="100%" stop-color="#b4760e" />
-            </linearGradient>
-          </defs>
-          <polygon points="100,10 177.9,55 177.9,145 100,190 22.1,145 22.1,55" fill="url(#d20tBody)" />
-          <g fill="rgba(255,214,120,0.16)">
-            <polygon points="100,47 100,10 177.9,55" />
-            <polygon points="150.2,129 177.9,145 100,190" />
-            <polygon points="49.8,129 22.1,145 22.1,55" />
-          </g>
-          <polygon points="100,47 150.2,129 49.8,129" fill="rgba(255,226,150,0.14)" />
-          <g stroke="url(#d20tEdge)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" fill="none">
-            <polygon points="100,10 177.9,55 177.9,145 100,190 22.1,145 22.1,55" stroke-width="5" />
-            <polygon points="100,47 150.2,129 49.8,129" />
-            <path d="M100 47V10M100 47 22.1 55M100 47l77.9 8M150.2 129l27.7 16M150.2 129l-50.2 61M150.2 129l27.7-74M49.8 129l-27.7 16M49.8 129l50.2 61M49.8 129 22.1 55" />
-          </g>
-        </svg>
-        <div class="d20t-num" id="d20t-num">20</div>
-      </div>
-      <div class="d20t-card" id="d20t-card">
-        <div class="d20t-label" id="d20t-label">TESTE</div>
-        <div class="d20t-total" id="d20t-total">20</div>
-      </div>
-    </div>
-    <div class="d20t-hint">clique para pular</div>
-  </div>
 </body>
 
 </html>
