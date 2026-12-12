@@ -5947,6 +5947,59 @@
       letter-spacing: 0.08em;
     }
 
+    /* ══════════════ SKILL DE ARMA (INFERIOR DIREITO DO PAINEL DE SKILLS) ══════════════ */
+    #weapon-skill-section {
+      display: none;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px dashed rgba(201, 146, 26, 0.34);
+    }
+
+    #weapon-skill-section.has-skill {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+    }
+
+    #weapon-skill-section .wpn-sk-head {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    #weapon-skill-section .wpn-sk-label {
+      font-family: 'Cinzel', serif;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: #f3c358;
+    }
+
+    #weapon-skill-section .wpn-sk-origin {
+      font-family: 'Cinzel', serif;
+      font-size: 10px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      border: 1px solid rgba(201, 146, 26, 0.4);
+      background: rgba(201, 146, 26, 0.12);
+      color: #e6d1a3;
+    }
+
+    #weapon-skill-section .list-item.wpn-skill-item {
+      width: min(460px, 100%);
+      border-color: rgba(201, 146, 26, 0.48);
+      background: linear-gradient(135deg, rgba(201, 146, 26, 0.12), rgba(20, 15, 9, 0.88));
+    }
+
+    #weapon-skill-section .list-item.wpn-skill-item:hover {
+      border-color: #f3c358;
+      box-shadow: 0 0 14px rgba(243, 195, 88, 0.22);
+    }
+
     #btn-combat-descs {
       display: none;
     }
@@ -6145,6 +6198,7 @@
   <script src="olarpg-engine.js"></script>
   <script src="olarpg-catalog.js"></script>
   <script src="olarpg-dice-fx.js"></script>
+  <script src="olarpg-weapons.js"></script>
   <style>
     /* ══════════════ GAVETA DE DADOS + 20 NATURAL ══════════════ */
     .dx-drawer {
@@ -8724,8 +8778,8 @@
       <div class="panel" id="panel-arma">
         <div class="panel-title">⚔ Arma Equipada</div>
         <div class="wpn-grid">
-          <div class="field full"><label>Arma</label><input type="text" id="wpn-name" placeholder="Ex.: Espada longa"
-              oninput="wpnChanged()"></div>
+          <div class="field full"><label>Arma</label><input type="text" id="wpn-name" list="wpn-catalog-list" placeholder="Ex.: Espada longa"
+              oninput="wpnChanged()" onchange="onWeaponNameChanged()"><datalist id="wpn-catalog-list"></datalist></div>
           <div class="field"><label>Dano</label><input type="text" id="wpn-dano" placeholder="1d8"
               oninput="wpnChanged()"></div>
           <div class="field"><label>Modificação da arma</label>
@@ -8885,6 +8939,15 @@
             <textarea class="flex2" id="new-passiva-desc" placeholder="Descrição da passiva" rows="2"></textarea>
             <button class="add-btn" onclick="addPassiva()">+ Adicionar</button>
           </div>
+        </div>
+
+        <!-- SEÇÃO 4: SKILL DE ARMA (canto inferior direito quando a arma possui skill usável) -->
+        <div id="weapon-skill-section" aria-live="polite">
+          <div class="wpn-sk-head">
+            <span class="wpn-sk-label">⚔️ Skill de Arma</span>
+            <span class="wpn-sk-origin" id="weapon-skill-origin"></span>
+          </div>
+          <div class="list-area" id="list-weapon-skill" style="width:100%;display:flex;justify-content:flex-end;"></div>
         </div>
       </div>
 
@@ -9396,6 +9459,7 @@
       renderMagias();
       renderTecnicas();
       renderPassivas();
+      if (typeof renderWeaponSkillSection === 'function') renderWeaponSkillSection();
       renderComboEditor();
     }
 
@@ -12024,7 +12088,7 @@
     }
 
     /* ── ARMA EQUIPADA + ATAQUE AUTOMÁTICO ── */
-    let wpnArmed = false, wpnFabOpen = false, wpnPending = null, wpnResRef = null, castPend = null;
+    let wpnArmed = false, wpnFabOpen = false, wpnPending = null, wpnResRef = null, castPend = null, wpnCustomAtk = null;
     function _wv(id) { const e = document.getElementById(id); return e ? e.value : ''; }
     function wpnRead() {
       const c = document.getElementById('wpn-addattr');
@@ -12040,6 +12104,7 @@
       set('wpn-skill', w.skill || ''); set('wpn-batk', w.bAtk || 0); set('wpn-bdano', w.bDano || 0);
       const c = document.getElementById('wpn-addattr'); if (c) c.checked = w.addAttr !== false;
       wpnPreview();
+      if (typeof renderWeaponSkillSection === 'function') renderWeaponSkillSection();
     }
     function _sg(n) { return (n < 0 ? '−' : '+') + Math.abs(n); }
     function wpnPreview() {
@@ -12061,7 +12126,221 @@
       }
       el.textContent = 'Ataque: d20 ' + _sg(bonus) + '  ·  Dano: ' + danoTxt + (flat ? ' ' + _sg(flat) : '');
     }
-    function wpnChanged() { wpnPreview(); save(); }
+    function wpnChanged() { wpnPreview(); if (typeof renderWeaponSkillSection === 'function') renderWeaponSkillSection(); save(); }
+
+    /* ── AUTOMAÇÃO DAS 36 ARMAS DO LIVRO DE REGRAS ── */
+    function populateWeaponDatalist() {
+      const dl = document.getElementById('wpn-catalog-list');
+      if (!dl || !window.OLARPG_WEAPONS) return;
+      dl.innerHTML = window.OLARPG_WEAPONS.map(w => '<option value="' + _lxEscape(w.name) + '">').join('');
+    }
+
+    function getEquippedWeaponDef() {
+      if (!window.OlaWeapons) return null;
+      return window.OlaWeapons.find(wpnRead().name);
+    }
+
+    function equiparArmaDoLivro(payload, silent) {
+      if (!payload || !payload.name) return;
+      const cat = window.OlaWeapons ? window.OlaWeapons.find(payload.id || payload.name) : null;
+      const def = cat || payload;
+      let attrFinal = def.attr || 'for';
+      if (attrFinal === 'versatil') {
+        attrFinal = getModValue('des') > getModValue('for') ? 'des' : 'for';
+      }
+      const cur = wpnRead();
+      wpnApply({
+        name: def.name,
+        dano: def.dano || cur.dano || '1d6',
+        mod: cur.mod || 0,
+        attr: attrFinal,
+        skill: def.skillLabel || '',
+        bAtk: def.bAtk || 0,
+        bDano: 0,
+        addAttr: true
+      });
+      save();
+      if (!silent) {
+        if (typeof playAudio === 'function') playAudio('stone.mp3', 0.45);
+        syncShowToast('⚔️ Arma <b>' + _lxEscape(def.name) + '</b> equipada!' + (cat && cat.skill ? ' Skill de Arma disponível.' : ''));
+      }
+    }
+
+    function onWeaponNameChanged() {
+      const val = _wv('wpn-name').trim();
+      const cat = window.OlaWeapons ? window.OlaWeapons.find(val) : null;
+      if (cat && window.OlaWeapons.normName(val) === window.OlaWeapons.normName(cat.name)) {
+        equiparArmaDoLivro(cat, true);
+        wpnToast('⚔️ Propriedades de ' + cat.name + ' carregadas automaticamente!');
+      } else {
+        renderWeaponSkillSection();
+      }
+    }
+
+    function renderWeaponSkillSection() {
+      const sec = document.getElementById('weapon-skill-section');
+      const list = document.getElementById('list-weapon-skill');
+      const orig = document.getElementById('weapon-skill-origin');
+      if (!sec || !list) return;
+      const def = getEquippedWeaponDef();
+      if (!def || !def.skill) {
+        sec.classList.remove('has-skill');
+        list.innerHTML = '';
+        return;
+      }
+      const sk = def.skill;
+      const w = wpnRead();
+      let skName = sk.name;
+      if (sk.action === 'toggle_2m' && def.dano2m) {
+        const is2m = w.dano.trim().toLowerCase() === def.dano2m.toLowerCase();
+        skName = is2m ? ('Usar com 1 Mão (' + def.dano + ')') : ('Empunhar com 2 Mãos (' + def.dano2m + ')');
+      }
+      const tipoLabel = sk.tipo === 'padrao' ? 'PADRÃO' : sk.tipo === 'rapida' ? 'RÁPIDA' : 'ESPECIAL';
+      const tipoCls = sk.tipo === 'rapida' ? 'tag-rapida' : 'tag-padrao';
+      const curRec = sk.recurso ? getCurAndMaxByResource(sk.recurso).cur : 999;
+      const insuf = sk.custoVal > 0 && curRec < sk.custoVal;
+      if (orig) orig.textContent = def.name;
+      sec.classList.add('has-skill');
+      list.innerHTML =
+        '<div class="list-item wpn-skill-item">' +
+          '<div class="list-item-content">' +
+            '<div class="list-item-name">' + _lxEscape(skName) + '</div>' +
+            '<div class="list-item-detail">' + _lxEscape(sk.desc) + '</div>' +
+            '<div class="list-item-tags">' +
+              '<span class="tag ' + tipoCls + '">' + tipoLabel + '</span>' +
+              '<span class="tag tag-custo">' + _lxEscape(sk.custoText || 'Livre') + '</span>' +
+            '</div>' +
+          '</div>' +
+          '<div class="list-item-actions">' +
+            '<button type="button" class="list-use-btn' + (insuf ? ' insufficient' : '') + '" ' + (insuf ? 'disabled ' : '') + 'onclick="usarSkillDeArma()" title="Usar skill da arma equipada">USAR</button>' +
+          '</div>' +
+        '</div>';
+    }
+
+    function perguntarPromptArma(promptCfg, alvoNome, callback) {
+      if (!promptCfg) { callback({ ativo: false }); return; }
+      const old = document.getElementById('wpn-prompt-modal');
+      if (old) old.remove();
+      const bg = document.createElement('div');
+      bg.id = 'wpn-prompt-modal';
+      bg.className = 'rnd-back';
+      bg.innerHTML =
+        '<div class="rnd-box" style="width:min(420px,100%);text-align:center;" role="dialog" aria-modal="true">' +
+          '<div class="rnd-head" style="justify-content:center;"><span class="rnd-title">' + promptCfg.title + '</span></div>' +
+          '<p style="font-size:15px;line-height:1.5;color:#eadbc0;margin:4px 0 16px;">' +
+            'Atacando <strong>' + _lxEscape(alvoNome) + '</strong>.<br>' + promptCfg.question +
+          '</p>' +
+          '<div class="rnd-actions">' +
+            '<button type="button" class="rnd-ok" id="wpnp-sim">' + promptCfg.yesLabel + '</button>' +
+            '<button type="button" class="rnd-cancel" id="wpnp-nao">' + promptCfg.noLabel + '</button>' +
+          '</div>' +
+        '</div>';
+      document.body.appendChild(bg);
+      const fechar = () => { if (bg.parentElement) bg.remove(); };
+      bg.querySelector('#wpnp-sim').onclick = () => { fechar(); callback({ ativo: true, dados: promptCfg.bonusDice || '', tag: promptCfg.tag || '' }); };
+      bg.querySelector('#wpnp-nao').onclick = () => { fechar(); callback({ ativo: false, dados: '', tag: '' }); };
+    }
+
+    function usarSkillDeArma() {
+      const def = getEquippedWeaponDef();
+      if (!def || !def.skill) return;
+      const sk = def.skill;
+      if (sk.action !== 'toggle_2m' && typeof estaDerrubado === 'function' && estaDerrubado()) {
+        wpnToast('⛓️ Você está Derrubado! Clique em "Levantar-se (4🟡)" primeiro.');
+        return;
+      }
+
+      // 1. Alternar 1 Mão / 2 Mãos
+      if (sk.action === 'toggle_2m' && def.dano2m) {
+        const w = wpnRead();
+        const is2m = w.dano.trim().toLowerCase() === def.dano2m.toLowerCase();
+        const novoDano = is2m ? def.dano : def.dano2m;
+        const el = document.getElementById('wpn-dano');
+        if (el) el.value = novoDano;
+        wpnChanged();
+        wpnToast('⚔️ ' + def.name + ': empunhadura alterada para ' + (is2m ? '1 Mão (' + def.dano + ')' : '2 Mãos (' + def.dano2m + ')') + '.');
+        return;
+      }
+
+      // 2. Ataque especial via seletor de alvo na Ordem de Turno
+      if (sk.action === 'attack_custom') {
+        if (!state.sessionCode || !syncRef) { wpnToast('Conecte-se à mesa pra atacar.'); return; }
+        if (!(lastTurnOrderData || []).some(c => c.type === 'monster' && c.id)) { wpnToast('Nenhum alvo em combate ainda.'); return; }
+        const stNeed = sk.attackCostSt != null ? sk.attackCostSt : 0;
+        const foNeed = sk.attackCostFo != null ? sk.attackCostFo : 0;
+        if (stNeed > 0 && getCurAndMaxByResource('st').cur < stNeed) { wpnToast('⚠️ Stamina insuficiente (precisa de ' + stNeed + '🟡).'); return; }
+        if (foNeed > 0 && getCurAndMaxByResource('fo').cur < foNeed) { wpnToast('⚠️ Foco insuficiente (precisa de ' + foNeed + '🔵).'); return; }
+        wpnCustomAtk = sk;
+        wpnArmed = true;
+        wpnSetBtn();
+        renderTurnOrderMini(lastTurnOrderData);
+        wpnToast('🎯 Escolha o alvo na Ordem de Turno para usar ' + sk.name + '!');
+        return;
+      }
+
+      // Valida e gasta recurso para skills instantâneas (buff, check, cd_check, roll_dmg, utility)
+      if (sk.recurso && sk.custoVal > 0) {
+        if (getCurAndMaxByResource(sk.recurso).cur < sk.custoVal) {
+          wpnToast('⚠️ Recurso insuficiente para ' + sk.name + ' (' + sk.custoText + ').');
+          return;
+        }
+        spendResource(sk.recurso, sk.custoVal);
+        playSkillAudio(sk.recurso, sk.custoVal);
+      }
+
+      if (sk.action === 'buff' && sk.buff) {
+        if (!Array.isArray(state.buffs)) state.buffs = [];
+        const b = Object.assign({}, sk.buff);
+        const idx = state.buffs.findIndex(x => x && x.id === b.id);
+        if (idx >= 0) state.buffs[idx] = b; else state.buffs.push(b);
+        save(); renderBuffs(); wpnPreview(); refreshUseButtons(); syncPushState(true);
+        syncLogAction('skill', sk.name + ' (' + def.name + ')', sk.custoText, sk.desc);
+        wpnToast('✨ ' + sk.name + ' ativado: ' + b.texto + '!');
+        return;
+      }
+
+      if (sk.action === 'check') {
+        const attrKey = sk.checkAttr || 'for';
+        const attrMod = getModValue(attrKey);
+        perguntarUsarEmpenho(sk.checkLabel || sk.name, (emp) => {
+          const d20 = 1 + Math.floor(Math.random() * 20);
+          const bonus = attrMod + (emp.usado ? emp.bonus : 0);
+          const parts = [{ label: 'Rolagem natural do d20', val: d20, isDie: true }];
+          if (attrMod) parts.push({ label: 'Atributo (' + attrKey.toUpperCase() + ')', val: attrMod });
+          if (emp.usado) parts.push({ label: 'Buff Empenho (' + emp.dieExpr + ')', val: emp.bonus });
+          const lbl = (sk.checkLabel || sk.name) + (emp.usado ? ' +Empenho' : '');
+          refreshUseButtons(); syncPushState(true);
+          syncLogAction('skill', sk.name + ' (' + def.name + ')', sk.custoText, sk.desc);
+          const done = () => wpnToast('🪓 ' + lbl + ': d20 (' + d20 + ') ' + _sg(bonus) + ' = ' + (d20 + bonus));
+          if (window.dxAttackRoll) window.dxAttackRoll(d20, lbl, bonus, done, { parts: parts });
+          else done();
+        });
+        return;
+      }
+
+      if (sk.action === 'cd_check') {
+        const w = wpnRead();
+        const cd = 8 + getProfBonus(state.level || 1) + getModValue(w.attr);
+        refreshUseButtons(); syncPushState(true);
+        syncLogAction('skill', sk.name + ' (CD ' + cd + ')', sk.custoText, sk.desc);
+        wpnToast('🎯 ' + sk.name + ': alvo deve testar ' + (sk.saveLabel || 'Resistência') + ' vs CD ' + cd + ' ou fica ' + (sk.effectText || 'afetado') + '!');
+        return;
+      }
+
+      if (sk.action === 'roll_dmg') {
+        const dm = wpnCalcDano(sk.dmgExpr || '1d4', 0, false, 'ataque');
+        refreshUseButtons(); syncPushState(true);
+        syncLogAction('skill', sk.name + ' (' + dm.total + ' dano)', sk.custoText, sk.desc);
+        if (window.dxPublishDamage && dm.groups && dm.groups.length) window.dxPublishDamage(dm.groups, dm.flat, sk.dmgLabel || sk.name);
+        wpnToast('💥 ' + sk.name + ': ' + dm.total + ' de dano (' + dm.text + ')!');
+        return;
+      }
+
+      // utility
+      refreshUseButtons(); syncPushState(true);
+      syncLogAction('skill', sk.name + ' (' + def.name + ')', sk.custoText, sk.desc);
+      wpnToast(sk.toastMsg || ('⚔️ ' + sk.name + ' usado!'));
+    }
     function wpnRollDamage(expr, mult) {
       let diceTot = 0, flat = 0, neg = false; const parts = [], groups = []; const re = /([+-]?)\s*(?:(\d*)d(\d+)|(\d+))/gi; let m;
       while ((m = re.exec(expr || ''))) {
@@ -12080,11 +12359,15 @@
       const b = document.getElementById('wpn-atk-btn'); if (!b) return;
       b.classList.toggle('wpn-armed', wpnArmed);
       const inCombat = document.body.classList.contains('combat-mode');
+      if (wpnArmed && wpnCustomAtk) {
+        b.textContent = '🎯 ALVO: ' + wpnCustomAtk.name.toUpperCase() + ' (cancelar)';
+        return;
+      }
       b.textContent = wpnArmed
         ? (inCombat ? '🎯 ESCOLHA O ALVO ABAIXO (cancelar)' : '🎯 ESCOLHA O ALVO NA ORDEM DE TURNO (cancelar)')
         : '⚔ ATACAR (4🟡)';
     }
-    function wpnDisarm() { castPend = null; wpnArmed = false; wpnSetBtn(); renderTurnOrderMini(lastTurnOrderData); }
+    function wpnDisarm() { castPend = null; wpnCustomAtk = null; wpnArmed = false; wpnSetBtn(); renderTurnOrderMini(lastTurnOrderData); }
     function wpnAtacar() {
       if (wpnArmed) { wpnDisarm(); return; }
       if (typeof estaDerrubado === 'function' && estaDerrubado()) { wpnToast('⛓️ Você está Derrubado! Clique em "Levantar-se (4🟡)" primeiro.'); return; }
@@ -12123,12 +12406,13 @@
     // Envia o ataque pro Bestiário (que confere a CA e tira o HP). Serve pra arma e pra magia.
     function wpnDisparar(o) {
       const nonce = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-      wpnPending = { nonce: nonce, d20: o.d20, groups: o.dm.groups, flat: o.dm.flat, dmgText: o.dm.text || '', consumidos: o.dm.consumidos || [], label: (o.d20 === 20 ? 'Dano crítico · ' : 'Dano · ') + o.nome, recuperaStOnKill: o.recuperaStOnKill || 0 };
+      const hitOnlyIds = (state.buffs || []).filter(b => b && b.consome === 'proximo_acerto').map(b => b.id);
+      wpnPending = { nonce: nonce, d20: o.d20, groups: o.dm.groups, flat: o.dm.flat, dmgText: o.dm.text || '', consumidos: o.consumidos || o.dm.consumidos || [], consumidosOnHit: hitOnlyIds, label: (o.d20 === 20 ? 'Dano crítico · ' : 'Dano · ') + o.nome, recuperaStOnKill: o.recuperaStOnKill || 0, critEffect: o.critEffect || '' };
       const send = () => {
         if (!syncRef) return;
         syncRef.child('atk').set({
           nonce: nonce, targetId: o.id, targetName: o.alvo, d20: o.d20, total: o.d20 + o.bonus, dmg: o.dm.total, dmgText: o.dm.text,
-          weapon: o.nome, skill: o.skill || '', ts: Date.now()
+          weapon: o.nome, skill: o.skill || '', efeitos: Array.isArray(o.efeitos) ? o.efeitos : [], ts: Date.now()
         }).catch(e => console.error('Erro ao enviar ataque:', e));
       };
       const label = 'Ataque · ' + o.nome;
@@ -12139,29 +12423,78 @@
       if (!(wpnArmed || wpnFabOpen) || !syncRef) return;
       if (typeof estaDerrubado === 'function' && estaDerrubado()) { wpnDisarm(); wpnToast('⛓️ Você está Derrubado! Clique em "Levantar-se (4🟡)" primeiro.'); return; }
       if (window.dxCineBusy && window.dxCineBusy()) { wpnToast('Espere a animação terminar.'); return; }
-      const cp = castPend; const w = wpnRead(); wpnDisarm();
+      const cp = castPend; const customSk = wpnCustomAtk; const w = wpnRead(); wpnDisarm();
       const d20 = 1 + Math.floor(Math.random() * 20), attrM = getModValue(w.attr);
       if (cp) { wpnConjurarAlvo(cp, id, name, d20, w); return; }
-      if (getCurAndMaxByResource('st').cur < CUSTO_ACAO_PADRAO_ST) { wpnToast('⚠️ Stamina insuficiente para atacar (precisa de ' + CUSTO_ACAO_PADRAO_ST + '🟡).'); return; }
+      const stCost = (customSk && customSk.attackCostSt != null) ? customSk.attackCostSt : CUSTO_ACAO_PADRAO_ST;
+      const foCost = (customSk && customSk.attackCostFo != null) ? customSk.attackCostFo : 0;
+      if (stCost > 0 && getCurAndMaxByResource('st').cur < stCost) { wpnToast('⚠️ Stamina insuficiente para atacar (precisa de ' + stCost + '🟡).'); return; }
+      if (foCost > 0 && getCurAndMaxByResource('fo').cur < foCost) { wpnToast('⚠️ Foco insuficiente (precisa de ' + foCost + '🔵).'); return; }
+      const wDef = getEquippedWeaponDef();
       perguntarDasSombras(name, (ds) => {
-        perguntarUsarEmpenho('Ataque com ' + (w.name || 'Arma'), (emp) => {
-          spendResource('st', CUSTO_ACAO_PADRAO_ST);
-          refreshUseButtons();
-          syncPushState(true);
-          playSkillAudio('st', CUSTO_ACAO_PADRAO_ST);
-          const bAcerto = buffBonus('bonus_acerto');
-          const bonus = attrM + w.mod + w.bAtk + bAcerto + (emp.usado ? emp.bonus : 0), extra = w.mod + (w.addAttr ? attrM : 0) + w.bDano;
-          const parts = [{ label: 'Rolagem natural do d20', val: d20, isDie: true }];
-          if (attrM) parts.push({ label: 'Atributo (' + String(w.attr || 'for').toUpperCase() + ')', val: attrM });
-          if (w.mod) parts.push({ label: 'Modificação da arma', val: w.mod });
-          if (w.bAtk) parts.push({ label: 'Bônus extra de ataque', val: w.bAtk });
-          if (bAcerto) parts.push({ label: 'Buff de acerto', val: bAcerto });
-          if (emp.usado) parts.push({ label: 'Buff Empenho (' + emp.dieExpr + ')', val: emp.bonus });
-          const danoExprFinal = ds.ativo ? (w.dano + '+' + ds.dados) : w.dano;
-          if (emp.usado) wpnToast('✨ Empenho aplicado no ataque: +' + emp.bonus + ' (' + emp.dieExpr + ')!');
-          if (ds.ativo) wpnToast('🌑 Das Sombras ativo: +' + ds.dados + ' de dano!');
-          const sufixo = (ds.ativo ? ' [Das Sombras]' : '') + (emp.usado ? ' +Empenho' : '');
-          wpnDisparar({ id: id, alvo: name, d20: d20, bonus: bonus, parts: parts, nome: (w.name || 'Arma') + sufixo, skill: w.skill || '', dm: wpnCalcDano(danoExprFinal, extra, d20 === 20, 'ataque') });
+        perguntarPromptArma(wDef && wDef.attackPrompt ? wDef.attackPrompt : null, name, (wp) => {
+          perguntarUsarEmpenho('Ataque com ' + (w.name || 'Arma'), (emp) => {
+            if (stCost > 0) spendResource('st', stCost);
+            if (foCost > 0) spendResource('fo', foCost);
+            refreshUseButtons();
+            syncPushState(true);
+            if (foCost > 0) playSkillAudio('fo', foCost);
+            else if (stCost > 0) playSkillAudio('st', stCost);
+
+            const bAcerto = buffBonus('bonus_acerto');
+            const atkBuffsConsumir = (state.buffs || []).filter(b => b && b.tipo === 'bonus' && b.chave === 'bonus_acerto' && b.consome === 'proximo_ataque').map(b => b.id);
+            const hasKatanaBuff = (state.buffs || []).some(b => b && b.tipo === 'bonus' && b.chave === 'bonus_acerto' && (b.consome === 'proximo_acerto' || b.id === 'katana-primeiro-golpe'));
+            const extraDiceBuffs = (state.buffs || []).filter(b => b && b.tipo === 'dano_extra' && b.dados);
+            const extraDiceStr = extraDiceBuffs.map(b => '+' + b.dados).join('');
+            const extraDiceConsumir = extraDiceBuffs.filter(b => b.consome === 'proximo_ataque').map(b => b.id);
+            const onHitEffectBuffs = (state.buffs || []).filter(b => b && b.tipo === 'efeito_proximo_golpe' && b.statusAlvo);
+            const onHitEffectConsumir = onHitEffectBuffs.filter(b => b.consome === 'proximo_ataque').map(b => b.id);
+            const onHitEfeitosBase = onHitEffectBuffs.map(b => ({ tipo: 'status', texto: b.statusAlvo, duracao: b.duracao != null ? b.duracao : 1 }));
+
+            const bonus = attrM + w.mod + w.bAtk + bAcerto + (emp.usado ? emp.bonus : 0), extra = w.mod + (w.addAttr ? attrM : 0) + w.bDano;
+            let danoExprFinal = w.dano;
+            if (ds.ativo) danoExprFinal += '+' + ds.dados;
+            if (wp && wp.ativo && wp.dados) danoExprFinal += '+' + wp.dados;
+            if (extraDiceStr) danoExprFinal += extraDiceStr;
+
+            if (emp.usado) wpnToast('✨ Empenho aplicado no ataque: +' + emp.bonus + ' (' + emp.dieExpr + ')!');
+            if (ds.ativo) wpnToast('🌑 Das Sombras ativo: +' + ds.dados + ' de dano!');
+            if (wp && wp.ativo) wpnToast('⚔️ ' + (wDef ? wDef.name : 'Arma') + ': +' + wp.dados + ' de dano bônus!');
+
+            const hits = (customSk && customSk.hits > 1) ? customSk.hits : 1;
+            for (let h = 0; h < hits; h++) {
+              setTimeout(() => {
+                const rollD20 = h === 0 ? d20 : (1 + Math.floor(Math.random() * 20));
+                const hitBonus = h === 0 ? bonus : (attrM + w.mod + w.bAtk + (bAcerto - (atkBuffsConsumir.length ? 3 : 0)));
+                const parts = [{ label: 'Rolagem natural do d20', val: rollD20, isDie: true }];
+                if (attrM) parts.push({ label: 'Atributo (' + String(w.attr || 'for').toUpperCase() + ')', val: attrM });
+                if (w.mod) parts.push({ label: 'Modificação da arma', val: w.mod });
+                if (w.bAtk) parts.push({ label: 'Bônus extra de ataque', val: w.bAtk });
+                if (h === 0 && bAcerto) parts.push({ label: 'Buff de acerto' + ((atkBuffsConsumir.length || hasKatanaBuff) ? ' (Katana/1º Golpe)' : ''), val: bAcerto });
+                if (h === 0 && emp.usado) parts.push({ label: 'Buff Empenho (' + emp.dieExpr + ')', val: emp.bonus });
+
+                const dm = wpnCalcDano(danoExprFinal, extra, rollD20 === 20, 'ataque');
+                if (customSk && customSk.halfDmg) {
+                  dm.total = Math.max(1, Math.floor(dm.total / 2));
+                  dm.text = '(' + dm.text + ') ÷ 2';
+                }
+                const allConsumed = h === 0 ? [...(dm.consumidos || []), ...atkBuffsConsumir, ...extraDiceConsumir, ...onHitEffectConsumir] : (dm.consumidos || []);
+                const hitEfeitos = h === 0 ? onHitEfeitosBase.slice() : [];
+                if (rollD20 === 20 && wDef && wDef.critStatus) {
+                  hitEfeitos.push({ tipo: 'status', texto: wDef.critStatus.texto, duracao: wDef.critStatus.duracao != null ? wDef.critStatus.duracao : 1 });
+                }
+                const tagCustom = customSk && customSk.attackTag ? ' [' + customSk.attackTag + (hits > 1 ? ' ' + (h + 1) + '/' + hits : '') + ']' : '';
+                const sufixo = tagCustom + (ds.ativo ? ' [Das Sombras]' : '') + (wp && wp.ativo && wp.tag ? ' ' + wp.tag : '') + (h === 0 && emp.usado ? ' +Empenho' : '');
+                wpnDisparar({
+                  id: id, alvo: name, d20: rollD20, bonus: hitBonus, parts: parts,
+                  nome: (w.name || 'Arma') + sufixo, skill: w.skill || '', dm: dm,
+                  consumidos: allConsumed,
+                  efeitos: hitEfeitos,
+                  critEffect: (wDef && wDef.critEffect) || ''
+                });
+              }, h * 450);
+            }
+          });
         });
       });
     }
@@ -13237,10 +13570,13 @@
       let msg;
       if (r.invalid) msg = 'O alvo não está mais em combate.';
       else if (r.hit) {
-        if (p.consumidos && p.consumidos.length && window.OlaEngine) {
-          window.OlaEngine.removeBuffs(state.buffs || [], p.consumidos);
+        const toRemoveHit = [...(p.consumidos || []), ...(p.consumidosOnHit || [])];
+        if (toRemoveHit.length && window.OlaEngine) {
+          window.OlaEngine.removeBuffs(state.buffs || [], toRemoveHit);
           save();
           renderBuffs();
+          wpnPreview();
+          syncPushState(true);
         }
         if (r.killed && p.recuperaStOnKill) {
           spendResource('st', -p.recuperaStOnKill);
@@ -13250,13 +13586,16 @@
         if (r.dmg > 0 && window.OlaDiceFX) {
           window.OlaDiceFX.setDamage({ total: r.dmg, text: p.dmgText || '', target: r.target, crit: p.d20 === 20 });
         }
-        msg = (p.d20 === 20 ? '💥 CRÍTICO! ' : '🎯 Acertou ') + r.target + ' — ' + r.dmg + ' de dano' + (r.killed && p.recuperaStOnKill ? ' (+2🟡)' : '') + '.';
+        const efsTxt = (Array.isArray(r.efs) && r.efs.length) ? (' · Aplicou: ' + r.efs.join(', ')) : '';
+        msg = (p.d20 === 20 ? '💥 CRÍTICO! ' : '🎯 Acertou ') + r.target + ' — ' + r.dmg + ' de dano' + (r.killed && p.recuperaStOnKill ? ' (+2🟡)' : '') + efsTxt + (p.d20 === 20 && p.critEffect && !efsTxt ? ' · Efeito da arma: ' + p.critEffect : '') + '.';
       }
       else {
         if (p.consumidos && p.consumidos.length && window.OlaEngine) {
           window.OlaEngine.removeBuffs(state.buffs || [], p.consumidos);
           save();
           renderBuffs();
+          wpnPreview();
+          syncPushState(true);
         }
         msg = (p.d20 === 1 ? '💀 Falha crítica! ' : '❌ Errou ') + r.target + '.';
       }
@@ -13344,6 +13683,8 @@
       renderCombos();
       applyProfAttrs();
       renderPericias();
+      renderBuffs();
+      atualizarEstadoDerrubado();
     }
 
     // ─── SISTEMA DE MÚLTIPLAS FICHAS ─────────────────────────────────────
@@ -13542,6 +13883,9 @@
 
     function trocarFicha(id) {
       save(); // salva a ficha atual antes de trocar
+      if (incomingBuffRef) { incomingBuffRef.off(); incomingBuffRef = null; }
+      if (incomingCuraRef) { incomingCuraRef.off(); incomingCuraRef = null; }
+      if (incomingRelacaoRef) { incomingRelacaoRef.off(); incomingRelacaoRef = null; }
       setIdAtivo(id);
       const fichas = carregarFichas();
       const dados = fichas[id]?.dados || getDefaultState();
@@ -13553,6 +13897,9 @@
 
     function novaFicha() {
       save();
+      if (incomingBuffRef) { incomingBuffRef.off(); incomingBuffRef = null; }
+      if (incomingCuraRef) { incomingCuraRef.off(); incomingCuraRef = null; }
+      if (incomingRelacaoRef) { incomingRelacaoRef.off(); incomingRelacaoRef = null; }
       const fichas = carregarFichas();
       const id = gerarId();
       const num = Object.keys(fichas).length + 1;
@@ -13837,6 +14184,17 @@
         state.battleInitiative = total;
         state.battleInitiativeRoll = roll;
         state.battleInitiativeBase = base;
+        // Automação de arma ao iniciar combate (ex.: Katana -> +3 no acerto no primeiro golpe)
+        const wInitDef = typeof getEquippedWeaponDef === 'function' ? getEquippedWeaponDef() : null;
+        if (wInitDef && wInitDef.onInitiativeBuff) {
+          if (!Array.isArray(state.buffs)) state.buffs = [];
+          const kb = Object.assign({}, wInitDef.onInitiativeBuff);
+          const kIdx = state.buffs.findIndex(b => b && b.id === kb.id);
+          if (kIdx >= 0) state.buffs[kIdx] = kb; else state.buffs.push(kb);
+          renderBuffs();
+          wpnPreview();
+          wpnToast('⚔️ ' + wInitDef.name + ': ' + kb.texto + ' ativado nas Condições!');
+        }
         atualizarDisplayIniciativa();
         save(); // persiste e envia pro Firebase se estiver conectado
       });
@@ -14107,54 +14465,66 @@
       // Escuta buffs enviados por outros jogadores ou pelo Mestre (suporta único ou lista em lote)
       if (incomingBuffRef) incomingBuffRef.off();
       incomingBuffRef = syncRef.child('incomingBuff');
+      const capturedBuffRef = incomingBuffRef;
       incomingBuffRef.on('value', (snapshot) => {
         const buff = snapshot.val();
-        if (buff && buff.ts && buff.ts !== lastIncomingBuffTs) {
-          lastIncomingBuffTs = buff.ts;
-          if (!state.buffs) state.buffs = [];
-          if (window.OlaEngine) {
-            const itens = Array.isArray(buff.list) && buff.list.length ? buff.list : [buff];
-            const nomes = [];
-            itens.forEach(item => {
-              if (!item || !item.tipo) return;
-              window.OlaEngine.addBuff(state.buffs, {
-                tipo: item.tipo,
-                valor: item.valor || 0,
-                duracao: item.duracao || null,
-                texto: item.texto || '',
-                consome: item.consome || null,
-                chave: item.chave || (item.tipo + ':' + (item.texto || ''))
-              });
-              if (item.texto) nomes.push(item.texto);
+        if (!buff || !buff.ts) return;
+        const jaVisto = buff.ts === lastIncomingBuffTs || buff.ts === state.lastIncomingBuffTs;
+        const muitoAntigo = (Date.now() - buff.ts) > 60000;
+        // Limpa do Firebase para nunca reaplicar ao recarregar ou trocar de ficha
+        capturedBuffRef.remove().catch(() => { });
+        if (jaVisto || muitoAntigo) return;
+        lastIncomingBuffTs = buff.ts;
+        state.lastIncomingBuffTs = buff.ts;
+        if (!state.buffs) state.buffs = [];
+        if (window.OlaEngine) {
+          const itens = Array.isArray(buff.list) && buff.list.length ? buff.list : [buff];
+          const nomes = [];
+          itens.forEach(item => {
+            if (!item || !item.tipo) return;
+            window.OlaEngine.addBuff(state.buffs, {
+              tipo: item.tipo,
+              valor: item.valor || 0,
+              duracao: item.duracao || null,
+              texto: item.texto || '',
+              consome: item.consome || null,
+              chave: item.chave || (item.tipo + ':' + (item.texto || ''))
             });
-            save();
-            renderBuffs();
-            const label = nomes.length ? nomes.join(', ') : (buff.skillName || 'um efeito');
-            wpnToast('✨ Você recebeu ' + label + ' de ' + (buff.origem || 'um aliado') + '!');
-          }
+            if (item.texto) nomes.push(item.texto);
+          });
+          save();
+          renderBuffs();
+          atualizarEstadoDerrubado();
+          const label = nomes.length ? nomes.join(', ') : (buff.skillName || 'um efeito');
+          wpnToast('✨ Você recebeu ' + label + ' de ' + (buff.origem || 'um aliado') + '!');
         }
       });
 
       // Escuta cura direta enviada por aliados
       if (incomingCuraRef) incomingCuraRef.off();
       incomingCuraRef = syncRef.child('incomingCura');
+      const capturedCuraRef = incomingCuraRef;
       incomingCuraRef.on('value', (snapshot) => {
         const cVal = snapshot.val();
-        if (cVal && cVal.ts && cVal.ts !== lastIncomingCuraTs) {
-          lastIncomingCuraTs = cVal.ts;
-          const hpCurEl = document.getElementById('hp-cur');
-          const hpMaxEl = document.getElementById('hp-max');
-          const hpCur = parseFloat(hpCurEl?.value) || 0;
-          const hpMax = parseFloat(hpMaxEl?.value) || 0;
-          const qtd = cVal.valor || 0;
-          if (qtd > 0 && hpCur < hpMax) {
-            const novoHp = Math.min(hpMax, hpCur + qtd);
-            if (hpCurEl) hpCurEl.value = novoHp;
-            updateBar('hp');
-            resourceFx('hp', novoHp - hpCur, _pct(hpCur, hpMax), _pct(novoHp, hpMax));
-            save();
-            wpnToast('💚 Você foi curado em +' + (novoHp - hpCur) + ' HP por ' + (cVal.origem || 'um aliado') + ' (' + (cVal.skillName || 'Cura') + ')!');
-          }
+        if (!cVal || !cVal.ts) return;
+        const jaVistoC = cVal.ts === lastIncomingCuraTs || cVal.ts === state.lastIncomingCuraTs;
+        const muitoAntigoC = (Date.now() - cVal.ts) > 60000;
+        capturedCuraRef.remove().catch(() => { });
+        if (jaVistoC || muitoAntigoC) return;
+        lastIncomingCuraTs = cVal.ts;
+        state.lastIncomingCuraTs = cVal.ts;
+        const hpCurEl = document.getElementById('hp-cur');
+        const hpMaxEl = document.getElementById('hp-max');
+        const hpCur = parseFloat(hpCurEl?.value) || 0;
+        const hpMax = parseFloat(hpMaxEl?.value) || 0;
+        const qtd = cVal.valor || 0;
+        if (qtd > 0 && hpCur < hpMax) {
+          const novoHp = Math.min(hpMax, hpCur + qtd);
+          if (hpCurEl) hpCurEl.value = novoHp;
+          updateBar('hp');
+          resourceFx('hp', novoHp - hpCur, _pct(hpCur, hpMax), _pct(novoHp, hpMax));
+          save();
+          wpnToast('💚 Você foi curado em +' + (novoHp - hpCur) + ' HP por ' + (cVal.origem || 'um aliado') + ' (' + (cVal.skillName || 'Cura') + ')!');
         }
       });
 
@@ -15913,6 +16283,9 @@
             if (isDuplicateSpellDelivery([msg.spell])) return;
             importSpellToActiveFicha(msg.spell, true);
             dropFromPendingQueue([msg.spell]);
+          } else if (msg.type === 'EQUIP_WEAPON' && msg.weapon) {
+            equiparArmaDoLivro(msg.weapon, false);
+            try { localStorage.removeItem('olarpg_pending_weapon'); } catch (_) { }
           }
         };
       } catch (e) {
@@ -15921,6 +16294,16 @@
 
       // 2. Storage Event (fallback para navegadores/protocolos)
       window.addEventListener('storage', (e) => {
+        if (e.key === 'olarpg_weapon_trigger' && e.newValue) {
+          try {
+            const wData = JSON.parse(e.newValue);
+            if (wData && wData.weapon) {
+              equiparArmaDoLivro(wData.weapon, false);
+              localStorage.removeItem('olarpg_pending_weapon');
+            }
+          } catch (err) { }
+          return;
+        }
         if (e.key !== 'olarpg_spell_trigger' || !e.newValue) return;
         try {
           const data = JSON.parse(e.newValue);
@@ -15940,6 +16323,14 @@
       function processPendingQueue() {
         try {
           if (!state || !_fichaCarregada) return; // antes do carregamento a fila fica guardada
+          try {
+            const rawW = localStorage.getItem('olarpg_pending_weapon');
+            if (rawW) {
+              localStorage.removeItem('olarpg_pending_weapon');
+              const parsedW = JSON.parse(rawW);
+              if (parsedW && parsedW.weapon) equiparArmaDoLivro(parsedW.weapon, false);
+            }
+          } catch (_) { }
           const queueKey = 'olarpg_pending_spells';
           const raw = localStorage.getItem(queueKey);
           if (!raw) return;
@@ -15954,6 +16345,8 @@
 
       window._processarFilaPendente = processPendingQueue;
       window.addEventListener('focus', processPendingQueue);
+      if (typeof populateWeaponDatalist === 'function') populateWeaponDatalist();
+      if (typeof renderWeaponSkillSection === 'function') renderWeaponSkillSection();
       processPendingQueue();
     }
 

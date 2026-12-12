@@ -20796,6 +20796,7 @@
     Livro do Jogador — Sistema Homebrew de Mesa
   </p>
   <script src="olarpg-catalog.js"></script>
+  <script src="olarpg-weapons.js"></script>
   <script>
     // ════════════ ESTADO E SISTEMA DE ÁUDIO IMERSIVO ════════════
     let currentSpellFilter = 'all';
@@ -22291,8 +22292,78 @@
       });
     }
 
+    function sendWeaponToSheet(btn, weaponName, fallbackDesc) {
+      const cat = window.OlaWeapons ? window.OlaWeapons.find(weaponName) : null;
+      const dmgMatch = String(fallbackDesc || '').match(/(\d+d\d+(?:\s*\+\s*(?:\d+d\d+|\d+))?)/i);
+      const payload = cat ? {
+        id: cat.id,
+        name: cat.name,
+        dano: cat.dano,
+        attr: cat.attr,
+        bAtk: cat.bAtk || 0,
+        skillLabel: cat.skillLabel || ''
+      } : {
+        id: '',
+        name: weaponName,
+        dano: dmgMatch ? dmgMatch[1].replace(/\s+/g, '') : '1d6',
+        attr: 'for',
+        bAtk: 0,
+        skillLabel: String(fallbackDesc || '').slice(0, 90)
+      };
+
+      try {
+        const channel = new BroadcastChannel('olarpg_channel');
+        channel.postMessage({ type: 'EQUIP_WEAPON', weapon: payload, ts: Date.now() });
+        channel.close();
+      } catch (e) { console.warn(e); }
+
+      try {
+        localStorage.setItem('olarpg_pending_weapon', JSON.stringify({ weapon: payload, ts: Date.now() }));
+        localStorage.setItem('olarpg_weapon_trigger', JSON.stringify({ weapon: payload, ts: Date.now() }));
+      } catch (e) { console.warn(e); }
+
+      if (typeof playMagicCast === 'function') playMagicCast();
+      btn.classList.add('success');
+      const old = btn.textContent;
+      btn.textContent = '✓';
+      showLivroToast(`⚔️ Arma <b>${payload.name}</b> enviada para a Ficha!`);
+      setTimeout(() => {
+        btn.classList.remove('success');
+        btn.textContent = old;
+      }, 1800);
+    }
+
+    function initWeaponImportButtons() {
+      if (!document.getElementById('wpn-import-btn-style')) {
+        const st = document.createElement('style');
+        st.id = 'wpn-import-btn-style';
+        st.textContent =
+          '.btn-weapon-ficha{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;margin-right:8px;border-radius:5px;border:1px solid rgba(201,146,26,0.55);background:rgba(201,146,26,0.14);color:#f3c358;font-family:"Cinzel",serif;font-weight:900;font-size:14px;line-height:1;cursor:pointer;vertical-align:middle;transition:all .16s;flex-shrink:0;}' +
+          '.btn-weapon-ficha:hover{background:rgba(201,146,26,0.34);border-color:#f3c358;color:#fff6d8;transform:scale(1.08);box-shadow:0 0 10px rgba(243,195,88,0.35);}' +
+          '.btn-weapon-ficha.success{background:rgba(46,184,114,0.28);border-color:#4ae290;color:#b8ffd6;}';
+        document.head.appendChild(st);
+      }
+      document.querySelectorAll('#panel-armas tr[data-cat="armas"]').forEach(tr => {
+        const tds = tr.querySelectorAll('td');
+        if (!tds.length) return;
+        const nameTd = tds[0];
+        if (nameTd.querySelector('.btn-weapon-ficha')) return;
+        const weaponName = (nameTd.textContent || '').replace(/\s+/g, ' ').trim();
+        if (!weaponName) return;
+        const descText = tds[1] ? (tds[1].textContent || '').replace(/\s+/g, ' ').trim() : '';
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn-weapon-ficha';
+        btn.title = 'Equipar ' + weaponName + ' direto na Ficha';
+        btn.textContent = '+';
+        btn.onclick = function (e) { e.stopPropagation(); sendWeaponToSheet(btn, weaponName, descText); };
+        nameTd.insertBefore(btn, nameTd.firstChild);
+      });
+    }
+
     function initSpellCardActions() {
       initClassSkillButtons();
+      initWeaponImportButtons();
       const cards = document.querySelectorAll('.spell-card');
       cards.forEach(card => {
         if (card.querySelector('.spell-actions')) return;
