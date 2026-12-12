@@ -5456,6 +5456,84 @@
       font-weight: 700;
     }
 
+    /* RELÍQUIAS / ARTEFATOS ATIVOS NO MODO DE COMBATE */
+    .combat-reliquias-box {
+      display: none;
+      margin-top: 10px;
+      padding: 10px 12px;
+      background: rgba(0, 0, 0, 0.3);
+      border: 1px solid rgba(201, 146, 26, 0.32);
+      border-radius: 6px;
+    }
+
+    body.combat-mode .combat-reliquias-box.has-items {
+      display: block;
+    }
+
+    .combat-reliquias-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 7px;
+      font-family: 'Cinzel', serif;
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: #f3c358;
+      text-transform: uppercase;
+    }
+
+    .combat-reliquias-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .combat-rel-item {
+      padding: 7px 9px;
+      border-radius: 5px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(201, 146, 26, 0.28);
+      border-left: 3px solid #c9921a;
+    }
+
+    .combat-rel-item.raro { border-left-color: #4ea1ff; }
+    .combat-rel-item.epico { border-left-color: #b588f7; }
+    .combat-rel-item.lendario { border-left-color: #ff9f43; background: rgba(255, 159, 67, 0.06); }
+
+    .combat-rel-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 3px;
+    }
+
+    .combat-rel-name {
+      font-family: 'Cinzel', serif;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #f5ead6;
+    }
+
+    .combat-rel-rar {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 9.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 1px 6px;
+      border-radius: 3px;
+      background: rgba(255, 255, 255, 0.07);
+      color: #d6c5a3;
+    }
+
+    .combat-rel-eff {
+      font-size: 12px;
+      line-height: 1.4;
+      color: #cfc5b4;
+      white-space: pre-line;
+    }
+
     /* CABEÇALHO DO PERSONAGEM ACIMA DE RECURSOS NO MODO COMBATE */
     .combat-char-header {
       display: none;
@@ -8064,6 +8142,14 @@
             <div class="buffs-empty" id="buffs-empty">Nenhum buff ativo.</div>
           </div>
         </div>
+        <!-- RELÍQUIAS / ARTEFATOS PREENCHIDOS (MODO DE COMBATE) -->
+        <div class="combat-reliquias-box" id="combat-reliquias-box">
+          <div class="combat-reliquias-head">
+            <span>🔮 Relíquias &amp; Artefatos</span>
+            <span class="buffs-count" id="combat-reliquias-count">0</span>
+          </div>
+          <div class="combat-reliquias-list" id="combat-reliquias-list"></div>
+        </div>
 
       </div>
 
@@ -10665,6 +10751,7 @@
       atualizarCombatHud();
       atualizarVisibilidadeFragmentos();
       atualizarEstadoDerrubado();
+      renderReliquiasCombate();
       renderRelacoes();
       renderQuickTestPanel();
     }
@@ -11324,6 +11411,33 @@
         useBtn.click();
       }
     });
+
+    function renderReliquiasCombate() {
+      const box = document.getElementById('combat-reliquias-box');
+      const listEl = document.getElementById('combat-reliquias-list');
+      const countEl = document.getElementById('combat-reliquias-count');
+      if (!box || !listEl) return;
+      const preenchidas = (state.artefatos || []).filter(a => a && ((a.name && a.name.trim()) || (a.effect && a.effect.trim())));
+      if (countEl) countEl.textContent = String(preenchidas.length);
+      box.classList.toggle('has-items', preenchidas.length > 0);
+      if (!preenchidas.length) {
+        listEl.innerHTML = '';
+        return;
+      }
+      const rarLabels = { comum: 'Comum', raro: 'Raro', epico: 'Épico', lendario: 'Lendário' };
+      listEl.innerHTML = preenchidas.map(a => {
+        const rar = a.raridade || 'comum';
+        const nome = (a.name || '').trim() || 'Relíquia sem nome';
+        const eff = (a.effect || '').trim();
+        return '<div class="combat-rel-item ' + _lxEscape(rar) + '">' +
+          '<div class="combat-rel-top">' +
+            '<span class="combat-rel-name">' + _lxEscape(nome) + '</span>' +
+            '<span class="combat-rel-rar">' + (rarLabels[rar] || rar) + '</span>' +
+          '</div>' +
+          (eff ? '<div class="combat-rel-eff">' + _lxEscape(eff) + '</div>' : '') +
+        '</div>';
+      }).join('');
+    }
 
     function atualizarCombatHud() {
       const nameEl = document.getElementById('char-name');
@@ -12827,6 +12941,7 @@
       enrichSpellsWithCatalog();
       wpnApply(state.weapon);
       if (typeof renderRelacoes === 'function') renderRelacoes();
+      if (typeof renderReliquiasCombate === 'function') renderReliquiasCombate();
       const codeInput = document.getElementById('session-code-input');
       if (codeInput) codeInput.value = state.sessionCode || '';
       atualizarDisplayIniciativa();
@@ -13037,6 +13152,7 @@
       if (typeof atualizarCombatHud === 'function') atualizarCombatHud();
       if (typeof atualizarVisibilidadeFragmentos === 'function') atualizarVisibilidadeFragmentos();
       if (typeof atualizarEstadoDerrubado === 'function') atualizarEstadoDerrubado();
+      if (typeof renderReliquiasCombate === 'function') renderReliquiasCombate();
       syncPushState();
     }
 
