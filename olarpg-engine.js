@@ -96,10 +96,20 @@
     var l = (list || []).filter(function (b) { return aplicaEm(b, kind); });
     return Math.min(somaTipo(l, 'buff_dado'), TETO_DADOS) - Math.min(somaTipo(l, 'debuff_dado'), TETO_DADOS);
   }
+  function isDerrubadoBuff(b) {
+    var t = String((b && (b.texto || b.chave)) || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    return /\bderrubad[oa]s?\b|\bcaid[oa]s?\b/.test(t);
+  }
   function addBuff(list, b) {
     var nb = Object.assign({ id: 'b' + (++_seq), duracao: null, persistente: false }, b);
-    if (nb.duracao == null && COM_DURACAO_PADRAO[nb.tipo] && !b.semDuracao) nb.duracao = DURACAO_PADRAO;
-    nb.restante = nb.duracao;
+    if (isDerrubadoBuff(nb)) {
+      nb.duracao = null;
+      nb.restante = null;
+      nb.persistente = true;
+    } else {
+      if (nb.duracao == null && COM_DURACAO_PADRAO[nb.tipo] && !b.semDuracao) nb.duracao = DURACAO_PADRAO;
+      nb.restante = nb.duracao;
+    }
     if (isDado(nb)) {
       var cabe = Math.max(0, TETO_DADOS - somaTipo(list, nb.tipo));
       if (cabe <= 0) return { ok: false, motivo: 'teto', buff: null };
@@ -119,7 +129,9 @@
   function tickTurn(list) {
     var expirados = [];
     for (var i = list.length - 1; i >= 0; i--) {
-      var b = list[i]; if (b.restante == null) continue;
+      var b = list[i];
+      if (isDerrubadoBuff(b)) { b.restante = null; b.persistente = true; continue; }
+      if (b.restante == null) continue;
       b.restante -= 1;
       if (b.restante <= 0) { expirados.unshift(b); list.splice(i, 1); }
     }

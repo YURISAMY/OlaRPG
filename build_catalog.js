@@ -28,11 +28,22 @@ while ((match = scriptRegex.exec(html)) !== null) {
     if (!name && data.id) {
       name = data.id.replace(/-/g, ' ');
     }
+    let desc = '';
+    const descRegex = /class=["'](?:spell-desc|skdesc|skill-desc)["'][^>]*>([\s\S]*?)<\/div>/gi;
+    let dm, lastDesc;
+    while ((dm = descRegex.exec(preHtml)) !== null) {
+      lastDesc = dm[1];
+    }
+    if (lastDesc) {
+      desc = lastDesc.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    } else if (data.manual) {
+      desc = String(data.manual).trim();
+    }
     const norm = name ? name.toLowerCase().trim() : '';
     const noAcc = norm ? norm.normalize('NFD').replace(/[\u0300-\u036f]/g, '') : '';
     const baseKey = noAcc || norm;
 
-    parsedItems.push({ data, name, norm, noAcc, baseKey, id: data.id });
+    parsedItems.push({ data, name, desc, norm, noAcc, baseKey, id: data.id });
     if (baseKey) {
       nameOccurrences[baseKey] = (nameOccurrences[baseKey] || 0) + 1;
     }
@@ -98,7 +109,29 @@ if (catalog['lamina-veloz-relampago']) {
 
 catalog['_ambiguous'] = ambiguous;
 
-const outContent = 'window.OLARPG_MEC_CATALOG = ' + JSON.stringify(catalog) + ';\n';
+const npcPool = parsedItems.map(it => {
+  const d = it.data || {};
+  let custoStr = '';
+  if (typeof d.custo === 'number') {
+    custoStr = d.custo + (d.recurso === 'fo' ? '🔵' : '🟡');
+  } else if (d.custo && typeof d.custo === 'object' && d.custo.min != null) {
+    custoStr = d.custo.min + (d.recurso === 'fo' ? '🔵' : '🟡');
+  } else if (typeof d.custo === 'string') {
+    custoStr = d.custo;
+  }
+  return {
+    id: it.id,
+    nome: (it.name || it.id).replace(/^⚪\s*/, '').replace(/\s*-\s*(Padrão|Rápida|Livre|Passiva|Assinatura)$/i, '').trim(),
+    desc: it.desc || '',
+    custo: custoStr,
+    recurso: d.recurso || (custoStr.includes('🔵') ? 'fo' : custoStr.includes('🟡') ? 'st' : ''),
+    acao: d.acao || 'padrao',
+    origem: d.origem || ''
+  };
+});
+
+const outContent = 'window.OLARPG_MEC_CATALOG = ' + JSON.stringify(catalog) + ';\n' +
+  'window.OLARPG_NPC_POOL = ' + JSON.stringify(npcPool) + ';\n';
 fs.writeFileSync(path.join(dir, 'olarpg-catalog.js'), outContent, 'utf8');
 
 console.log('Successfully generated olarpg-catalog.js with', count, 'mechanics.');

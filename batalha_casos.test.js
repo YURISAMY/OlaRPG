@@ -881,6 +881,20 @@ testCase('Teste Rápido', '8.6 Ficha final.html vincula Teste Rápido, Ataques, 
   assert.ok(fichaHtml.includes("cinePlay('nat20'") && fichaHtml.includes("cinePlay('crit'"), 'Sistema de rolagens deve disparar cinePlay para 20 e 1 natural');
 });
 
+testCase('Efeitos', '8.7 Status Derrubado/Caído é persistente e não expira ao passar turno (tickTurn)', () => {
+  const buffs = [];
+  E.addBuff(buffs, { tipo: 'status', texto: 'Derrubado', duracao: 1 });
+  E.addBuff(buffs, { tipo: 'status', texto: 'Lento', duracao: 1 });
+  assert.strictEqual(buffs[0].persistente, true);
+  assert.strictEqual(buffs[0].restante, null);
+
+  const exp = E.tickTurn(buffs);
+  assert.strictEqual(exp.length, 1, 'Apenas Lento deve expirar');
+  assert.strictEqual(exp[0].texto, 'Lento');
+  assert.strictEqual(buffs.length, 1, 'Derrubado deve permanecer até gastar 4 ST para levantar');
+  assert.strictEqual(buffs[0].texto, 'Derrubado');
+});
+
 // ─────────────────────────────────────────────────────────────────────────────
 // RESUMO FINAL
 // ─────────────────────────────────────────────────────────────────────────────

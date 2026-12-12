@@ -4768,6 +4768,446 @@
       100% { opacity: 1; transform: scale(1) translateY(0); }
     }
 
+    /* ══════════════ DESTAQUE NA ÚLTIMA NOTIFICAÇÃO DO LOG LATERAL ══════════════ */
+    .lx-card-skill.lx-latest,
+    .lx-card-combat.lx-latest {
+      border-color: rgba(243, 195, 88, 0.88) !important;
+      box-shadow: 0 0 14px rgba(243, 195, 88, 0.32), inset 0 0 8px rgba(243, 195, 88, 0.12) !important;
+      background: linear-gradient(135deg, rgba(243, 195, 88, 0.1) 0%, rgba(20, 18, 28, 0.96) 100%) !important;
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    /* ══════════════ CORRENTES DE DERRUBADO / CAÍDO SOBRE AS SKILLS ══════════════ */
+    #panel-magias-skills {
+      position: relative;
+    }
+
+    #panel-magias-skills.is-derrubado {
+      min-height: 240px;
+    }
+
+    #derrubado-chains-overlay {
+      display: none;
+      position: absolute;
+      inset: 0;
+      z-index: 45;
+      background: radial-gradient(circle at center, rgba(16, 12, 20, 0.78) 0%, rgba(7, 6, 10, 0.88) 100%);
+      backdrop-filter: blur(1.8px);
+      -webkit-backdrop-filter: blur(1.8px);
+      border-radius: inherit;
+      overflow: hidden;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 10px;
+      padding: 18px;
+      animation: fadeSlideIn 0.22s ease-out;
+    }
+
+    #panel-magias-skills.is-derrubado #derrubado-chains-overlay {
+      display: flex;
+    }
+
+    .chains-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.85));
+    }
+
+    .levantar-card {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      padding: 14px 20px;
+      background: linear-gradient(180deg, rgba(22, 18, 28, 0.96) 0%, rgba(12, 10, 16, 0.98) 100%);
+      border: 2px solid #c9921a;
+      border-radius: 10px;
+      box-shadow: 0 10px 32px rgba(0, 0, 0, 0.88), 0 0 22px rgba(201, 146, 26, 0.24);
+      text-align: center;
+    }
+
+    .levantar-label {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 10.5px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #ff9d96;
+    }
+
+    .levantar-btn {
+      background: linear-gradient(180deg, #2d6a3e 0%, #194225 100%);
+      border: 2px solid #6bd68b;
+      color: #f3fff6;
+      font-family: 'Cinzel', serif;
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      padding: 10px 24px;
+      border-radius: 7px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      text-transform: uppercase;
+      box-shadow: 0 4px 18px rgba(45, 160, 80, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+      transition: all 0.2s ease;
+    }
+
+    .levantar-btn:hover:not(:disabled) {
+      background: linear-gradient(180deg, #38854e 0%, #215731 100%);
+      border-color: #9ff0b8;
+      transform: translateY(-1px) scale(1.02);
+      box-shadow: 0 6px 24px rgba(82, 194, 122, 0.65);
+    }
+
+    .levantar-btn:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+      background: linear-gradient(180deg, #4b2323 0%, #2d1313 100%);
+      border-color: #a84848;
+      box-shadow: none;
+    }
+
+    .levantar-sub {
+      font-size: 12px;
+      color: rgba(245, 234, 214, 0.68);
+    }
+
+    /* ══════════════ WIDGET FLUTUANTE: PONTOS DE RELAÇÃO ══════════════ */
+    .rel-fab-wrap {
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      z-index: 1080;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+    }
+
+    .rel-fab-btn {
+      background: linear-gradient(180deg, #1b1726 0%, #100e17 100%);
+      border: 1.5px solid rgba(201, 146, 26, 0.65);
+      color: #f5ead6;
+      font-family: 'Cinzel', serif;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      padding: 8px 14px;
+      border-radius: 24px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      box-shadow: 0 6px 22px rgba(0, 0, 0, 0.72), 0 0 14px rgba(201, 146, 26, 0.2);
+      transition: all 0.2s ease;
+    }
+
+    .rel-fab-btn:hover {
+      border-color: #ffd978;
+      color: #fff;
+      transform: translateY(-1px);
+      box-shadow: 0 8px 26px rgba(0, 0, 0, 0.8), 0 0 18px rgba(243, 195, 88, 0.35);
+    }
+
+    .rel-fab-badge {
+      background: #c9921a;
+      color: #161006;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 11px;
+      font-weight: bold;
+      padding: 1px 7px;
+      border-radius: 10px;
+      min-width: 20px;
+      text-align: center;
+    }
+
+    .rel-fab-badge.empty {
+      background: rgba(255, 255, 255, 0.12);
+      color: #b8ae9e;
+    }
+
+    .rel-panel {
+      display: none;
+      width: min(390px, calc(100vw - 28px));
+      max-height: 70vh;
+      overflow-y: auto;
+      background: linear-gradient(180deg, #15131f 0%, #0d0b14 100%);
+      border: 1px solid #c9921a;
+      border-radius: 10px;
+      padding: 14px;
+      box-shadow: 0 14px 44px rgba(0, 0, 0, 0.88), 0 0 22px rgba(201, 146, 26, 0.18);
+      color: #f5ead6;
+      animation: fadeSlideIn 0.18s ease-out;
+    }
+
+    .rel-panel.open {
+      display: block;
+    }
+
+    .rel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 8px;
+      margin-bottom: 10px;
+      border-bottom: 1px solid rgba(201, 146, 26, 0.28);
+    }
+
+    .rel-title {
+      font-family: 'Cinzel', serif;
+      font-size: 14px;
+      font-weight: 700;
+      color: #f3c358;
+      letter-spacing: 0.08em;
+    }
+
+    .rel-pts-pill {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 11.5px;
+      padding: 3px 9px;
+      border-radius: 12px;
+      background: rgba(201, 146, 26, 0.22);
+      border: 1px solid rgba(243, 195, 88, 0.55);
+      color: #ffe394;
+    }
+
+    .rel-add-row {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .rel-add-row input {
+      flex: 1;
+      background: #0b0a12;
+      border: 1px solid rgba(201, 146, 26, 0.32);
+      border-radius: 5px;
+      color: #f5ead6;
+      padding: 6px 9px;
+      font-size: 12.5px;
+    }
+
+    .rel-add-row input:focus {
+      outline: none;
+      border-color: #f3c358;
+    }
+
+    .rel-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+
+    .rel-table th {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #9e9588;
+      text-align: left;
+      padding: 4px 4px 6px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .rel-table td {
+      padding: 6px 4px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      vertical-align: middle;
+    }
+
+    .rel-ctrl {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 12px;
+    }
+
+    .rel-ctrl button {
+      width: 20px;
+      height: 20px;
+      border-radius: 4px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: #1c1927;
+      color: #f5ead6;
+      cursor: pointer;
+      font-size: 12px;
+      line-height: 1;
+      padding: 0;
+    }
+
+    .rel-ctrl button:hover:not(:disabled) {
+      border-color: #f3c358;
+      color: #ffd978;
+    }
+
+    .rel-ctrl button:disabled {
+      opacity: 0.3;
+      cursor: not-allowed;
+    }
+
+    .rel-val-amizade { color: #6bd68b; font-weight: bold; min-width: 16px; text-align: center; }
+    .rel-val-odio { color: #ff7b72; font-weight: bold; min-width: 16px; text-align: center; }
+
+    .rel-empty {
+      font-size: 12px;
+      color: rgba(245, 234, 214, 0.45);
+      font-style: italic;
+      text-align: center;
+      padding: 12px 6px;
+    }
+
+    /* ══════════════ MODAL GERADOR DE PERSONAGEM ALEATÓRIO ══════════════ */
+    .rnd-back {
+      position: fixed;
+      inset: 0;
+      z-index: 99995;
+      background: rgba(0, 0, 0, 0.78);
+      backdrop-filter: blur(3px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .rnd-box {
+      width: min(500px, 100%);
+      max-height: 90vh;
+      overflow-y: auto;
+      background: linear-gradient(180deg, #161321 0%, #0d0b14 100%);
+      border: 1.5px solid #c9921a;
+      border-radius: 10px;
+      padding: 20px 22px;
+      color: #f5ead6;
+      box-shadow: 0 16px 50px rgba(0, 0, 0, 0.9), 0 0 28px rgba(201, 146, 26, 0.18);
+      animation: fadeSlideIn 0.18s ease-out;
+    }
+
+    .rnd-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid rgba(201, 146, 26, 0.3);
+    }
+
+    .rnd-title {
+      font-family: 'Cinzel', serif;
+      font-size: 18px;
+      font-weight: 700;
+      color: #f3c358;
+      letter-spacing: 0.06em;
+    }
+
+    .rnd-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .rnd-grid .full {
+      grid-column: 1 / -1;
+    }
+
+    .rnd-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .rnd-field label {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 10.5px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #b8ae9e;
+    }
+
+    .rnd-field input,
+    .rnd-field select {
+      background: #0b0a12;
+      border: 1px solid rgba(201, 146, 26, 0.35);
+      border-radius: 5px;
+      color: #f5ead6;
+      padding: 7px 10px;
+      font-family: 'Crimson Pro', serif;
+      font-size: 14.5px;
+    }
+
+    .rnd-field input:focus,
+    .rnd-field select:focus {
+      outline: none;
+      border-color: #f3c358;
+    }
+
+    .rnd-counts {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .rnd-check {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: #d6c5a3;
+      margin: 8px 0 14px;
+      cursor: pointer;
+    }
+
+    .rnd-check input {
+      accent-color: #c9921a;
+      width: 15px;
+      height: 15px;
+    }
+
+    .rnd-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    .rnd-ok {
+      flex: 1;
+      background: linear-gradient(180deg, #d89f24 0%, #a47310 100%);
+      border: 1px solid #ffd978;
+      color: #161006;
+      font-family: 'Cinzel', serif;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      padding: 10px 16px;
+      border-radius: 6px;
+      cursor: pointer;
+      text-transform: uppercase;
+    }
+
+    .rnd-ok:hover {
+      background: linear-gradient(180deg, #ebb234 0%, #bc8514 100%);
+    }
+
+    .rnd-cancel {
+      background: transparent;
+      border: 1px solid rgba(201, 146, 26, 0.45);
+      color: #d6c5a3;
+      font-family: 'Cinzel', serif;
+      font-size: 12px;
+      padding: 10px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
     .hud-util-btn {
       background: rgba(255, 255, 255, 0.05);
       border: 1px solid rgba(201, 146, 26, 0.38);
@@ -6995,6 +7435,7 @@
     <div class="fichas-tabs" id="fichas-tabs"></div>
     <div class="fichas-actions">
       <button class="ficha-action-btn" onclick="novaFicha()">＋ Nova Ficha</button>
+      <button class="ficha-action-btn" style="background:rgba(138,102,219,0.22);border-color:rgba(181,136,247,0.6);color:#e4d0ff;" onclick="abrirModalGerarAleatorio()" title="Gerar um personagem ou NPC aleatório com magias, técnicas e atributos">🎲 Gerar Aleatório</button>
       <button class="ficha-action-btn secondary" onclick="duplicarFicha()">⎘ Duplicar</button>
       <button class="ficha-action-btn secondary" onclick="abrirRenomear()">✎ Renomear</button>
     </div>
@@ -7046,6 +7487,26 @@
       <div class="cto-title">⚔ COMBATE INICIADO ⚔</div>
       <div class="cto-sub">Modo Tático Ativado</div>
     </div>
+  </div>
+
+  <!-- WIDGET FLUTUANTE DE PONTOS DE RELAÇÃO (AMIZADE & ÓDIO) -->
+  <div class="rel-fab-wrap" id="rel-fab-wrap">
+    <div class="rel-panel" id="rel-panel" onclick="event.stopPropagation()">
+      <div class="rel-head">
+        <span class="rel-title">🤝 Pontos de Relação</span>
+        <span class="rel-pts-pill" id="rel-pts-pill">Livres: 0</span>
+      </div>
+      <div class="rel-add-row">
+        <input type="text" id="rel-new-name" placeholder="Nome da pessoa / NPC / Jogador..." maxlength="40"
+          onkeydown="if(event.key==='Enter') adicionarPessoaRelacao()">
+        <button type="button" class="add-btn" onclick="adicionarPessoaRelacao()">+ Adicionar</button>
+      </div>
+      <div id="rel-table-wrap"></div>
+    </div>
+    <button type="button" class="rel-fab-btn" id="rel-fab-btn" onclick="toggleRelacoesPanel(event)" title="Abrir quadro de Pontos de Relação (Amizade e Ódio)">
+      <span>🤝 Relações</span>
+      <span class="rel-fab-badge empty" id="rel-fab-badge">0</span>
+    </button>
   </div>
 
   <div class="turn-status-bar" id="turn-status-bar">
@@ -7614,11 +8075,41 @@
             modificador do atributo ao dano</label>
         </div>
         <div class="wpn-preview" id="wpn-preview"></div>
-        <button class="rec-btn" id="wpn-atk-btn" onclick="wpnAtacar()">⚔ ATACAR</button>
+        <button class="rec-btn" id="wpn-atk-btn" onclick="wpnAtacar()">⚔ ATACAR (4🟡)</button>
       </div>
 
       <!-- MAGIAS, HABILIDADES E PASSIVAS -->
       <div class="panel" id="panel-magias-skills">
+        <!-- OVERLAY DE CORRENTES QUANDO DERRUBADO / CAÍDO -->
+        <div id="derrubado-chains-overlay" aria-live="polite">
+          <svg class="chains-svg" viewBox="0 0 1000 600" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="chainMetal" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#c4cad6" />
+                <stop offset="38%" stop-color="#6c7382" />
+                <stop offset="72%" stop-color="#9ca3b0" />
+                <stop offset="100%" stop-color="#3a3f4a" />
+              </linearGradient>
+              <pattern id="chainLinkPat" width="38" height="18" patternUnits="userSpaceOnUse">
+                <rect x="2" y="3" width="22" height="12" rx="6" fill="none" stroke="url(#chainMetal)" stroke-width="4.2" />
+                <rect x="18" y="6" width="20" height="6" rx="3" fill="none" stroke="#cfd5e0" stroke-width="3" />
+              </pattern>
+            </defs>
+            <!-- Corrente diagonal 1 (topo-esq -> baixo-dir) -->
+            <g transform="translate(500 300) rotate(31) translate(-650 -10)">
+              <rect x="0" y="0" width="1300" height="20" fill="url(#chainLinkPat)" />
+            </g>
+            <!-- Corrente diagonal 2 (topo-dir -> baixo-esq) -->
+            <g transform="translate(500 300) rotate(-31) translate(-650 -10)">
+              <rect x="0" y="0" width="1300" height="20" fill="url(#chainLinkPat)" />
+            </g>
+          </svg>
+          <div class="levantar-card">
+            <div class="levantar-label">⛓️ VOCÊ ESTÁ DERRUBADO</div>
+            <button type="button" class="levantar-btn" id="btn-levantar-se" onclick="levantarSeDoChao()">⛓️ Levantar-se · 4🟡</button>
+            <div class="levantar-sub" id="levantar-sub">Levante-se para voltar a usar magias, habilidades e ataques.</div>
+          </div>
+        </div>
         <div class="panel-title"
           style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
           <span>Magias, Habilidades e Passivas</span>
@@ -8257,6 +8748,7 @@
           renderBuffs();
         }
       }
+      if (typeof atualizarEstadoDerrubado === 'function') atualizarEstadoDerrubado();
 
       // ─── 2. REGENERAÇÃO DE HP POR TURNO ───
       const buffsRegen = (state.buffs || []).filter(b => b.tipo === 'regen');
@@ -8754,6 +9246,7 @@
     // ─── STATUS ───────────────────────────────────────────────────────
     function toggleStatus(btn) {
       btn.classList.toggle('active');
+      if (typeof atualizarEstadoDerrubado === 'function') atualizarEstadoDerrubado();
       save();
     }
 
@@ -9307,6 +9800,10 @@
     }
 
     function useMagia(i) {
+      if (typeof estaDerrubado === 'function' && estaDerrubado()) {
+        wpnToast('⛓️ Você está Derrubado! Clique em "Levantar-se (4🟡)" primeiro.');
+        return;
+      }
       const item = state.magias && state.magias[i];
       if (!item || !item.custo) return;
       if (conjurarComMec('magias', i)) return;
@@ -9357,6 +9854,10 @@
     }
 
     function useTecnica(i) {
+      if (typeof estaDerrubado === 'function' && estaDerrubado()) {
+        wpnToast('⛓️ Você está Derrubado! Clique em "Levantar-se (4🟡)" primeiro.');
+        return;
+      }
       const item = state.tecnicas && state.tecnicas[i];
       if (!item) return;
       if (conjurarComMec('tecnicas', i)) return;
@@ -9762,6 +10263,7 @@
         `;
       }).join('');
       if (typeof wpnPreview === 'function') wpnPreview();
+      if (typeof atualizarEstadoDerrubado === 'function') atualizarEstadoDerrubado();
     }
 
     function removerBuff(idx) {
@@ -9864,7 +10366,531 @@
       aplicarCombatMode(saved, false);
       atualizarCombatHud();
       atualizarVisibilidadeFragmentos();
+      atualizarEstadoDerrubado();
+      renderRelacoes();
       renderQuickTestPanel();
+    }
+
+    /* ══════════════ PONTOS DE RELAÇÃO (AMIZADE & ÓDIO) ══════════════ */
+    function _ensureRelacoes() {
+      if (!state.relacoes || typeof state.relacoes !== 'object') {
+        state.relacoes = { pontosLivres: 0, lista: [], lastTs: 0 };
+      }
+      if (!Array.isArray(state.relacoes.lista)) state.relacoes.lista = [];
+      state.relacoes.pontosLivres = Math.max(0, parseInt(state.relacoes.pontosLivres, 10) || 0);
+      return state.relacoes;
+    }
+
+    function toggleRelacoesPanel(ev) {
+      if (ev) ev.stopPropagation();
+      const panel = document.getElementById('rel-panel');
+      if (!panel) return;
+      const open = panel.classList.toggle('open');
+      if (open) renderRelacoes();
+    }
+
+    function fecharRelacoesPanel() {
+      const panel = document.getElementById('rel-panel');
+      if (panel) panel.classList.remove('open');
+    }
+
+    function renderRelacoes() {
+      const rel = _ensureRelacoes();
+      const badge = document.getElementById('rel-fab-badge');
+      const pill = document.getElementById('rel-pts-pill');
+      const wrap = document.getElementById('rel-table-wrap');
+      if (badge) {
+        badge.textContent = String(rel.pontosLivres);
+        badge.classList.toggle('empty', rel.pontosLivres <= 0);
+      }
+      if (pill) pill.textContent = 'Pontos livres: ' + rel.pontosLivres;
+      if (!wrap) return;
+
+      if (!rel.lista.length) {
+        wrap.innerHTML = '<div class="rel-empty">Nenhuma pessoa registrada ainda. Adicione um nome acima para alocar seus pontos em Amizade ou Ódio.</div>';
+        return;
+      }
+
+      const rows = rel.lista.map((p, idx) => {
+        const am = Math.max(0, parseInt(p.amizade, 10) || 0);
+        const od = Math.max(0, parseInt(p.odio, 10) || 0);
+        return '<tr>' +
+          '<td style="font-weight:600;color:#f5ead6;">' + _lxEscape(p.nome) + '</td>' +
+          '<td><span class="rel-ctrl">' +
+            '<button type="button" onclick="ajustarRelacao(' + idx + ',\'amizade\',-1)"' + (am <= 0 ? ' disabled' : '') + '>−</button>' +
+            '<span class="rel-val-amizade">' + am + '</span>' +
+            '<button type="button" onclick="ajustarRelacao(' + idx + ',\'amizade\',1)"' + (rel.pontosLivres <= 0 ? ' disabled' : '') + '>+</button>' +
+          '</span></td>' +
+          '<td><span class="rel-ctrl">' +
+            '<button type="button" onclick="ajustarRelacao(' + idx + ',\'odio\',-1)"' + (od <= 0 ? ' disabled' : '') + '>−</button>' +
+            '<span class="rel-val-odio">' + od + '</span>' +
+            '<button type="button" onclick="ajustarRelacao(' + idx + ',\'odio\',1)"' + (rel.pontosLivres <= 0 ? ' disabled' : '') + '>+</button>' +
+          '</span></td>' +
+          '<td style="text-align:right;"><button type="button" style="background:none;border:none;color:#ff8a80;cursor:pointer;font-size:12px;" onclick="removerPessoaRelacao(' + idx + ')" title="Remover pessoa (devolve pontos alocados)">✕</button></td>' +
+        '</tr>';
+      }).join('');
+
+      wrap.innerHTML = '<table class="rel-table">' +
+        '<thead><tr><th>Pessoa</th><th>💚 Amizade</th><th>🔥 Ódio</th><th></th></tr></thead>' +
+        '<tbody>' + rows + '</tbody></table>';
+    }
+
+    function adicionarPessoaRelacao() {
+      const inp = document.getElementById('rel-new-name');
+      if (!inp) return;
+      const nome = inp.value.trim();
+      if (!nome) return;
+      const rel = _ensureRelacoes();
+      rel.lista.push({ id: 'r_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5), nome: nome, amizade: 0, odio: 0 });
+      inp.value = '';
+      renderRelacoes();
+      save();
+      syncPushState(true);
+    }
+
+    function ajustarRelacao(idx, campo, delta) {
+      const rel = _ensureRelacoes();
+      const item = rel.lista[idx];
+      if (!item || (campo !== 'amizade' && campo !== 'odio')) return;
+      const atual = Math.max(0, parseInt(item[campo], 10) || 0);
+      if (delta > 0) {
+        if (rel.pontosLivres < delta) {
+          wpnToast('⚠️ Sem Pontos de Relação livres para alocar.');
+          return;
+        }
+        rel.pontosLivres -= delta;
+        item[campo] = atual + delta;
+      } else if (delta < 0) {
+        if (atual <= 0) return;
+        const tirar = Math.min(atual, -delta);
+        item[campo] = atual - tirar;
+        rel.pontosLivres += tirar;
+      }
+      renderRelacoes();
+      save();
+      syncPushState(true);
+    }
+
+    function removerPessoaRelacao(idx) {
+      const rel = _ensureRelacoes();
+      const item = rel.lista[idx];
+      if (!item) return;
+      const devolve = (parseInt(item.amizade, 10) || 0) + (parseInt(item.odio, 10) || 0);
+      rel.pontosLivres += devolve;
+      rel.lista.splice(idx, 1);
+      renderRelacoes();
+      save();
+      syncPushState(true);
+    }
+
+    /* ══════════════ GERADOR DE PERSONAGEM / NPC ALEATÓRIO ══════════════ */
+    const RND_NOMES = [
+      'Aldric', 'Vaelen', 'Kaelen', 'Lyra', 'Seraphina', 'Theron', 'Mirella', 'Dorian',
+      'Rowan', 'Isolde', 'Cassian', 'Freya', 'Bram', 'Nyx', 'Gideon', 'Elowen',
+      'Orin', 'Soren', 'Vesper', 'Talia', 'Malakor', 'Celine', 'Ragnar', 'Aurelia',
+      'Kael', 'Valen', 'Morgana', 'Cedric', 'Silas', 'Yennefer', 'Draven', 'Helena'
+    ];
+    const RND_SOBRENOMES = [
+      'Valmont', 'Sombrio', 'da Alvorada', 'Corvo', 'Ferroforte', 'Cinzento', 'Solari',
+      'Vento-Frio', 'Lâmina-Rubra', 'do Crepúsculo', 'Estrelar', 'Northen', 'Blackwood', 'Vael'
+    ];
+    const RND_RACAS = ['Humano', 'Elfo', 'Anão', 'Meio-Elfo', 'Draconato', 'Tiefling', 'Gnomo', 'Meio-Orc'];
+    const RND_ARQ_PRESETS = {
+      marcial: {
+        subclasses: ['Guerreiro', 'Cavaleiro', 'Campeão Sangrento', 'Guardião'],
+        magiasDef: 0, tecnicasDef: 4, passivasDef: 2,
+        attrOrder: ['for', 'con', 'des', 'sab', 'car', 'int'],
+        profAttrs: ['for', 'con'],
+        armas: [
+          { name: 'Espada Longa', dano: '1d8', attr: 'for' },
+          { name: 'Machado de Batalha', dano: '1d10', attr: 'for' },
+          { name: 'Montante', dano: '2d6', attr: 'for' },
+          { name: 'Martelo de Guerra', dano: '1d8', attr: 'for' }
+        ],
+        periciasPref: ['atletismo', 'intimidacao', 'percepcao', 'sobrevivencia', 'determinacao'],
+        hpBase: 24, hpDie: 10, conMult: 1.5,
+        stBase: 8, stStep: 2, stGain: 1,
+        foBase: 6, foStep: 3, foGain: 1,
+        recSt: 6, recFo: 2, recFoAddArc: false, caBase: 14
+      },
+      arcano: {
+        subclasses: ['Mago Arcano', 'Elementalista', 'Feiticeiro', 'Conjurador'],
+        magiasDef: 5, tecnicasDef: 1, passivasDef: 2,
+        attrOrder: ['int', 'sab', 'con', 'des', 'car', 'for'],
+        profAttrs: ['int', 'sab'],
+        armas: [
+          { name: 'Cajado Arcano', dano: '1d6', attr: 'int' },
+          { name: 'Adaga Rúnica', dano: '1d4', attr: 'des' },
+          { name: 'Orbe Focalizador', dano: '1d6', attr: 'int' }
+        ],
+        periciasPref: ['arcanismo', 'conhecimento', 'investigacao', 'intuicao', 'religiao'],
+        hpBase: 16, hpDie: 6, conMult: 1,
+        stBase: 5, stStep: 3, stGain: 1,
+        foBase: 15, foStep: 2, foGain: 1,
+        recSt: 2, recFo: 2, recFoAddArc: true, caBase: 11
+      },
+      agil: {
+        subclasses: ['Lâmina Veloz', 'Caçador', 'Assassino', 'Duelista'],
+        magiasDef: 1, tecnicasDef: 4, passivasDef: 2,
+        attrOrder: ['des', 'con', 'sab', 'car', 'int', 'for'],
+        profAttrs: ['des', 'con'],
+        armas: [
+          { name: 'Rapieira', dano: '1d8', attr: 'des' },
+          { name: 'Adagas Gêmeas', dano: '1d6', attr: 'des' },
+          { name: 'Arco Longo', dano: '1d8', attr: 'des' },
+          { name: 'Cimitarra', dano: '1d6', attr: 'des' }
+        ],
+        periciasPref: ['furtividade', 'acrobacia', 'percepcao', 'manipresto', 'enganacao'],
+        hpBase: 20, hpDie: 8, conMult: 1,
+        stBase: 8, stStep: 2, stGain: 1,
+        foBase: 8, foStep: 3, foGain: 2,
+        recSt: 6, recFo: 3, recFoAddArc: false, caBase: 13
+      },
+      semblante: {
+        subclasses: ['Bardo', 'Orador', 'Clérigo da Luz', 'Diplomata'],
+        magiasDef: 4, tecnicasDef: 2, passivasDef: 2,
+        attrOrder: ['car', 'sab', 'con', 'des', 'int', 'for'],
+        profAttrs: ['car', 'sab'],
+        armas: [
+          { name: 'Florete Ornamentado', dano: '1d6', attr: 'des' },
+          { name: 'Maça Consagrada', dano: '1d6', attr: 'for' },
+          { name: 'Cetro Dourado', dano: '1d6', attr: 'car' }
+        ],
+        periciasPref: ['persuasao', 'apresentacao', 'intuicao', 'enganacao', 'medicina'],
+        hpBase: 20, hpDie: 8, conMult: 1,
+        stBase: 6, stStep: 4, stGain: 2,
+        foBase: 10, foStep: 3, foGain: 2,
+        recSt: 4, recFo: 1, recFoAddArc: true, caBase: 12
+      },
+      estranho: {
+        subclasses: ['Ocultista', 'Andarilho do Vazio', 'Alquimista', 'Bruxo'],
+        magiasDef: 4, tecnicasDef: 2, passivasDef: 2,
+        attrOrder: ['sab', 'int', 'car', 'con', 'des', 'for'],
+        profAttrs: ['sab', 'int'],
+        armas: [
+          { name: 'Foice Ritualística', dano: '1d8', attr: 'des' },
+          { name: 'Grimório Acorrentado', dano: '1d6', attr: 'int' },
+          { name: 'Lâmina Sombria', dano: '1d6', attr: 'des' }
+        ],
+        periciasPref: ['arcanismo', 'intuicao', 'intimidacao', 'religiao', 'investigacao'],
+        hpBase: 20, hpDie: 8, conMult: 1,
+        stBase: 7, stStep: 2, stGain: 1,
+        foBase: 7, foStep: 4, foGain: 2,
+        recSt: 5, recFo: 4, recFoAddArc: false, caBase: 12
+      }
+    };
+
+    function _rndPick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+    function _rndShuffle(arr) {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+    function _rndNome() { return _rndPick(RND_NOMES) + ' ' + _rndPick(RND_SOBRENOMES); }
+
+    function fecharModalGerarAleatorio() {
+      const m = document.getElementById('rnd-modal');
+      if (m) m.remove();
+    }
+
+    function abrirModalGerarAleatorio() {
+      fecharModalGerarAleatorio();
+      const bg = document.createElement('div');
+      bg.id = 'rnd-modal';
+      bg.className = 'rnd-back';
+      bg.innerHTML =
+        '<div class="rnd-box" role="dialog" aria-modal="true">' +
+          '<div class="rnd-head">' +
+            '<span class="rnd-title">🎲 Gerador de Personagem / NPC</span>' +
+            '<button type="button" class="ms-x" style="background:none;border:0;color:#aaa;font-size:22px;cursor:pointer;" onclick="fecharModalGerarAleatorio()">×</button>' +
+          '</div>' +
+          '<div class="rnd-grid">' +
+            '<div class="rnd-field full">' +
+              '<label>Nome (vazio = aleatório)</label>' +
+              '<div style="display:flex;gap:6px;">' +
+                '<input type="text" id="rnd-nome" placeholder="Ex: Malakor Sombrio..." style="flex:1;">' +
+                '<button type="button" class="ficha-action-btn secondary" onclick="document.getElementById(\'rnd-nome\').value=_rndNome()" title="Sortear nome">🎲</button>' +
+              '</div>' +
+            '</div>' +
+            '<div class="rnd-field">' +
+              '<label>Arquétipo</label>' +
+              '<select id="rnd-arq">' +
+                '<option value="aleatorio">🎲 Aleatório</option>' +
+                '<option value="arcano" selected>🧙 Arcano (Mago)</option>' +
+                '<option value="marcial">⚔️ Marcial</option>' +
+                '<option value="agil">🪃 Ágil (Astuto)</option>' +
+                '<option value="semblante">✨ Bom Semblante</option>' +
+                '<option value="estranho">🎭 O Estranho</option>' +
+              '</select>' +
+            '</div>' +
+            '<div class="rnd-field">' +
+              '<label>Nível (1 a 20)</label>' +
+              '<input type="number" id="rnd-nivel" min="1" max="20" value="5">' +
+            '</div>' +
+          '</div>' +
+          '<div class="rnd-counts">' +
+            '<div class="rnd-field">' +
+              '<label>🔮 Magias (🔵)</label>' +
+              '<input type="number" id="rnd-qtd-magias" min="0" max="15" value="5">' +
+            '</div>' +
+            '<div class="rnd-field">' +
+              '<label>⚔️ Técnicas (🟡)</label>' +
+              '<input type="number" id="rnd-qtd-tecnicas" min="0" max="12" value="1">' +
+            '</div>' +
+            '<div class="rnd-field">' +
+              '<label>📜 Passivas</label>' +
+              '<input type="number" id="rnd-qtd-passivas" min="0" max="8" value="2">' +
+            '</div>' +
+          '</div>' +
+          '<label class="rnd-check">' +
+            '<input type="checkbox" id="rnd-nova-ficha" checked>' +
+            '<span>Criar como uma nova ficha (não sobrescreve a atual)</span>' +
+          '</label>' +
+          '<div class="rnd-actions">' +
+            '<button type="button" class="rnd-ok" id="rnd-go-btn">🎲 Gerar Personagem</button>' +
+            '<button type="button" class="rnd-cancel" onclick="fecharModalGerarAleatorio()">Cancelar</button>' +
+          '</div>' +
+        '</div>';
+
+      document.body.appendChild(bg);
+      bg.addEventListener('mousedown', e => { if (e.target === bg) fecharModalGerarAleatorio(); });
+
+      const arqSel = bg.querySelector('#rnd-arq');
+      arqSel.addEventListener('change', () => {
+        const p = RND_ARQ_PRESETS[arqSel.value];
+        if (p) {
+          bg.querySelector('#rnd-qtd-magias').value = p.magiasDef;
+          bg.querySelector('#rnd-qtd-tecnicas').value = p.tecnicasDef;
+          bg.querySelector('#rnd-qtd-passivas').value = p.passivasDef;
+        }
+      });
+
+      bg.querySelector('#rnd-go-btn').onclick = () => {
+        const nomeInp = bg.querySelector('#rnd-nome').value.trim();
+        const arqVal = bg.querySelector('#rnd-arq').value;
+        const nivel = Math.max(1, Math.min(20, parseInt(bg.querySelector('#rnd-nivel').value, 10) || 1));
+        const qtdMagias = Math.max(0, Math.min(15, parseInt(bg.querySelector('#rnd-qtd-magias').value, 10) || 0));
+        const qtdTecnicas = Math.max(0, Math.min(12, parseInt(bg.querySelector('#rnd-qtd-tecnicas').value, 10) || 0));
+        const qtdPassivas = Math.max(0, Math.min(8, parseInt(bg.querySelector('#rnd-qtd-passivas').value, 10) || 0));
+        const criarNova = bg.querySelector('#rnd-nova-ficha').checked;
+        fecharModalGerarAleatorio();
+        gerarPersonagemAleatorio({
+          nome: nomeInp || _rndNome(),
+          arquetipo: arqVal === 'aleatorio' ? _rndPick(Object.keys(RND_ARQ_PRESETS)) : arqVal,
+          nivel, qtdMagias, qtdTecnicas, qtdPassivas, criarNova
+        });
+      };
+    }
+
+    function gerarPersonagemAleatorio(opts) {
+      const preset = RND_ARQ_PRESETS[opts.arquetipo] || RND_ARQ_PRESETS.arcano;
+      const lv = opts.nivel || 1;
+      const pool = Array.isArray(window.OLARPG_NPC_POOL) ? window.OLARPG_NPC_POOL : [];
+      const cat = window.OLARPG_MEC_CATALOG || {};
+
+      // Atributos (array padrão escalado pelo nível)
+      const bonusLv = Math.floor(lv / 4);
+      const baseScores = [16 + bonusLv, 14 + Math.floor(bonusLv / 2), 13, 11, 10, 8];
+      const attrs = {};
+      preset.attrOrder.forEach((k, idx) => {
+        const jitter = (idx >= 2 && idx <= 4) ? (Math.floor(Math.random() * 3) - 1) : 0;
+        attrs[k] = Math.max(6, Math.min(24, baseScores[idx] + jitter));
+      });
+      const calcMod = v => Math.floor((v - 10) / 2);
+
+      const conMod = calcMod(attrs.con);
+      const desMod = calcMod(attrs.des);
+      const arcMod = Math.max(calcMod(attrs.int), calcMod(attrs.sab), calcMod(attrs.car));
+
+      // Scaling oficial do Livro Base por arquétipo e nível
+      let hpMax = preset.hpBase;
+      for (let n = 2; n <= lv; n++) {
+        const dieRoll = 1 + Math.floor(Math.random() * preset.hpDie);
+        const ganho = Math.max(1, Math.floor(dieRoll + conMod * preset.conMult));
+        hpMax += ganho;
+      }
+      const stMax = preset.stBase + Math.floor(lv / preset.stStep) * preset.stGain;
+      const foMax = preset.foBase + Math.floor(lv / preset.foStep) * preset.foGain;
+      const recSt = preset.recSt;
+      const recFo = Math.max(1, preset.recFo + (preset.recFoAddArc ? Math.max(0, arcMod) : 0));
+      const ca = Math.max(10, preset.caBase + Math.min(3, Math.max(0, desMod)) + Math.floor(lv / 6));
+
+      // Sortear Magias, Técnicas e Passivas reais do catálogo (sem assinaturas de outras classes e respeitando reserva ST/FO)
+      const extrairCustoNum = (it) => {
+        const m = String((it && it.custo) || '').match(/\d+/);
+        return m ? parseInt(m[0], 10) : 0;
+      };
+      const cabeNaReservaMagia = (it) => {
+        const c = extrairCustoNum(it);
+        return c <= foMax && Math.ceil(c / 3) <= stMax;
+      };
+      const cabeNaReservaTecnica = (it) => {
+        const c = extrairCustoNum(it);
+        return c <= stMax;
+      };
+
+      const magiasLivro = pool.filter(x => x.origem === 'magia-livro' && x.acao !== 'passiva' && x.acao !== 'assinatura' && x.recurso === 'fo' && cabeNaReservaMagia(x));
+      const magiasExtra = pool.filter(x => x.origem !== 'magia-livro' && x.acao !== 'passiva' && x.acao !== 'assinatura' && x.recurso === 'fo' && cabeNaReservaMagia(x));
+      const magiasPool = _rndShuffle(magiasLivro).concat(_rndShuffle(magiasExtra));
+      const tecnicasPool = _rndShuffle(pool.filter(x => x.acao !== 'passiva' && x.acao !== 'assinatura' && x.recurso === 'st' && cabeNaReservaTecnica(x)));
+      const passivasPool = _rndShuffle(pool.filter(x => x.acao === 'passiva'));
+
+      const toSkillObj = (it, defaultRec) => {
+        const tipo = (it.acao === 'rapida' || it.acao === 'assinatura' || it.acao === 'passiva') ? it.acao : 'padrao';
+        const rec = it.recurso || defaultRec;
+        const mec = cat[it.id] || null;
+        return {
+          name: it.nome || it.id,
+          tipo: tipo,
+          custo: it.custo || (rec === 'fo' ? '3🔵' : rec === 'st' ? '3🟡' : ''),
+          recurso: rec,
+          desc: it.desc || '',
+          mecId: it.id,
+          mec: mec
+        };
+      };
+
+      const magias = magiasPool.slice(0, opts.qtdMagias).map(it => toSkillObj(it, 'fo'));
+      const tecnicas = tecnicasPool.slice(0, opts.qtdTecnicas).map(it => toSkillObj(it, 'st'));
+      const passivas = passivasPool.slice(0, opts.qtdPassivas).map(it => toSkillObj(it, ''));
+
+      // Perícias proficientes (prioriza as do arquétipo)
+      const pericias = {};
+      const maxPer = 3 + Math.floor(lv / 5);
+      const perPool = _rndShuffle(preset.periciasPref).concat(_rndShuffle(PERICIAS_LIST.map(p => p.id)));
+      let countPer = 0;
+      perPool.forEach(pid => {
+        if (countPer < maxPer && !pericias[pid]) {
+          pericias[pid] = true;
+          countPer++;
+        }
+      });
+
+      const armaEscolhida = _rndPick(preset.armas);
+      const novoDados = getDefaultState();
+      novoDados.level = lv;
+      novoDados.char = Object.assign({}, novoDados.char, {
+        name: opts.nome,
+        iniciativa: desMod,
+        ca: ca,
+        arquetipo: opts.arquetipo,
+        subclasse: _rndPick(preset.subclasses),
+        raca: _rndPick(RND_RACAS)
+      });
+      novoDados.resources = {
+        hpCur: hpMax, hpMax: hpMax,
+        stCur: stMax, stMax: stMax,
+        foCur: foMax, foMax: foMax,
+        recSt: recSt,
+        recFo: recFo
+      };
+      novoDados.attrs = attrs;
+      novoDados.profAttrs = (preset.profAttrs || preset.attrOrder.slice(0, 2)).slice();
+      novoDados.pericias = pericias;
+      novoDados.weapon = {
+        name: armaEscolhida.name,
+        dano: armaEscolhida.dano,
+        mod: lv >= 12 ? 2 : lv >= 6 ? 1 : 0,
+        attr: armaEscolhida.attr,
+        skill: '',
+        bAtk: 0,
+        bDano: 0,
+        addAttr: true
+      };
+      novoDados.magias = magias;
+      novoDados.tecnicas = tecnicas;
+      novoDados.passivas = passivas;
+
+      if (opts.criarNova) {
+        save(); // salva a ficha atual antes de criar a nova
+        const fichas = carregarFichas();
+        const id = gerarId();
+        fichas[id] = { nome: opts.nome, dados: novoDados };
+        salvarFichas(fichas);
+        setIdAtivo(id);
+        state = { ...getDefaultState(), ...novoDados };
+        applyState();
+        renderFichasTabs();
+        syncRestoreConnection();
+      } else {
+        state = { ...getDefaultState(), ...novoDados };
+        applyState();
+        save();
+      }
+
+      wpnToast('🎲 ' + opts.nome + ' (Nv ' + lv + ' · ' + opts.arquetipo + ') gerado com ' + magias.length + ' magias e ' + tecnicas.length + ' técnicas!');
+    }
+
+    /* ══════════════ DERRUBADO / CAÍDO: CORRENTES & LEVANTAR-SE (4🟡) ══════════════ */
+    const CUSTO_ACAO_PADRAO_ST = 4;
+
+    function estaDerrubado() {
+      const buffs = state.buffs || [];
+      const emBuffs = buffs.some(b => {
+        const t = String((b && (b.texto || b.chave)) || '')
+          .toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        return /\bderrubad[oa]s?\b|\bcaid[oa]s?\b/.test(t);
+      });
+      if (emBuffs) return true;
+      const btns = document.querySelectorAll('#panel-status .status-btn.active');
+      for (let i = 0; i < btns.length; i++) {
+        const txt = (btns[i].childNodes[0] ? btns[i].childNodes[0].textContent : btns[i].textContent || '')
+          .toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+        if (txt.includes('derrubad') || txt.includes('caid')) return true;
+      }
+      return false;
+    }
+
+    function atualizarEstadoDerrubado() {
+      const panel = document.getElementById('panel-magias-skills');
+      const btnLev = document.getElementById('btn-levantar-se');
+      const subEl = document.getElementById('levantar-sub');
+      const derrubado = estaDerrubado();
+      if (panel) panel.classList.toggle('is-derrubado', derrubado);
+      if (derrubado && btnLev) {
+        const stCur = getCurAndMaxByResource('st').cur;
+        const pode = stCur >= CUSTO_ACAO_PADRAO_ST;
+        btnLev.disabled = !pode;
+        if (subEl) {
+          subEl.textContent = pode
+            ? 'Levante-se para voltar a usar magias, habilidades e ataques.'
+            : 'Stamina insuficiente (você tem ' + stCur + '🟡, precisa de ' + CUSTO_ACAO_PADRAO_ST + '🟡).';
+        }
+      }
+    }
+
+    function levantarSeDoChao() {
+      const stCur = getCurAndMaxByResource('st').cur;
+      if (stCur < CUSTO_ACAO_PADRAO_ST) {
+        wpnToast('⚠️ Stamina insuficiente para se levantar (precisa de ' + CUSTO_ACAO_PADRAO_ST + '🟡).');
+        return;
+      }
+      spendResource('st', CUSTO_ACAO_PADRAO_ST);
+      // Remove buffs de Derrubado/Caído
+      if (Array.isArray(state.buffs)) {
+        state.buffs = state.buffs.filter(b => {
+          const t = String((b && (b.texto || b.chave)) || '')
+            .toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+          return !/\bderrubad[oa]s?\b|\bcaid[oa]s?\b/.test(t);
+        });
+      }
+      // Desmarca botão Derrubado no painel de status
+      document.querySelectorAll('#panel-status .status-btn.active').forEach(btn => {
+        const txt = (btn.childNodes[0] ? btn.childNodes[0].textContent : btn.textContent || '')
+          .toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+        if (txt.includes('derrubad') || txt.includes('caid')) btn.classList.remove('active');
+      });
+      playSkillAudio('st', CUSTO_ACAO_PADRAO_ST);
+      renderBuffs();
+      refreshUseButtons();
+      atualizarEstadoDerrubado();
+      save();
+      syncPushState(true);
+      syncLogAction('skill', 'Levantar-se', CUSTO_ACAO_PADRAO_ST + '🟡', 'Levantou-se do chão.');
+      wpnToast('⚡ Você se levantou! (−' + CUSTO_ACAO_PADRAO_ST + '🟡)');
     }
 
     function aplicarCombatMode(ativo, animar) {
@@ -9950,6 +10976,8 @@
       if (wrap && !wrap.contains(e.target)) fecharQuickTestPanel();
       const healWrap = document.getElementById('heal-pop-wrap');
       if (healWrap && !healWrap.contains(e.target)) fecharCombatHeal();
+      const relWrap = document.getElementById('rel-fab-wrap');
+      if (relWrap && !relWrap.contains(e.target)) fecharRelacoesPanel();
     });
 
     function setQuickTestMode(mode) {
@@ -10121,14 +11149,16 @@
     function wpnSetBtn() {
       const b = document.getElementById('wpn-atk-btn'); if (!b) return;
       b.classList.toggle('wpn-armed', wpnArmed);
-      b.textContent = wpnArmed ? '🎯 ESCOLHA O ALVO NA ORDEM DE TURNO (cancelar)' : '⚔ ATACAR';
+      b.textContent = wpnArmed ? '🎯 ESCOLHA O ALVO NA ORDEM DE TURNO (cancelar)' : '⚔ ATACAR (4🟡)';
     }
     function wpnDisarm() { castPend = null; wpnArmed = false; wpnSetBtn(); renderTurnOrderMini(lastTurnOrderData); }
     function wpnAtacar() {
       if (wpnArmed) { wpnDisarm(); return; }
+      if (typeof estaDerrubado === 'function' && estaDerrubado()) { wpnToast('⛓️ Você está Derrubado! Clique em "Levantar-se (4🟡)" primeiro.'); return; }
       if (!state.sessionCode || !syncRef) { wpnToast('Conecte-se à mesa pra atacar.'); return; }
       if (!(lastTurnOrderData || []).some(c => c.type === 'monster' && c.id)) { wpnToast('Nenhum alvo em combate ainda.'); return; }
       if (!wpnRead().dano.trim()) { wpnToast('Defina o dano da arma primeiro.'); return; }
+      if (getCurAndMaxByResource('st').cur < CUSTO_ACAO_PADRAO_ST) { wpnToast('⚠️ Stamina insuficiente para atacar (precisa de ' + CUSTO_ACAO_PADRAO_ST + '🟡).'); return; }
       wpnArmed = true; wpnSetBtn(); renderTurnOrderMini(lastTurnOrderData);
     }
     // Soma de bônus (buffs do tipo "bonus") por chave, ex.: bonus_acerto
@@ -10174,10 +11204,16 @@
     }
     function wpnAtacarAlvo(id, name) {
       if (!(wpnArmed || wpnFabOpen) || !syncRef) return;
+      if (typeof estaDerrubado === 'function' && estaDerrubado()) { wpnDisarm(); wpnToast('⛓️ Você está Derrubado! Clique em "Levantar-se (4🟡)" primeiro.'); return; }
       if (window.dxCineBusy && window.dxCineBusy()) { wpnToast('Espere a animação terminar.'); return; }
       const cp = castPend; const w = wpnRead(); wpnDisarm();
       const d20 = 1 + Math.floor(Math.random() * 20), attrM = getModValue(w.attr);
       if (cp) { wpnConjurarAlvo(cp, id, name, d20, w); return; }
+      if (getCurAndMaxByResource('st').cur < CUSTO_ACAO_PADRAO_ST) { wpnToast('⚠️ Stamina insuficiente para atacar (precisa de ' + CUSTO_ACAO_PADRAO_ST + '🟡).'); return; }
+      spendResource('st', CUSTO_ACAO_PADRAO_ST);
+      refreshUseButtons();
+      syncPushState(true);
+      playSkillAudio('st', CUSTO_ACAO_PADRAO_ST);
       const bonus = attrM + w.mod + w.bAtk + buffBonus('bonus_acerto'), extra = w.mod + (w.addAttr ? attrM : 0) + w.bDano;
       wpnDisparar({ id: id, alvo: name, d20: d20, bonus: bonus, nome: w.name || 'Arma', skill: w.skill || '', dm: wpnCalcDano(w.dano, extra, d20 === 20, 'ataque') });
     }
@@ -11249,8 +12285,10 @@
     }
     function wpnFabToggle() {
       if (wpnFabOpen) { wpnFabOpen = false; if (wpnArmed) wpnDisarm(); else renderTurnOrderMini(lastTurnOrderData); return; }
+      if (typeof estaDerrubado === 'function' && estaDerrubado()) { wpnToast('⛓️ Você está Derrubado! Clique em "Levantar-se (4🟡)" primeiro.'); return; }
       if (!state.sessionCode || !syncRef) { wpnToast('Conecte-se à mesa pra atacar.'); return; }
       if (!wpnRead().dano.trim()) { wpnToast('Defina o dano da arma primeiro.'); return; }
+      if (getCurAndMaxByResource('st').cur < CUSTO_ACAO_PADRAO_ST) { wpnToast('⚠️ Stamina insuficiente para atacar (precisa de ' + CUSTO_ACAO_PADRAO_ST + '🟡).'); return; }
       wpnFabOpen = true; renderTurnOrderMini(lastTurnOrderData);
     }
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && (wpnArmed || wpnFabOpen)) { wpnFabOpen = false; wpnDisarm(); } });
@@ -11258,6 +12296,7 @@
     function applyState() {
       enrichSpellsWithCatalog();
       wpnApply(state.weapon);
+      if (typeof renderRelacoes === 'function') renderRelacoes();
       const codeInput = document.getElementById('session-code-input');
       if (codeInput) codeInput.value = state.sessionCode || '';
       atualizarDisplayIniciativa();
@@ -11340,13 +12379,19 @@
     function getDefaultState() {
       return {
         level: 1,
-        char: {},
+        char: {
+          name: '', iniciativa: '', ca: '10', cd: '', ouro: '',
+          raca: '', subclasse: '', arquetipo: '',
+          especializacao: '', multi: '', jogador: '', origem: ''
+        },
         attrs: { for: 10, des: 10, con: 10, int: 10, car: 10, sab: 10 },
         profAttrs: [],
         resources: { hpCur: 20, hpMax: 20, stCur: 12, stMax: 12, foCur: 10, foMax: 10, recSt: 2, recFo: 2 },
         magias: [],
         tecnicas: [],
         passivas: [],
+        buffs: [],
+        relacoes: { pontosLivres: 0, lista: [], lastTs: 0 },
         itens: [],
         artefatos: [
           { name: '', effect: '', raridade: 'comum' },
@@ -11461,6 +12506,7 @@
       renderFichasTabs();
       if (typeof atualizarCombatHud === 'function') atualizarCombatHud();
       if (typeof atualizarVisibilidadeFragmentos === 'function') atualizarVisibilidadeFragmentos();
+      if (typeof atualizarEstadoDerrubado === 'function') atualizarEstadoDerrubado();
       syncPushState();
     }
 
@@ -11890,6 +12936,7 @@
       if (combatFeedRef) { combatFeedRef.off(); combatFeedRef = null; }
       if (incomingBuffRef) { incomingBuffRef.off(); incomingBuffRef = null; }
       if (incomingCuraRef) { incomingCuraRef.off(); incomingCuraRef = null; }
+      if (incomingRelacaoRef) { incomingRelacaoRef.off(); incomingRelacaoRef = null; }
 
       // tira a ficha da mesa no servidor (é isso que faltava: o nó ficava salvo e o Mestre continuava vendo)
       if (manterNoServidor !== true && code && meuId) {
@@ -11916,7 +12963,7 @@
 
     let turnRef = null;
     let turnOrderRef = null;
-    let rosterRef = null, incomingBuffRef = null, incomingCuraRef = null, lastIncomingBuffTs = 0, lastIncomingCuraTs = 0, lastRosterPlayers = {};
+    let rosterRef = null, incomingBuffRef = null, incomingCuraRef = null, incomingRelacaoRef = null, lastIncomingBuffTs = 0, lastIncomingCuraTs = 0, lastRosterPlayers = {};
     let currentActiveTurnName = null;
     let _turnFirst = true, _turnTsSeen = null;
 
@@ -12111,6 +13158,27 @@
             resourceFx('hp', novoHp - hpCur, _pct(hpCur, hpMax), _pct(novoHp, hpMax));
             save();
             wpnToast('💚 Você foi curado em +' + (novoHp - hpCur) + ' HP por ' + (cVal.origem || 'um aliado') + ' (' + (cVal.skillName || 'Cura') + ')!');
+          }
+        }
+      });
+
+      // Escuta Pontos de Relação enviados pelo Mestre
+      if (incomingRelacaoRef) incomingRelacaoRef.off();
+      incomingRelacaoRef = syncRef.child('incomingRelacao');
+      incomingRelacaoRef.on('value', (snapshot) => {
+        const rVal = snapshot.val();
+        const rel = _ensureRelacoes();
+        if (rVal && rVal.ts && rVal.ts !== rel.lastTs) {
+          rel.lastTs = rVal.ts;
+          const delta = parseInt(rVal.delta, 10) || 0;
+          if (delta !== 0) {
+            rel.pontosLivres = Math.max(0, rel.pontosLivres + delta);
+            renderRelacoes();
+            save();
+            syncPushState(true);
+            wpnToast(delta > 0
+              ? '🤝 Você recebeu +' + delta + ' Ponto' + (delta > 1 ? 's' : '') + ' de Relação do Mestre!'
+              : '🤝 O Mestre ajustou seus Pontos de Relação (' + delta + ').');
           }
         }
       });
@@ -13276,6 +14344,7 @@
             SAB: getModValue('sab'),
             CAR: getModValue('car')
           },
+          relacoes: _ensureRelacoes(),
           initiative: (state.battleInitiative === null || state.battleInitiative === undefined) ? null : state.battleInitiative,
           updatedAt: Date.now()
         };
@@ -13425,8 +14494,10 @@
         ${item.desc ? `<div class="lx-skill-desc">${_lxEscape(formatarDescricao(item.desc))}</div>` : ''}
       `;
 
-      container.appendChild(card);
-      container.scrollTop = container.scrollHeight;
+      container.querySelectorAll('.lx-latest').forEach(el => el.classList.remove('lx-latest'));
+      card.classList.add('lx-latest');
+      container.insertBefore(card, container.firstChild);
+      container.scrollTop = 0;
     }
 
     const lxSeenCombatKeys = new Set();
@@ -13523,8 +14594,10 @@
         `;
       }
 
-      container.appendChild(card);
-      container.scrollTop = container.scrollHeight;
+      container.querySelectorAll('.lx-latest').forEach(el => el.classList.remove('lx-latest'));
+      card.classList.add('lx-latest');
+      container.insertBefore(card, container.firstChild);
+      container.scrollTop = 0;
     }
 
 
@@ -13593,6 +14666,7 @@
       if (combatFeedRef) { combatFeedRef.off(); combatFeedRef = null; }
       if (incomingBuffRef) { incomingBuffRef.off(); incomingBuffRef = null; }
       if (incomingCuraRef) { incomingCuraRef.off(); incomingCuraRef = null; }
+      if (incomingRelacaoRef) { incomingRelacaoRef.off(); incomingRelacaoRef = null; }
       document.getElementById('turn-status-bar').style.display = 'none';
       document.getElementById('turn-banner').style.display = 'none';
       document.getElementById('turn-order-mini').style.display = 'none';
