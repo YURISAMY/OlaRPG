@@ -100,9 +100,20 @@
     var t = String((b && (b.texto || b.chave)) || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
     return /\bderrubad[oa]s?\b|\bcaid[oa]s?\b/.test(t);
   }
+  function isEmpenhoBuff(b) {
+    if (!b) return false;
+    if (b.chave === 'dado_de_teste') return true;
+    var t = String((b.texto || '') + ' ' + (b.chave || '') + ' ' + (b.skillName || '')).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    return /\bempenho\b|1d4 para usar quando quiser/.test(t);
+  }
   function addBuff(list, b) {
     var nb = Object.assign({ id: 'b' + (++_seq), duracao: null, persistente: false }, b);
     if (isDerrubadoBuff(nb)) {
+      nb.duracao = null;
+      nb.restante = null;
+      nb.persistente = true;
+    } else if (isEmpenhoBuff(nb)) {
+      nb.chave = 'dado_de_teste';
       nb.duracao = null;
       nb.restante = null;
       nb.persistente = true;

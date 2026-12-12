@@ -2200,6 +2200,7 @@
       border-left: 3px solid #4a7bd8;
       border-radius: 6px;
       overflow: hidden;
+      flex-shrink: 0;
       transition: border-color 0.2s, box-shadow 0.2s;
     }
 
@@ -2302,23 +2303,24 @@
     }
 
     .p-drawer-tabs {
-      display: flex;
-      gap: 4px;
-      flex-wrap: wrap;
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 3px;
     }
 
     .p-drawer-tab {
-      flex: 1;
-      min-width: 44px;
+      min-width: 0;
       background: rgba(255, 255, 255, 0.04);
       border: 1px solid rgba(255, 255, 255, 0.12);
       border-radius: 4px;
       color: #b8ae9e;
       font-family: 'Share Tech Mono', monospace;
-      font-size: 10px;
-      padding: 4px 4px;
+      font-size: 9.5px;
+      padding: 4px 2px;
       cursor: pointer;
       text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
     }
 
     .p-drawer-tab.active {
@@ -11052,12 +11054,85 @@
       showToast('🤝 +' + delta + ' Ponto de Relação enviado para todos (' + ids.length + ' jogadores)!');
     }
 
+    const STATUS_OFICIAIS_JOGO = [
+      { nome: 'Lento', desc: 'Deslocamento reduzido à metade. Reações de movimentação custam +1🟡 ou +1🔵 adicional.' },
+      { nome: 'Cego', desc: 'Falha em testes de visão. Desvantagem em ataques. Só usa reações contra inimigos adjacentes.' },
+      { nome: 'Tonto', desc: 'Penalidade de -1 em todos os testes. Se receber dano, perde 1🔵 pela desorientação.' },
+      { nome: 'Silenciado', desc: 'Impossibilitado de falar ou usar habilidades com palavras de poder. Custo de FO🔵 dobrado.' },
+      { nome: 'Derrubado', desc: 'No chão. Precisa gastar 4🟡 (Levantar-se) para voltar a usar skills e ataques. Atq corpo a corpo: +2 contra você.', persistente: true },
+      { nome: 'Enfraquecido', desc: 'Músculos falham. Dano físico reduzido à metade. Estilo Ofensivo custa +2🟡.' },
+      { nome: 'Enraivecido', desc: 'Perde o controle. Deve atacar a criatura mais próxima. +2 dano, -3 CA.' },
+      { nome: 'Suprimido', desc: 'Não pode se aproximar de inimigos. Recuperação de 🟡 reduzida em -2 por turno.' },
+      { nome: 'Sangramento', desc: 'Perde 1d6 HP no início de cada turno (2 turnos padrão).' },
+      { nome: 'Exausto', desc: 'Perde -5 CA. Não pode se mover até o final do próximo turno (ST em 0 ou menor).' },
+      { nome: 'Abalado', desc: 'Não pode aprimorar ataques/magias consumindo 🟡 ou 🔵 extra. -2 em testes de Determinação.' },
+      { nome: 'Acelerado', desc: '+4 blocos de movimento. Recuperação de 🟡 aumenta +1 por turno.' },
+      { nome: 'Retardado', desc: 'Sua próxima ação leva 2x o tempo padrão a mais para poder ser usada novamente.' }
+    ];
+
+    function fecharModalStatusJogador() {
+      const m = document.getElementById('status-picker-modal');
+      if (m) m.remove();
+    }
+
     function promptStatusJogador(id) {
+      fecharModalStatusJogador();
       const p = sessionPlayers[id];
-      const nome = prompt('Nome do status para ' + ((p && p.name) || 'o jogador') + ' (ex: Abalado, Sangrando, Lento, Preso):', 'Abalado');
-      if (!nome) return;
-      const dur = parseInt(prompt('Duração em turnos (padrão 1):', '1')) || 1;
-      aplicarBuffJogador(id, 'status', 0, nome, null, dur);
+      const pNome = (p && p.name) || 'Jogador';
+      const bg = document.createElement('div');
+      bg.id = 'status-picker-modal';
+      bg.className = 'ms-back';
+      bg.innerHTML =
+        '<div class="ms-box" style="width:min(620px,100%);" role="dialog" aria-modal="true">' +
+          '<div class="ms-head">' +
+            '<div class="ms-title-wrap">' +
+              '<div class="ms-actor">⚡ APLICAR STATUS / DEBUFF</div>' +
+              '<div class="ms-title">' + _esc(pNome) + '</div>' +
+            '</div>' +
+            '<button type="button" class="ms-x" onclick="fecharModalStatusJogador()">×</button>' +
+          '</div>' +
+          '<div class="ms-row" style="margin-bottom:10px;">' +
+            '<label>Duração padrão (turnos):</label>' +
+            '<input type="number" id="st-pick-dur" class="ms-inp" min="1" max="20" value="2" style="width:62px;">' +
+            '<span style="font-size:11.5px;color:#9e9588;">(Derrubado permanece até o jogador se levantar)</span>' +
+          '</div>' +
+          '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:7px;max-height:54vh;overflow-y:auto;padding-right:4px;">' +
+            STATUS_OFICIAIS_JOGO.map((s, idx) =>
+              '<button type="button" class="st-pick-card" data-sidx="' + idx + '" style="text-align:left;background:rgba(255,255,255,0.035);border:1px solid rgba(155,89,182,0.4);border-radius:6px;padding:8px 10px;cursor:pointer;color:#f5ead6;transition:all 0.15s;">' +
+                '<div style="font-family:\'Cinzel\',serif;font-size:13px;font-weight:700;color:#e4c6ff;margin-bottom:3px;">✨ ' + _esc(s.nome) + (s.persistente ? ' <span style="font-family:\'Share Tech Mono\',monospace;font-size:9.5px;color:#ff9d96;">(até levantar)</span>' : '') + '</div>' +
+                '<div style="font-size:12px;color:#cfc5b4;line-height:1.35;">' + _esc(s.desc) + '</div>' +
+              '</button>'
+            ).join('') +
+          '</div>' +
+          '<div class="ms-row" style="margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.1);">' +
+            '<input type="text" id="st-pick-custom" class="ms-inp" placeholder="Ou digite um status personalizado..." style="flex:1;">' +
+            '<button type="button" class="ms-mini-btn" id="st-pick-custom-btn" style="padding:6px 12px;">Aplicar personalizado</button>' +
+          '</div>' +
+        '</div>';
+
+      document.body.appendChild(bg);
+      bg.addEventListener('mousedown', e => { if (e.target === bg) fecharModalStatusJogador(); });
+
+      bg.querySelectorAll('.st-pick-card').forEach(btn => {
+        btn.addEventListener('mouseenter', () => { btn.style.borderColor = '#f3c358'; btn.style.background = 'rgba(201,146,26,0.16)'; });
+        btn.addEventListener('mouseleave', () => { btn.style.borderColor = 'rgba(155,89,182,0.4)'; btn.style.background = 'rgba(255,255,255,0.035)'; });
+        btn.addEventListener('click', () => {
+          const st = STATUS_OFICIAIS_JOGO[parseInt(btn.dataset.sidx, 10)];
+          const dur = parseInt(bg.querySelector('#st-pick-dur').value, 10) || 2;
+          fecharModalStatusJogador();
+          aplicarBuffJogador(id, 'status', 0, st.nome, null, st.persistente ? null : dur);
+        });
+      });
+
+      const aplicarCustom = () => {
+        const nome = (bg.querySelector('#st-pick-custom').value || '').trim();
+        if (!nome) return;
+        const dur = parseInt(bg.querySelector('#st-pick-dur').value, 10) || 2;
+        fecharModalStatusJogador();
+        aplicarBuffJogador(id, 'status', 0, nome, null, dur);
+      };
+      bg.querySelector('#st-pick-custom-btn').addEventListener('click', aplicarCustom);
+      bg.querySelector('#st-pick-custom').addEventListener('keydown', e => { if (e.key === 'Enter') aplicarCustom(); });
     }
 
     function enviarSussurro(id) {

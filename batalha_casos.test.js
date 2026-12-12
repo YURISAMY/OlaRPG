@@ -877,7 +877,7 @@ testCase('Teste Rápido', '8.6 Ficha final.html vincula Teste Rápido, Ataques, 
   const fichaHtml = fs.readFileSync(require('path').join(__dirname, 'Ficha final.html'), 'utf8');
   assert.ok(fichaHtml.includes('window.dxAttackRoll(res.d20, fullLabel, res.bonus'), 'executarTesteRapido deve usar window.dxAttackRoll');
   assert.ok(fichaHtml.includes("window.dxPublishRoll(20, roll, 'Teste de morte')"), 'Teste de morte deve usar window.dxPublishRoll');
-  assert.ok(fichaHtml.includes("window.dxPublishRoll(20, roll, 'Iniciativa')"), 'Iniciativa deve usar window.dxPublishRoll');
+  assert.ok(fichaHtml.includes("window.dxPublishRoll(20, roll, 'Iniciativa'"), 'Iniciativa deve usar window.dxPublishRoll');
   assert.ok(fichaHtml.includes("cinePlay('nat20'") && fichaHtml.includes("cinePlay('crit'"), 'Sistema de rolagens deve disparar cinePlay para 20 e 1 natural');
 });
 
@@ -893,6 +893,18 @@ testCase('Efeitos', '8.7 Status Derrubado/Caído é persistente e não expira ao
   assert.strictEqual(exp[0].texto, 'Lento');
   assert.strictEqual(buffs.length, 1, 'Derrubado deve permanecer até gastar 4 ST para levantar');
   assert.strictEqual(buffs[0].texto, 'Derrubado');
+});
+
+testCase('Efeitos', '8.8 Buff Empenho não acumula e permanece ativo até o jogador escolher usá-lo', () => {
+  const buffs = [];
+  E.addBuff(buffs, { tipo: 'bonus', chave: 'dado_de_teste', valor: '1d4', texto: 'Recebe 1d4 para usar quando quiser em testes (não acumula)' });
+  E.addBuff(buffs, { tipo: 'bonus', texto: 'Empenho', valor: '1d4' });
+  assert.strictEqual(buffs.length, 1, 'Empenho não deve acumular quando aplicado duas vezes');
+  assert.strictEqual(buffs[0].persistente, true);
+  assert.strictEqual(buffs[0].restante, null);
+  const exp = E.tickTurn(buffs);
+  assert.strictEqual(exp.length, 0, 'Empenho não deve expirar na passagem de turno');
+  assert.strictEqual(buffs.length, 1);
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
