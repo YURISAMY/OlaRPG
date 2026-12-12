@@ -5269,27 +5269,313 @@
       display: none !important;
     }
 
-    body.combat-mode .ficha-bar,
-    body.combat-mode .sheet-header {
+    body.combat-mode .page-header,
+    body.combat-mode .sheet-header,
+    body.combat-mode .fichas-bar,
+    body.combat-mode .actions-bar,
+    body.combat-mode #party-roster,
+    body.combat-mode #wpn-fab {
       display: none !important;
     }
 
+    body.combat-mode.combat-fichas-open .fichas-bar {
+      display: flex !important;
+      animation: fadeSlideIn 0.16s ease-out;
+    }
+
+    #hud-char-pill {
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    #hud-char-pill:hover,
+    body.combat-fichas-open #hud-char-pill {
+      border-color: #f3c358;
+      background: rgba(201, 146, 26, 0.22);
+      color: #fff;
+    }
+
+    /* FAIXA DE TURNO + ORDEM DE TURNO ULTRA-COMPACTA NO MODO COMBATE */
+    body.combat-mode #turn-status-bar {
+      max-width: 1180px;
+      margin: 0 auto 6px;
+      padding: 5px 12px;
+      font-size: 12px;
+    }
+
+    body.combat-mode #turn-order-mini {
+      max-width: 1180px;
+      margin: 0 auto 10px;
+      padding: 6px 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    body.combat-mode #turn-order-mini .tom-title {
+      margin: 0 4px 0 0;
+      font-size: 10px;
+    }
+
     body.combat-mode .sheet-grid {
-      grid-template-columns: minmax(320px, 400px) minmax(0, 1fr);
+      max-width: 1380px;
+      margin-top: 22px;
+      grid-template-columns: 235px minmax(310px, 370px) minmax(0, 1fr);
       gap: 14px;
       align-items: start;
     }
 
-    body.combat-mode #panel-arma .wpn-grid {
+    body.combat-mode #combat-hud-bar {
+      display: none !important;
+    }
+
+    .col-combat-side {
+      display: none;
+    }
+
+    body.combat-mode .col-combat-side {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      position: sticky;
+      top: 74px;
+      z-index: 40;
+    }
+
+    .combat-side-panel {
+      background: linear-gradient(180deg, rgba(20, 17, 27, 0.96) 0%, rgba(12, 10, 17, 0.98) 100%);
+      border: 1px solid rgba(201, 146, 26, 0.32);
+      border-radius: 7px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      box-shadow: 0 6px 22px rgba(0, 0, 0, 0.55);
+    }
+
+    .combat-side-panel .combat-mode-btn,
+    .combat-side-panel .hud-util-btn {
+      width: 100%;
+      justify-content: center;
+    }
+
+    .combat-side-panel .heal-pop-wrap,
+    .combat-side-panel .qt-wrap {
+      width: 100%;
+    }
+
+    .combat-side-panel .heal-popover,
+    .combat-side-panel .qt-popover {
+      left: 0;
+      right: auto;
+    }
+
+    /* TIMELINE VERTICAL MODERNA DE ORDEM DE TURNO */
+    .combat-turn-card {
+      background: linear-gradient(180deg, rgba(18, 15, 25, 0.96) 0%, rgba(11, 9, 16, 0.98) 100%);
+      border: 1px solid rgba(201, 146, 26, 0.3);
+      border-radius: 7px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      box-shadow: 0 6px 22px rgba(0, 0, 0, 0.55);
+    }
+
+    .combat-turn-head {
+      font-family: 'Cinzel', serif;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      color: #f3c358;
+      text-transform: uppercase;
+      border-bottom: 1px solid rgba(201, 146, 26, 0.22);
+      padding-bottom: 5px;
+    }
+
+    body.combat-mode #col-combat-side #turn-status-bar {
+      margin: 0;
+      padding: 6px 9px;
+      background: linear-gradient(135deg, rgba(201, 146, 26, 0.18), rgba(90, 56, 10, 0.22));
+      border: 1px solid rgba(243, 195, 88, 0.45);
+      border-radius: 5px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      font-size: 11.5px;
+    }
+
+    body.combat-mode #col-combat-side #turn-order-mini {
+      margin: 0;
+      padding: 0;
+      background: transparent;
+      border: none;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    body.combat-mode #col-combat-side #turn-order-mini .turn-order-mini-title:not(.armed) {
+      display: none;
+    }
+
+    body.combat-mode #col-combat-side #turn-order-mini .turn-order-mini-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      width: 100%;
+    }
+
+    body.combat-mode #col-combat-side #turn-order-mini .turn-order-mini-item {
+      display: flex;
+      align-items: center;
+      width: 100%;
+      box-sizing: border-box;
+      justify-content: flex-start;
+      padding: 6px 9px;
+      border-radius: 5px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-left: 3px solid #4a7bd8;
+      font-size: 12px;
+      transition: all 0.18s ease;
+    }
+
+    body.combat-mode #col-combat-side #turn-order-mini .turn-order-mini-item.monster {
+      border-left-color: #c94040;
+    }
+
+    body.combat-mode #col-combat-side #turn-order-mini .turn-order-mini-item.active-turn {
+      background: linear-gradient(90deg, rgba(201, 146, 26, 0.26) 0%, rgba(25, 20, 12, 0.8) 100%);
+      border-color: rgba(243, 195, 88, 0.7);
+      border-left-color: #ffd978;
+      box-shadow: 0 0 14px rgba(243, 195, 88, 0.25);
+      color: #fff3cc;
+      font-weight: 700;
+    }
+
+    /* CABEÇALHO DO PERSONAGEM ACIMA DE RECURSOS NO MODO COMBATE */
+    .combat-char-header {
+      display: none;
+    }
+
+    body.combat-mode .combat-char-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding-bottom: 10px;
+      margin-bottom: 10px;
+      border-bottom: 1px solid rgba(201, 146, 26, 0.28);
+    }
+
+    body.combat-mode .combat-char-header #hud-char-pill {
+      font-family: 'Cinzel', serif;
+      font-size: 13px;
+      font-weight: 700;
+      color: #f3c358;
+      flex: 1 1 100%;
+      justify-content: space-between;
+      padding: 5px 10px;
+    }
+
+    @media (max-width: 1020px) {
+      body.combat-mode .sheet-grid {
+        grid-template-columns: 1fr;
+      }
+      body.combat-mode .col-combat-side {
+        position: static;
+      }
+    }
+
+    /* ARMA EQUIPADA COMPACTA NA COLUNA ESQUERDA (LOGO ACIMA DA ORDEM DE TURNO) */
+    body.combat-mode #panel-arma .wpn-grid,
+    body.combat-mode #panel-arma .panel-title {
       display: none !important;
     }
 
     body.combat-mode #panel-arma {
-      padding: 12px 14px;
+      padding: 10px;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 6px;
+      background: linear-gradient(180deg, rgba(36, 18, 22, 0.94) 0%, rgba(16, 10, 14, 0.98) 100%);
+      border-color: rgba(224, 96, 90, 0.45);
     }
 
-    body.combat-mode #panel-magias-skills .add-form {
+    body.combat-mode #panel-arma .wpn-preview {
+      margin: 0;
+      text-align: center;
+      font-size: 11px;
+    }
+
+    body.combat-mode #panel-arma #wpn-atk-btn {
+      width: 100%;
+      margin: 0;
+      padding: 8px 10px;
+      white-space: normal;
+      line-height: 1.25;
+      font-size: 11.5px;
+    }
+
+    /* LIMPA BOTÕES DE EDIÇÃO E COMPACTA DESCRIÇÕES NAS SKILLS DURANTE O COMBATE */
+    body.combat-mode #panel-magias-skills .add-form,
+    body.combat-mode #panel-magias-skills .skills-edit-actions,
+    body.combat-mode #panel-magias-skills .drag-handle,
+    body.combat-mode #panel-magias-skills .list-edit-btn,
+    body.combat-mode #panel-magias-skills .list-remove {
       display: none !important;
+    }
+
+    body.combat-mode:not(.combat-show-descs) #panel-magias-skills .list-item-detail {
+      display: none !important;
+    }
+
+    body.combat-mode:not(.combat-show-descs) #panel-magias-skills .list-item {
+      padding: 7px 10px;
+      align-items: center;
+    }
+
+    body.combat-mode:not(.combat-show-descs) #panel-magias-skills .list-item-content {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    body.combat-mode:not(.combat-show-descs) #panel-magias-skills .list-item-tags {
+      margin-top: 0;
+    }
+
+    body.combat-mode #panel-magias-skills .list-item:has(.list-use-btn:not(:disabled):not(.insufficient)) {
+      cursor: pointer;
+      transition: border-color 0.16s ease, background 0.16s ease, transform 0.12s ease;
+    }
+
+    body.combat-mode #panel-magias-skills .list-item:has(.list-use-btn:not(:disabled):not(.insufficient)):hover {
+      border-color: rgba(243, 195, 88, 0.72);
+      background: linear-gradient(90deg, rgba(201, 146, 26, 0.14) 0%, rgba(22, 18, 30, 0.95) 100%);
+      transform: translateX(2px);
+    }
+
+    body.combat-mode #panel-magias-skills .list-use-btn {
+      padding: 5px 13px;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+    }
+
+    #btn-combat-descs {
+      display: none;
+    }
+
+    body.combat-mode #btn-combat-descs {
+      display: inline-flex;
     }
 
     body.combat-mode #heal-box {
@@ -7444,15 +7730,15 @@
   <!-- BARRA DE COMANDO: MODO DE COMBATE (CENTRALIZADO) + TESTE RÁPIDO + CURAR POPOVER -->
   <div class="combat-hud-bar" id="combat-hud-bar">
     <div class="combat-hud-left">
-      <span class="combat-only-pill" id="hud-char-pill">🧙 Personagem</span>
+      <button type="button" class="combat-only-pill" id="hud-char-pill" onclick="toggleCombatFichas()" title="Clique para expandir ou recolher a barra de personagens">🧙 Personagem ▾</button>
       <span class="combat-only-pill" id="hud-ca-pill">🛡️ CA 10</span>
       <span class="combat-only-pill" id="hud-cd-pill">🔮 CD —</span>
     </div>
     <div class="combat-hud-center">
       <button type="button" class="combat-mode-btn" id="combat-mode-btn" onclick="toggleCombatMode()">⚔️ Entrar em Modo de Combate</button>
     </div>
-    <div class="combat-hud-right">
-      <button type="button" class="hud-util-btn combat-only-btn" onclick="rolarIniciativa()" title="Rolar iniciativa (d20 + bônus)">🎲 Iniciativa</button>
+    <div class="combat-hud-right" id="combat-hud-right">
+      <button type="button" class="hud-util-btn combat-only-btn" id="hud-init-btn" onclick="rolarIniciativa()" title="Rolar iniciativa (d20 + bônus)">🎲 Iniciativa</button>
       <div class="heal-pop-wrap combat-only-btn" id="heal-pop-wrap">
         <button type="button" class="hud-util-btn hud-heal-btn" id="hud-heal-toggle" onclick="toggleCombatHeal(event)" title="Abrir ou fechar o painel de Curar Rápido">💚 Curar ▾</button>
         <div class="heal-popover" id="heal-popover" onclick="event.stopPropagation()"></div>
@@ -7535,6 +7821,14 @@
   </div>
 
   <div class="sheet-grid">
+
+    <!-- ═══ COL COMBAT SIDEBAR (VISÍVEL APENAS NO MODO DE COMBATE) ═══ -->
+    <div class="col-combat-side" id="col-combat-side">
+      <div class="combat-side-panel" id="combat-side-actions"></div>
+      <div class="combat-turn-card" id="combat-side-turn">
+        <div class="combat-turn-head">⚔️ Ordem de Turno</div>
+      </div>
+    </div>
 
     <!-- ═══ COL LEFT ═══ -->
     <div class="col-left">
@@ -7631,6 +7925,7 @@
 
       <!-- RECURSOS -->
       <div class="panel" id="panel-recursos">
+        <div class="combat-char-header" id="combat-char-header"></div>
         <div class="panel-title">Recursos</div>
         <div class="dying-glow"></div>
 
@@ -8113,16 +8408,19 @@
         <div class="panel-title"
           style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
           <span>Magias, Habilidades e Passivas</span>
-          <div style="display:flex;gap:6px;">
-            <button type="button" class="add-btn" onclick="openImportSpellModal()"
-              title="Importar magia ou técnica por código">
-              📥 Importar Código
-            </button>
-            <a href="Livro base.html" target="_blank" class="add-btn"
-              style="text-decoration:none;display:inline-flex;align-items:center;gap:4px;"
-              title="Abrir Livro de Regras em nova aba">
-              📖 Livro Base ↗
-            </a>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <button type="button" class="hud-util-btn" id="btn-combat-descs" onclick="toggleCombatSkillDescs()" title="Expandir ou recolher as descrições das habilidades">📖 Descrições ▾</button>
+            <div class="skills-edit-actions" style="display:flex;gap:6px;">
+              <button type="button" class="add-btn" onclick="openImportSpellModal()"
+                title="Importar magia ou técnica por código">
+                📥 Importar Código
+              </button>
+              <a href="Livro base.html" target="_blank" class="add-btn"
+                style="text-decoration:none;display:inline-flex;align-items:center;gap:4px;"
+                title="Abrir Livro de Regras em nova aba">
+                📖 Livro Base ↗
+              </a>
+            </div>
           </div>
         </div>
 
@@ -10893,13 +11191,79 @@
       wpnToast('⚡ Você se levantou! (−' + CUSTO_ACAO_PADRAO_ST + '🟡)');
     }
 
+    function _reposicionarElementosCombate(ativo) {
+      const sideActions = document.getElementById('combat-side-actions');
+      const sideTurn = document.getElementById('combat-side-turn');
+      const charHeader = document.getElementById('combat-char-header');
+      const hudLeft = document.querySelector('#combat-hud-bar .combat-hud-left');
+      const hudCenter = document.querySelector('#combat-hud-bar .combat-hud-center');
+      const hudRight = document.getElementById('combat-hud-right');
+
+      const modeBtn = document.getElementById('combat-mode-btn');
+      const initBtn = document.getElementById('hud-init-btn');
+      const healWrap = document.getElementById('heal-pop-wrap');
+      const qtWrap = document.getElementById('qt-wrap');
+      const charPill = document.getElementById('hud-char-pill');
+      const caPill = document.getElementById('hud-ca-pill');
+      const cdPill = document.getElementById('hud-cd-pill');
+      const turnBar = document.getElementById('turn-status-bar');
+      const turnMini = document.getElementById('turn-order-mini');
+      const turnBanner = document.getElementById('turn-banner');
+      const panelArma = document.getElementById('panel-arma');
+      const panelMagias = document.getElementById('panel-magias-skills');
+      const colCombatSide = document.getElementById('col-combat-side');
+
+      if (ativo) {
+        if (sideActions) {
+          if (modeBtn) sideActions.appendChild(modeBtn);
+          if (initBtn) sideActions.appendChild(initBtn);
+          if (healWrap) sideActions.appendChild(healWrap);
+          if (qtWrap) sideActions.appendChild(qtWrap);
+        }
+        if (colCombatSide && panelArma && sideTurn) {
+          colCombatSide.insertBefore(panelArma, sideTurn);
+        }
+        if (charHeader) {
+          if (charPill) charHeader.appendChild(charPill);
+          if (caPill) charHeader.appendChild(caPill);
+          if (cdPill) charHeader.appendChild(cdPill);
+        }
+        if (sideTurn) {
+          if (turnBar) sideTurn.appendChild(turnBar);
+          if (turnMini) sideTurn.appendChild(turnMini);
+        }
+      } else {
+        if (panelArma && panelMagias && panelMagias.parentElement) {
+          panelMagias.parentElement.insertBefore(panelArma, panelMagias);
+        }
+        if (hudLeft) {
+          if (charPill) hudLeft.appendChild(charPill);
+          if (caPill) hudLeft.appendChild(caPill);
+          if (cdPill) hudLeft.appendChild(cdPill);
+        }
+        if (hudCenter && modeBtn) hudCenter.appendChild(modeBtn);
+        if (hudRight) {
+          if (initBtn) hudRight.appendChild(initBtn);
+          if (healWrap) hudRight.appendChild(healWrap);
+          if (qtWrap) hudRight.appendChild(qtWrap);
+        }
+        if (turnBanner && turnBanner.parentElement) {
+          if (turnBar) turnBanner.parentElement.insertBefore(turnBar, turnBanner);
+          const partyRoster = document.getElementById('party-roster');
+          if (turnMini && partyRoster) partyRoster.parentElement.insertBefore(turnMini, partyRoster);
+        }
+      }
+    }
+
     function aplicarCombatMode(ativo, animar) {
       fecharCombatHeal();
+      document.body.classList.remove('combat-fichas-open');
       if (!ativo) devolverHealBoxParaRecursos();
       document.body.classList.toggle('combat-mode', !!ativo);
+      _reposicionarElementosCombate(!!ativo);
       const btn = document.getElementById('combat-mode-btn');
       if (btn) {
-        btn.innerHTML = ativo ? '📖 Sair do Modo de Combate' : '⚔️ Entrar em Modo de Combate';
+        btn.innerHTML = ativo ? '📖 Sair do Combate' : '⚔️ Entrar em Modo de Combate';
       }
       atualizarCombatHud();
       atualizarVisibilidadeFragmentos();
@@ -10933,6 +11297,34 @@
       }
     }
 
+    function toggleCombatFichas() {
+      const open = document.body.classList.toggle('combat-fichas-open');
+      atualizarCombatHud();
+    }
+
+    function toggleCombatSkillDescs() {
+      const show = document.body.classList.toggle('combat-show-descs');
+      const btn = document.getElementById('btn-combat-descs');
+      if (btn) {
+        btn.classList.toggle('active', show);
+        btn.textContent = show ? '📖 Descrições ▴' : '📖 Descrições ▾';
+      }
+    }
+
+    // No Modo de Combate, clicar em qualquer lugar da linha da magia/habilidade dispara o botão USAR
+    document.addEventListener('click', function (e) {
+      if (!document.body.classList.contains('combat-mode')) return;
+      const panel = document.getElementById('panel-magias-skills');
+      if (!panel || !panel.contains(e.target)) return;
+      if (e.target.closest('button, a, input, select, textarea')) return;
+      const card = e.target.closest('.list-item');
+      if (!card) return;
+      const useBtn = card.querySelector('.list-use-btn');
+      if (useBtn && !useBtn.disabled) {
+        useBtn.click();
+      }
+    });
+
     function atualizarCombatHud() {
       const nameEl = document.getElementById('char-name');
       const caEl = document.getElementById('char-ca');
@@ -10941,7 +11333,8 @@
       const hudChar = document.getElementById('hud-char-pill');
       const hudCa = document.getElementById('hud-ca-pill');
       const hudCd = document.getElementById('hud-cd-pill');
-      if (hudChar) hudChar.textContent = '🧙 ' + ((nameEl && nameEl.value.trim()) || 'Personagem');
+      const fichasOpen = document.body.classList.contains('combat-fichas-open');
+      if (hudChar) hudChar.textContent = '🧙 ' + ((nameEl && nameEl.value.trim()) || 'Personagem') + (fichasOpen ? ' ▴' : ' ▾');
       if (hudCa) hudCa.textContent = '🛡️ CA ' + ((caEl && caEl.value) || '10');
       if (hudCd) {
         const cdM = (cdEl && cdEl.value) || '—';
@@ -11149,7 +11542,10 @@
     function wpnSetBtn() {
       const b = document.getElementById('wpn-atk-btn'); if (!b) return;
       b.classList.toggle('wpn-armed', wpnArmed);
-      b.textContent = wpnArmed ? '🎯 ESCOLHA O ALVO NA ORDEM DE TURNO (cancelar)' : '⚔ ATACAR (4🟡)';
+      const inCombat = document.body.classList.contains('combat-mode');
+      b.textContent = wpnArmed
+        ? (inCombat ? '🎯 ESCOLHA O ALVO ABAIXO (cancelar)' : '🎯 ESCOLHA O ALVO NA ORDEM DE TURNO (cancelar)')
+        : '⚔ ATACAR (4🟡)';
     }
     function wpnDisarm() { castPend = null; wpnArmed = false; wpnSetBtn(); renderTurnOrderMini(lastTurnOrderData); }
     function wpnAtacar() {

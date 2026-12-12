@@ -8968,7 +8968,10 @@
       <aside class="desk-col desk-players" id="desk-players-col">
         <div class="desk-col-head">
           <span class="desk-col-title" id="players-title">🛡️ JOGADORES</span>
-          <span class="desk-col-count" id="players-count">0</span>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <button type="button" class="ms-mini-btn" onclick="darPontoRelacaoTodos(1)" title="Conceder +1 Ponto de Relação para todos os jogadores conectados">🤝 +1 Todos</button>
+            <span class="desk-col-count" id="players-count">0</span>
+          </div>
         </div>
         <div class="desk-col-body" id="players-container">
           <div class="players-empty" style="font-size:12px;padding:18px 10px;">Conecte uma mesa para ver os jogadores aqui.</div>
@@ -11025,6 +11028,27 @@
         ts: Date.now()
       });
       addBattleLog('🤝 Relação', (delta > 0 ? 'concedeu <strong>+' + delta + '</strong>' : 'ajustou <strong>' + delta + '</strong>') + ' Ponto de Relação para <span class="log-skill-name">' + _esc(pNome) + '</span>');
+    }
+
+    function darPontoRelacaoTodos(delta) {
+      if (!playersRef) {
+        showToast('Conecte-se a uma mesa primeiro.');
+        return;
+      }
+      const ids = Object.keys(sessionPlayers || {}).filter(id => !!sessionPlayers[id]);
+      if (!ids.length) {
+        showToast('Nenhum jogador conectado na mesa.');
+        return;
+      }
+      const baseTs = Date.now();
+      ids.forEach((id, idx) => {
+        playersRef.child(id).child('incomingRelacao').set({
+          delta: delta,
+          ts: baseTs + idx
+        });
+      });
+      addBattleLog('🤝 Relação (Grupo)', 'concedeu <strong>+' + delta + ' Ponto de Relação</strong> para todos os <b>' + ids.length + '</b> jogadores conectados.');
+      showToast('🤝 +' + delta + ' Ponto de Relação enviado para todos (' + ids.length + ' jogadores)!');
     }
 
     function promptStatusJogador(id) {
