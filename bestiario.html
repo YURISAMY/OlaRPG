@@ -5836,7 +5836,7 @@
           inteiras.</p>
 
         <div class="stat-row">
-          <span class="stat-pill hp">❤️ HP: 95</span>
+          <span class="stat-pill hp">❤️ HP: 200</span>
           <span class="stat-pill st">🟡 ST: 14</span>
           <span class="stat-pill fo">🔵 FO: 0</span>
           <span class="stat-pill rec" style="border-color:rgba(255,255,255,0.15);color:rgba(245,234,214,0.6);">🔄 Rec:
@@ -10837,7 +10837,44 @@
           const results = [];
           (c.targets || []).slice(0, 30).forEach(t => {
             const m = battleMonsters.find(x => x.id === t.id);
-            if (!m) { results.push({ target: String(t.name || '?'), invalid: true }); return; }
+            const tgtP = !m ? (sessionPlayers && sessionPlayers[t.id]) : null;
+            if (!m && !tgtP) { results.push({ target: String(t.name || '?'), invalid: true }); return; }
+            if (tgtP) {
+              const alvoP = tgtP.name || t.name || 'Jogador';
+              const tsP = Date.now();
+              if (c.regra === 'automatico') {
+                const danoAlvo = Math.max(0, (t.dmg != null ? parseInt(t.dmg) : dano) || 0);
+                const novoHp = Math.max(0, (tgtP.hpCur || 0) - danoAlvo);
+                const upd = { hpCur: novoHp, lastEvent: { stat: 'hp', amount: -danoAlvo, source: nome, ts: tsP } };
+                playersRef.child(t.id).update(upd);
+                addBattleLog(nome, 'atingiu <span class="log-skill-name">' + _esc(c.nome) + '</span> em ' + _esc(alvoP) + ' (PvP) — <b>acerto automático</b>: ' + danoAlvo + ' de dano · HP ' + novoHp + '/' + (tgtP.hpMax || 0));
+                results.push({ target: alvoP, total: null, passou: false, dmg: danoAlvo, killed: danoAlvo > 0 && novoHp === 0, efs: [] });
+                return;
+              }
+              const attrKeyLower = String(c.save || 'con').toLowerCase();
+              const attrScore = (tgtP.attrs && tgtP.attrs[attrKeyLower] != null) ? parseInt(tgtP.attrs[attrKeyLower], 10) : 10;
+              const modP = Math.floor((attrScore - 10) / 2);
+              const r = E.resolveSaveAlvo({ mod: modP, cd: cd, dano: dano, regra: c.regra });
+              const novoHp = Math.max(0, (tgtP.hpCur || 0) - r.dano);
+              if (r.dano > 0) {
+                playersRef.child(t.id).update({ hpCur: novoHp, lastEvent: { stat: 'hp', amount: -r.dano, source: nome, ts: tsP } });
+              }
+              const rawEfs = E.efeitosAlvo(c.efeitos, r.passou);
+              if (rawEfs && rawEfs.length) {
+                playersRef.child(t.id).child('incomingBuff').set({
+                  ts: tsP,
+                  origem: nome,
+                  skillName: c.nome,
+                  list: rawEfs.map(f => ({ tipo: f.tipo || 'status', valor: f.valor || 0, duracao: f.duracao != null ? f.duracao : 1, texto: f.texto || f.tipo }))
+                });
+              }
+              const efs = rawEfs.map(f => (f.texto || f.tipo) + (f.duracao ? ' (' + f.duracao + ' turno' + (f.duracao > 1 ? 's' : '') + ')' : ''));
+              addBattleLog(nome, 'conjurou <span class="log-skill-name">' + _esc(c.nome) + '</span> em ' + _esc(alvoP) + ' (PvP) — ' + _esc(chave) + ' ' + r.d20 + (modP >= 0 ? '+' : '') + modP + ' = <b>' + r.total + '</b> vs CD ' + cd + ': ' +
+                (r.passou ? 'passou' : '<b>falhou</b>') + (dano ? ' · ' + r.dano + ' de dano · HP ' + novoHp + '/' + (tgtP.hpMax || 0) : '') +
+                (efs.length ? ' · <i>' + efs.map(_esc).join('; ') + '</i>' : ''));
+              results.push({ target: alvoP, total: r.total, passou: r.passou, dmg: r.dano, killed: r.dano > 0 && novoHp === 0, efs: efs });
+              return;
+            }
             const alvo = m.displayName || m.name;
             if (c.regra === 'automatico') {
               const danoAlvo = Math.max(0, (t.dmg != null ? parseInt(t.dmg) : dano) || 0);
@@ -10911,9 +10948,55 @@
         if (!a.ts || Date.now() - a.ts > 600000) return;                 // ataque velho: ignora
 
         const executarAtaque = () => {
-          const m = battleMonsters.find(x => x.id === a.targetId);
+          const m = a.targetType === 'player' ? null : battleMonsters.find(x => x.id === a.targetId);
+          const tgtP = !m ? (sessionPlayers && sessionPlayers[a.targetId]) : null;
           const nome = p.name || 'Jogador';
-          if (!m) { playersRef.child(id).child('atkResult').set({ nonce: a.nonce, invalid: true, target: String(a.targetName || '?') }); return; }
+          if (!m && !tgtP) { playersRef.child(id).child('atkResult').set({ nonce: a.nonce, invalid: true, target: String(a.targetName || '?') }); return; }
+
+          if (tgtP) {
+            const ca = parseInt(tgtP.ca, 10) || 10, d20 = parseInt(a.d20) || 0, total = parseInt(a.total) || 0;
+            const hit = d20 === 20 || (d20 !== 1 && total >= ca);
+            const dmg = hit ? Math.max(0, parseInt(a.dmg) || 0) : 0;
+            const alvo = tgtP.name || a.targetName || 'Jogador';
+            const tsP = Date.now();
+            const novoHp = hit ? Math.max(0, (tgtP.hpCur || 0) - dmg) : (tgtP.hpCur || 0);
+            const appliedEfs = [];
+            if (hit) {
+              const golpePesado = (tgtP.hpMax || 0) > 0 && dmg > (tgtP.hpMax * LIMITE_GOLPE_PESADO);
+              const upd = { hpCur: novoHp, lastEvent: { stat: 'hp', amount: -dmg, source: nome, ts: tsP } };
+              if (golpePesado) upd.effect = { tipo: 'impacto', ts: tsP };
+              playersRef.child(a.targetId).update(upd);
+              if (golpePesado) limparEfeitoDepois(playersRef.child(a.targetId).child('effect'), tsP);
+              if (Array.isArray(a.efeitos) && a.efeitos.length) {
+                const listEfs = a.efeitos.filter(ef => ef && ef.texto).map(ef => {
+                  const dur = ef.duracao != null ? parseInt(ef.duracao, 10) : 1;
+                  appliedEfs.push(String(ef.texto) + (dur > 0 ? ' (' + dur + 't)' : ''));
+                  return { tipo: ef.tipo || 'status', valor: ef.valor || 0, duracao: isNaN(dur) ? 1 : dur, texto: String(ef.texto) };
+                });
+                if (listEfs.length) {
+                  playersRef.child(a.targetId).child('incomingBuff').set({ ts: tsP, origem: nome, skillName: a.weapon || 'Ataque', list: listEfs });
+                }
+              }
+            }
+            addBattleLog(nome, 'atacou <span class="log-skill-name">' + _esc(alvo) + '</span> (PvP) com ' + _esc(a.weapon) + (a.skill ? ' (' + _esc(a.skill) + ')' : '') +
+              ' — d20 ' + d20 + ' = <b>' + total + '</b> vs CA ' + ca + ': ' +
+              (hit ? '<b>ACERTOU</b> · ' + dmg + ' de dano ' + (a.dmgText ? '(' + _esc(a.dmgText) + ') ' : '') + '· HP ' + novoHp + '/' + (tgtP.hpMax || 0) + (appliedEfs.length ? ' · <i>' + appliedEfs.map(_esc).join('; ') + '</i>' : '') : 'errou'));
+            playersRef.child(id).child('atkResult').set({ nonce: a.nonce, hit: hit, dmg: dmg, target: alvo, killed: hit && novoHp === 0, efs: appliedEfs });
+            if (window.OlaDiceFX) {
+              if (hit && dmg > 0) window.OlaDiceFX.setDamage({ total: dmg, text: a.dmgText || '', target: alvo, crit: d20 === 20 });
+              else if (!hit) window.OlaDiceFX.setDamage({ miss: true, target: alvo, critFail: d20 === 1 });
+            }
+            if (syncDb && currentSessionCode) {
+              const cRef = syncDb.ref('sessions/' + currentSessionCode + '/combatFeed');
+              const feedKey = a.nonce || ('atk_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6));
+              cRef.child(feedKey).set({
+                type: 'attack', nonce: a.nonce, actor: nome, skillName: a.weapon + (a.skill ? ' (' + a.skill + ')' : ''),
+                target: alvo, hit: hit, dmg: dmg, killed: hit && novoHp === 0, ts: Date.now()
+              });
+              pruneLog(cRef, 40);
+            }
+            return;
+          }
           const ca = m.ca || 0, d20 = parseInt(a.d20) || 0, total = parseInt(a.total) || 0;
           const hit = d20 === 20 || (d20 !== 1 && total >= ca);
           const dmg = hit ? Math.max(0, parseInt(a.dmg) || 0) : 0;
