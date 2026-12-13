@@ -6004,6 +6004,21 @@
       box-shadow: 0 0 18px rgba(255, 138, 42, 0.45);
       animation: wpnReloadPulse 1.1s ease-in-out infinite alternate;
     }
+    #weapon-skill-section .list-item.wpn-skill-item.unlocked-combo {
+      border-color: #f3c358;
+      background: linear-gradient(135deg, rgba(243, 195, 88, 0.22), rgba(32, 22, 10, 0.92));
+      box-shadow: 0 0 18px rgba(243, 195, 88, 0.45);
+      animation: wpnComboGlow 1.15s ease-in-out infinite alternate;
+    }
+    #weapon-skill-section .list-item.wpn-skill-item.locked-combo {
+      opacity: 0.56;
+      border-style: dashed;
+      border-color: rgba(180, 165, 140, 0.28);
+    }
+    @keyframes wpnComboGlow {
+      from { box-shadow: 0 0 10px rgba(243, 195, 88, 0.3); }
+      to   { box-shadow: 0 0 24px rgba(255, 215, 110, 0.78); }
+    }
     @keyframes wpnReloadPulse {
       from { box-shadow: 0 0 10px rgba(255, 138, 42, 0.35); }
       to   { box-shadow: 0 0 22px rgba(255, 178, 72, 0.78); }
@@ -9973,6 +9988,10 @@
       resourceFx('st', newSt - stCur, _pct(stCur, stMax), _pct(newSt, stMax));
       resourceFx('fo', newFo - foCur, _pct(foCur, foMax), _pct(newFo, foMax));
 
+      // Reseta combo de 2º golpe de arma no início do turno
+      if (state) state.attackedThisTurn = false;
+      if (typeof renderWeaponSkillSection === 'function') renderWeaponSkillSection();
+
       // ─── 0. SANGRAMENTO & VENENO NO INÍCIO DO TURNO (ROLA DADO CONTRA HP ANTES DE EXPIRAR) ───
       const bleedBuffs = (state.buffs || []).filter(b => b && /sangr|venen/i.test((b.texto || '') + ' ' + (b.chave || '') + ' ' + (b.skillName || '')));
       const statusBleedBtn = [...document.querySelectorAll('#panel-status .status-btn.active')].find(btn => {
@@ -12814,7 +12833,7 @@
         bDano: 0,
         addAttr: true
       });
-      if (state) state.weaponNeedsReload = false;
+      if (state) { state.weaponNeedsReload = false; state.attackedThisTurn = false; }
       atualizarEstadoRecargaArma();
       save();
       if (!silent) {
@@ -12863,24 +12882,29 @@
         skName = is2m ? ('Usar com 1 Mão (' + def.dano + ')') : ('Empunhar com 2 Mãos (' + def.dano2m + ')');
       }
       const precisaRec = sk.action === 'reload' && precisaRecarregarArma();
+      const lockedFollowUp = !!(sk.requiresPriorAttack && !(state && state.attackedThisTurn));
+      const unlockedFollowUp = !!(sk.requiresPriorAttack && state && state.attackedThisTurn);
       const tipoLabel = sk.tipo === 'padrao' ? 'PADRÃO' : sk.tipo === 'rapida' ? 'RÁPIDA' : 'ESPECIAL';
       const tipoCls = sk.tipo === 'rapida' ? 'tag-rapida' : 'tag-padrao';
       const curRec = sk.recurso ? getCurAndMaxByResource(sk.recurso).cur : 999;
       const insuf = sk.custoVal > 0 && curRec < sk.custoVal;
+      const disabledBtn = insuf || lockedFollowUp;
+      const extraCls = precisaRec ? ' needs-reload' : (unlockedFollowUp ? ' unlocked-combo' : (lockedFollowUp ? ' locked-combo' : ''));
+      const btnLabel = sk.action === 'reload' ? 'RECARREGAR' : (lockedFollowUp ? '🔒 BLOQ.' : 'USAR');
       if (orig) orig.textContent = def.name;
       sec.classList.add('has-skill');
       list.innerHTML =
-        '<div class="list-item wpn-skill-item' + (precisaRec ? ' needs-reload' : '') + '">' +
+        '<div class="list-item wpn-skill-item' + extraCls + '">' +
           '<div class="list-item-content">' +
-            '<div class="list-item-name">' + (precisaRec ? '🏹 ' : '') + _lxEscape(skName) + (precisaRec ? ' (OBRIGATÓRIO)' : '') + '</div>' +
-            '<div class="list-item-detail">' + _lxEscape(sk.desc) + '</div>' +
+            '<div class="list-item-name">' + (precisaRec ? '🏹 ' : (unlockedFollowUp ? '⚡ ' : (lockedFollowUp ? '🔒 ' : ''))) + _lxEscape(skName) + (precisaRec ? ' (OBRIGATÓRIO)' : (unlockedFollowUp ? ' · LIBERADO!' : '')) + '</div>' +
+            '<div class="list-item-detail">' + _lxEscape(sk.desc) + (lockedFollowUp ? ' (Realize 1 ataque primeiro neste turno para desbloquear.)' : '') + '</div>' +
             '<div class="list-item-tags">' +
               '<span class="tag ' + tipoCls + '">' + tipoLabel + '</span>' +
               '<span class="tag tag-custo">' + _lxEscape(sk.custoText || 'Livre') + '</span>' +
             '</div>' +
           '</div>' +
           '<div class="list-item-actions">' +
-            '<button type="button" class="list-use-btn' + (insuf ? ' insufficient' : '') + '" ' + (insuf ? 'disabled ' : '') + 'onclick="usarSkillDeArma()" title="Usar skill da arma equipada">' + (sk.action === 'reload' ? 'RECARREGAR' : 'USAR') + '</button>' +
+            '<button type="button" class="list-use-btn' + (disabledBtn ? ' insufficient' : '') + '" ' + (disabledBtn ? 'disabled ' : '') + 'onclick="usarSkillDeArma()" title="' + (lockedFollowUp ? 'Realize um ataque antes para desbloquear este golpe extra' : 'Usar skill da arma equipada') + '">' + btnLabel + '</button>' +
           '</div>' +
         '</div>';
     }
@@ -12915,6 +12939,10 @@
       const sk = def.skill;
       if (sk.action !== 'toggle_2m' && typeof estaDerrubado === 'function' && estaDerrubado()) {
         wpnToast('⛓️ Você está Derrubado! Clique em "Levantar-se (4🟡)" primeiro.');
+        return;
+      }
+      if (sk.requiresPriorAttack && !(state && state.attackedThisTurn)) {
+        wpnToast('🔒 Realize pelo menos 1 ataque primeiro neste turno para desbloquear ' + sk.name + '!');
         return;
       }
 
@@ -13153,6 +13181,10 @@
             if (wDef && wDef.needsReload && state) {
               state.weaponNeedsReload = true;
               atualizarEstadoRecargaArma();
+            }
+            if (state) {
+              // Ataque normal libera skill de 2º golpe; usar a skill de 2º golpe consome o desbloqueio
+              state.attackedThisTurn = !(customSk && customSk.requiresPriorAttack);
             }
             refreshUseButtons();
             syncPushState(true);

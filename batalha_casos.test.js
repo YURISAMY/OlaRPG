@@ -954,6 +954,20 @@ testCase('Efeitos', '8.11 Armas de recarga (Besta Leve/Pesada) bloqueiam ataque 
   assert.ok(fichaHtml.includes('function precisaRecarregarArma') && fichaHtml.includes('state.weaponNeedsReload = true'), 'Ficha deve travar ataque após disparo e liberar ao recarregar');
 });
 
+testCase('Efeitos', '8.12 Armas de segundo golpe (Arco Curto, Soco Inglês, Lâmina do Eco) só desbloqueiam após 1 ataque no turno', () => {
+  const fs = require('fs');
+  const vm = require('vm');
+  const path = require('path');
+  const wCtx = { window: {} };
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'olarpg-weapons.js'), 'utf8'), wCtx);
+  ['Soco Inglês', 'Arco Curto', 'Lâmina do Eco'].forEach(nome => {
+    const w = wCtx.window.OlaWeapons.find(nome);
+    assert.ok(w && w.skill && w.skill.requiresPriorAttack === true, nome + ' deve exigir ataque prévio para desbloquear skill');
+  });
+  const fichaHtml = fs.readFileSync(path.join(__dirname, 'Ficha final.html'), 'utf8');
+  assert.ok(fichaHtml.includes('state.attackedThisTurn') && fichaHtml.includes('unlocked-combo'), 'Ficha deve rastrear attackedThisTurn e destacar skill desbloqueada');
+});
+
 // ─────────────────────────────────────────────────────────────────────────────
 // 9. ANIMAÇÃO DE DADOS (OlaDiceFX — DANO EM VERMELHO, ERROU E RACE CONDITION)
 // ─────────────────────────────────────────────────────────────────────────────
