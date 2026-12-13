@@ -6001,7 +6001,7 @@
         </div>
         <div class="skill-base-row">
           <span class="skname">⚪ Pisão - Rápida</span><span class="skcost">4🟡</span>
-          <div class="skdesc">Alvo adjacente: 1d6+3 contundente + Derrubado. Se já Derrubado: +2d6 (pisoteia no chão).
+          <div class="skdesc">Alvo adjacente: 1d6+3 contundente. Alvo rola DES 13 ou fica Derrubado. Se já Derrubado: +2d6 (pisoteia no chão).
           </div>
         </div>
         <div class="skill-base-row">
@@ -10531,9 +10531,11 @@
             const feedKey = 'matk_' + Date.now() + '_' + idx + '_' + Math.random().toString(36).slice(2, 6);
             cRef.child(feedKey).set({
               type: 'attack',
+              fromMonster: true,
               actor: actorName,
               skillName: skill.name + golpeTag,
               target: alvoNome,
+              targetId: g.targetId || '',
               hit: res.hit,
               dmg: res.dmg,
               ts: Date.now()
@@ -10577,6 +10579,7 @@
             const feedKey = 'msv_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
             cRef.child(feedKey).set({
               type: 'save_batch',
+              fromMonster: true,
               actor: actorName,
               skillName: skill.name,
               results: batchResults,
@@ -10609,6 +10612,7 @@
           const feedKey = 'maut_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
           cRef.child(feedKey).set({
             type: 'save_batch',
+            fromMonster: true,
             actor: actorName,
             skillName: skill.name,
             results: batchResults,
@@ -11661,8 +11665,6 @@
             html += '<button type="button" class="ms-mini-btn" onclick="darPontoRelacaoJogador(\'' + id + '\',-1)" title="Remover 1 Ponto de Relação livre">−1</button>';
             html += '</div></div>';
             if (relLista.length) {
-              html += '<div style="display:flex;flex-direction:column;gap:4px;max-height:140px;overflow-y:auto;">';
-              relLista.forEach(item => {
                 html += '<div style="display:flex;align-items:center;justify-content:space-between;font-size:11.5px;padding:3px 6px;background:rgba(255,255,255,0.03);border-radius:4px;">' +
                   '<span style="color:#f5ead6;">' + _esc(item.nome || '?') + '</span>' +
                   '<span style="font-family:\'Share Tech Mono\',monospace;font-size:11px;">' +
@@ -11830,8 +11832,10 @@
         const feedKey = 'dm_' + ts + '_' + id;
         cRef.child(feedKey).set({
           type: 'direct_damage',
+          fromMonster: true,
           actor: atacante || 'Mestre',
           target: p.name || 'Jogador',
+          targetId: id,
           dmg: qtd,
           ts: Date.now()
         });

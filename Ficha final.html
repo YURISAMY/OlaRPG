@@ -15592,11 +15592,32 @@
         const item = snapshot.val();
         if (item) {
           lxAddCombatEntry(item, snapshot.key);
-          if (item.type === 'attack' && item.ts && (Date.now() - item.ts) < 12000 && window.OlaDiceFX) {
+          const isFresh = item.ts && (Date.now() - item.ts) < 12000;
+          if (item.type === 'attack' && isFresh && window.OlaDiceFX) {
             if (item.hit === false) {
               window.OlaDiceFX.setDamage({ miss: true, target: item.target || '' });
             } else if (item.hit && item.dmg > 0 && window.OlaDiceFX.isActive && window.OlaDiceFX.isActive()) {
               window.OlaDiceFX.setDamage({ total: item.dmg, target: item.target || '' });
+            }
+          }
+          // Notificação na tela de todos os jogadores quando uma criatura causa dano
+          if (isFresh && (item.fromMonster || item.type === 'direct_damage')) {
+            const isOnlyMe = item.targetId && state.syncId && item.targetId === state.syncId;
+            if (item.type === 'attack' && item.hit && item.dmg > 0 && !isOnlyMe) {
+              const skTxt = item.skillName ? (' (' + _lxEscape(item.skillName) + ')') : '';
+              syncShowToast('🩸 <strong>' + _lxEscape(item.actor || 'Criatura') + '</strong> causou <strong>' + item.dmg + ' de dano</strong> em <strong>' + _lxEscape(item.target || 'alvo') + '</strong>' + skTxt + '.', 'dano');
+            } else if (item.type === 'direct_damage' && item.dmg > 0 && !isOnlyMe) {
+              syncShowToast('🩸 <strong>' + _lxEscape(item.actor || 'Criatura') + '</strong> causou <strong>' + item.dmg + ' de dano</strong> em <strong>' + _lxEscape(item.target || 'alvo') + '</strong>.', 'dano');
+            } else if (item.type === 'save_batch' && Array.isArray(item.results)) {
+              const atingidos = item.results.filter(r => r && r.dmg > 0);
+              if (atingidos.length) {
+                const meuNomeNorm = String((state.char && state.char.name) || '').trim().toLowerCase();
+                const apenasEu = atingidos.length === 1 && meuNomeNorm && String(atingidos[0].target || '').trim().toLowerCase() === meuNomeNorm;
+                if (!apenasEu) {
+                  const resumo = atingidos.map(r => '<strong>' + _lxEscape(r.target) + '</strong> (−' + r.dmg + ' HP)').join(', ');
+                  syncShowToast('🩸 <strong>' + _lxEscape(item.actor || 'Criatura') + '</strong> (' + _lxEscape(item.skillName || 'Habilidade') + '): ' + resumo + '.', 'dano');
+                }
+              }
             }
           }
         }
