@@ -5261,7 +5261,7 @@
             <div class="skdesc">
               Seu próximo golpe, reduz a armadura do alvo em 2 CA. (não acumula)
             </div>
-            <script type="application/json" class="mec">{"v":1,"id":"semblante-romper-malha","revisado":true,"origem":"classe","acao":"padrao","recurso":"st","custo":1,"alvos":[{"papel":"inimigo","qtd":1}],"resolucao":{"tipo":"ataque","atributo":"arma"},"dano":{"arma":true},"efeitos":[{"quando":"acerto","em":"alvo","tipo":"status","texto":"-2 CA (Romper Malha)","duracao":1}],"usa_arma":true,"automacao":"total"}</script>
+            <script type="application/json" class="mec">{"v":1,"id":"semblante-romper-malha","revisado":true,"origem":"classe","acao":"padrao","recurso":"st","custo":1,"alvos":[{"papel":"si"}],"resolucao":{"tipo":"nenhuma"},"efeitos":[{"quando":"sempre","em":"conjurador","tipo":"status","chave":"romper_malha","consome":"proximo_acerto","statusAlvo":"CA Reduzida (−2 CA · Romper Malha)","texto":"🛡️ Romper Malha (próximo acerto aplica CA Reduzida −2 CA)","duracao":2}],"automacao":"total"}</script>
           </div>
         </div>
         <div class="base-card wide">

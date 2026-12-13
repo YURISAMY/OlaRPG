@@ -6700,10 +6700,10 @@
   <!-- Firebase (sincronização em tempo real com o Mestre) -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-  <script src="olarpg-engine.js?v=20261213e"></script>
+  <script src="olarpg-engine.js?v=20261213g"></script>
   <script src="olarpg-catalog.js"></script>
-  <script src="olarpg-dice-fx.js?v=20261213e"></script>
-  <script src="olarpg-weapons.js?v=20261213e"></script>
+  <script src="olarpg-dice-fx.js?v=20261213g"></script>
+  <script src="olarpg-weapons.js?v=20261213g"></script>
   <style>
     /* ══════════════ GAVETA DE DADOS + 20 NATURAL ══════════════ */
     .dx-drawer {
@@ -13154,12 +13154,19 @@
       const nonce = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
       const hitOnlyIds = (state.buffs || []).filter(b => b && b.consome === 'proximo_acerto').map(b => b.id);
       const hasVampBuff = (state.buffs || []).some(b => b && (b.chave === 'lamina_vampirica' || /l[âa]mina\s*vamp[íi]rica/i.test((b.texto || '') + ' ' + (b.chave || ''))));
+      const efeitosFinais = Array.isArray(o.efeitos) ? o.efeitos.slice() : [];
+      (state.buffs || []).filter(b => b && (b.chave === 'romper_malha' || /romper\s*malha/i.test((b.texto || '') + ' ' + (b.chave || '')))).forEach(b => {
+        const txtAlvo = b.statusAlvo || 'CA Reduzida (−2 CA · Romper Malha)';
+        if (!efeitosFinais.some(e => e && /romper\s*malha|ca\s*reduzida/i.test(e.texto || ''))) {
+          efeitosFinais.push({ tipo: 'status', texto: txtAlvo, duracao: 2, naoAcumula: true });
+        }
+      });
       wpnPending = { nonce: nonce, d20: o.d20, groups: o.dm.groups, flat: o.dm.flat, dmgText: o.dm.text || '', consumidos: o.consumidos || o.dm.consumidos || [], consumidosOnHit: hitOnlyIds, vampiricHeal: hasVampBuff, label: (o.d20 === 20 ? 'Dano crítico · ' : 'Dano · ') + o.nome, recuperaStOnKill: o.recuperaStOnKill || 0, critEffect: o.critEffect || '' };
       const send = () => {
         if (!syncRef) return;
         syncRef.child('atk').set({
           nonce: nonce, targetId: o.id, targetName: o.alvo, targetType: o.targetType || 'monster', d20: o.d20, total: o.d20 + o.bonus, dmg: o.dm.total, dmgText: o.dm.text,
-          weapon: o.nome, skill: o.skill || '', efeitos: Array.isArray(o.efeitos) ? o.efeitos : [], ts: Date.now()
+          weapon: o.nome, skill: o.skill || '', efeitos: efeitosFinais, ts: Date.now()
         }).catch(e => console.error('Erro ao enviar ataque:', e));
       };
       const label = 'Ataque · ' + o.nome;
@@ -13283,7 +13290,11 @@
           found = cat[origNorm + ':' + norm] || cat[origNorm + ':' + noAcc];
         }
         if (!found) {
-          found = cat[norm] || cat[noAcc];
+          const cleanNorm = norm.replace(/^[^\p{L}\p{N}]+/u, '').trim();
+          const cleanNoAcc = noAcc.replace(/^[^a-z0-9]+/i, '').trim();
+          found = cat[norm] || cat[noAcc] || cat[cleanNorm] || cat[cleanNoAcc]
+            || cat['⚪ ' + cleanNorm] || cat['⚪ ' + cleanNoAcc]
+            || cat['⭐ ' + cleanNorm] || cat['⭐ ' + cleanNoAcc];
         }
       }
       if (found) {
@@ -13317,7 +13328,13 @@
                 const origNorm = it.origem.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, '-');
                 found = cat[origNorm + ':' + norm] || cat[origNorm + ':' + noAcc];
               }
-              if (!found) found = cat[norm] || cat[noAcc];
+              if (!found) {
+                const cleanNorm = norm.replace(/^[^\p{L}\p{N}]+/u, '').trim();
+                const cleanNoAcc = noAcc.replace(/^[^a-z0-9]+/i, '').trim();
+                found = cat[norm] || cat[noAcc] || cat[cleanNorm] || cat[cleanNoAcc]
+                  || cat['⚪ ' + cleanNorm] || cat['⚪ ' + cleanNoAcc]
+                  || cat['⭐ ' + cleanNorm] || cat['⭐ ' + cleanNoAcc];
+              }
             }
             if (found) {
               it.mec = JSON.parse(JSON.stringify(found));
@@ -13357,6 +13374,11 @@
         const ef0 = item.mec.efeitos && item.mec.efeitos[0];
         if (!ef0 || ef0.tipo === 'efeito_livre') {
           item.mec = JSON.parse(JSON.stringify(window.OLARPG_MEC_CATALOG['lamina-vampirica']));
+        }
+      }
+      if (item.mec && (item.mec.id === 'semblante-romper-malha' || /romper\s*malha/i.test(String(item.name || ''))) && window.OLARPG_MEC_CATALOG && window.OLARPG_MEC_CATALOG['semblante-romper-malha']) {
+        if (!item.mec.resolucao || item.mec.resolucao.tipo !== 'nenhuma') {
+          item.mec = JSON.parse(JSON.stringify(window.OLARPG_MEC_CATALOG['semblante-romper-malha']));
         }
       }
       const a = _mecAtaque(item);
@@ -13895,7 +13917,7 @@
         perguntasHtml +
         '<div class="cm-sec">Como resolve</div><div class="cm-rule" id="cm-dyn-rule">' + regra + '</div>' +
         '<div id="cast-extra"></div>' +
-        '<div class="cm-sec">' + (max === 1 ? 'Alvo' : 'Alvos') + (max > 1 && max < 99 ? ' (até ' + max + ')' : '') + '</div>' + alvosHtml +
+        '<div class="cm-sec" id="cm-alvos-title">' + (max === 1 ? 'Alvo' : 'Alvos') + (max > 1 && max < 99 ? ' (até ' + max + ')' : '') + '</div><div id="cm-alvos-wrap">' + alvosHtml + '</div>' +
         (notas.length ? '<div class="cm-sec">Atenção</div>' + notas.map(n => '<div class="cm-note">• ' + esc(n) + '</div>').join('') : '') +
         '<div class="cm-actions"><button type="button" class="cm-ok" disabled>' + (isAtk ? '⚔ Atacar' : isDisp ? '🤸 Disputar' : '✨ Conjurar') + '</button><button type="button" class="cm-cancel">Cancelar</button></div></div>';
       document.body.appendChild(bg);
@@ -13968,11 +13990,15 @@
         }
         atualizarDardos();
       }
-      boxes().forEach(b => b.addEventListener('change', () => {
-        if (b.checked && max === 1) boxes().forEach(o => { if (o !== b) o.checked = false; });
-        else if (b.checked && boxes().filter(o => o.checked).length > max) b.checked = false;
-        ok.disabled = !boxes().some(o => o.checked);
-      }));
+      let curMax = max;
+      const bindBoxListeners = () => {
+        boxes().forEach(b => b.addEventListener('change', () => {
+          if (b.checked && curMax === 1) boxes().forEach(o => { if (o !== b) o.checked = false; });
+          else if (b.checked && boxes().filter(o => o.checked).length > curMax) b.checked = false;
+          ok.disabled = !boxes().some(o => o.checked);
+        }));
+      };
+      bindBoxListeners();
       if (isSup && boxes().some(o => o.checked)) {
         ok.disabled = false;
       } else if (!isAutDardos && !isSup && mons.length === 1 && boxes().length) {
@@ -13981,6 +14007,63 @@
       }
       bg.addEventListener('mousedown', e => { if (e.target === bg) castFecharPainel(); });
       bg.querySelector('.cm-x').onclick = bg.querySelector('.cm-cancel').onclick = castFecharPainel;
+
+      // Atualiza dinamicamente a regra e a lista de alvos (aliados vs inimigos) quando uma opção é escolhida (ex.: Canção de Bardo)
+      const atualizarModoOpcao = (op) => {
+        if (!op) return;
+        const dynRule = bg.querySelector('#cm-dyn-rule');
+        const alvosWrap = bg.querySelector('#cm-alvos-wrap');
+        const alvosTitle = bg.querySelector('#cm-alvos-title');
+        const opRes = op.resolucao || null;
+        const isOpSave = !!(opRes && opRes.tipo === 'save');
+        const opAlvoDef = (op.alvos && op.alvos[0]) || null;
+        const isOpInimigo = isOpSave || (opAlvoDef && opAlvoDef.papel === 'inimigo');
+        const opQtd = opAlvoDef && opAlvoDef.qtd;
+        curMax = (typeof opQtd === 'number') ? opQtd : (opQtd === 'marcar' ? 99 : 1);
+
+        // Regra descritiva da opção selecionada
+        const partes = ['<b>' + esc(op.nome || op.id) + '</b>'];
+        if (isOpSave) {
+          const cdVal = _cdDe({ resolucao: opRes });
+          partes.push('Teste de <b>' + esc((opRes.save || 'sab').toUpperCase()) + '</b> do alvo contra <b>CD ' + cdVal + '</b>');
+        }
+        if (op.cura) {
+          const stU = op.cura.em === 'st' ? 'ST' : 'HP';
+          const cTxt = (op.cura.dados || '') + (op.cura.fixo ? '+' + op.cura.fixo : '');
+          if (cTxt) partes.push('Restaura <b>' + esc(cTxt) + ' ' + stU + '</b>');
+        }
+        if (op.efeitos && op.efeitos.length) {
+          const efsText = op.efeitos.map(e => (e.quando === 'falha' ? 'Se falhar: ' : '') + (e.texto || e.tipo) + (e.duracao ? ' (' + e.duracao + 't)' : '')).filter(Boolean).join('; ');
+          if (efsText) partes.push(esc(efsText));
+        }
+        if (dynRule) dynRule.innerHTML = partes.join(' · ');
+
+        // Troca a lista de alvos se a opção tiver alvos próprios (ex.: Conforto/Coragem = aliados, Zombaria = inimigos)
+        if (isSup && alvosWrap && opAlvoDef) {
+          if (alvosTitle) alvosTitle.textContent = isOpInimigo
+            ? (curMax === 1 ? 'Inimigo Alvo' : 'Inimigos Alvos')
+            : (curMax === 1 ? 'Aliado Alvo' : 'Aliados Alvos');
+          if (isOpInimigo) {
+            const inimigos = _alvosEmCombate();
+            alvosWrap.innerHTML = inimigos.length
+              ? inimigos.map(m => '<label class="cm-alvo"><input type="checkbox" class="cast-alvo" data-id="' + esc(m.id) + '" data-name="' + esc(m.name) + '"><span>' + (m.type === 'player' ? '🧑 ' : '👹 ') + esc(m.name) + (m.type === 'player' ? ' (Jogador)' : '') + '</span></label>').join('')
+              : '<div class="cm-note">Nenhum inimigo disponível em combate.</div>';
+            bindBoxListeners();
+            if (inimigos.length === 1 && boxes().length) { boxes()[0].checked = true; ok.disabled = false; }
+            else ok.disabled = !boxes().some(o => o.checked);
+          } else {
+            const meuNome = (state.char && state.char.name) || 'Você';
+            const listaAliados = [{ id: state.syncId || 'self', name: meuNome + ' (Você mesmo)', isSelf: true }];
+            Object.entries(lastRosterPlayers || {}).forEach(([pId, pData]) => {
+              if (pId !== state.syncId && pData && pData.name) listaAliados.push({ id: pId, name: pData.name, isSelf: false });
+            });
+            alvosWrap.innerHTML = listaAliados.map((al, alIdx) => '<label class="cm-alvo"><input type="checkbox" class="cast-alvo" data-id="' + esc(al.id) + '" data-name="' + esc(al.name) + '" data-self="' + (al.isSelf ? '1' : '0') + '"' + (alIdx === 0 ? ' checked' : '') + '><span>' + (al.isSelf ? '👤 ' : '🧑‍🤝‍🧑 ') + esc(al.name) + '</span></label>').join('');
+            bindBoxListeners();
+            ok.disabled = !boxes().some(o => o.checked);
+          }
+        }
+      };
+
       // Interação dos botões de opção
       bg.querySelectorAll('.cm-opcao-btn').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -13988,15 +14071,10 @@
           btn.classList.add('active');
           const oidx = parseInt(btn.dataset.oidx) || 0;
           opcaoEscolhida = listaOpcoes[oidx] || listaOpcoes[0];
-          if (opcaoEscolhida && opcaoEscolhida.efeitos) {
-            const efsText = opcaoEscolhida.efeitos.map(e => e.texto).filter(Boolean).join(', ');
-            if (efsText) {
-              const dynRule = bg.querySelector('#cm-dyn-rule');
-              if (dynRule) dynRule.innerHTML = regra + '<br><b>Opção selecionada:</b> ' + esc(opcaoEscolhida.nome) + ' (' + esc(efsText) + ')';
-            }
-          }
+          atualizarModoOpcao(opcaoEscolhida);
         });
       });
+      if (isSup && opcaoEscolhida) atualizarModoOpcao(opcaoEscolhida);
 
       // Interação dos botões de escala
       bg.querySelectorAll('.cm-escala-btn').forEach(btn => {
@@ -14152,13 +14230,26 @@
         if (isAtk && window.dxCineBusy && window.dxCineBusy()) { wpnToast('Espere a animação terminar.'); return; }
         castFecharPainel();
         if (isSup) {
+          const mecOp = (escOpt && escOpt.opcao)
+            ? Object.assign({}, ctx.sup.mec, {
+              cura: escOpt.opcao.cura || ctx.sup.mec.cura,
+              efeitos: escOpt.opcao.efeitos || ctx.sup.mec.efeitos,
+              resolucao: escOpt.opcao.resolucao || ctx.sup.mec.resolucao,
+              alvos: escOpt.opcao.alvos || ctx.sup.mec.alvos,
+              _opcaoNome: escOpt.opcao.nome || ''
+            })
+            : ctx.sup.mec;
+          if (mecOp.resolucao && mecOp.resolucao.tipo === 'save') {
+            castConfirmar(cat, i, { mec: mecOp, dano: null }, alvos, escOpt);
+            return;
+          }
           const alvosSup = boxes().filter(o => o.checked).map(o => ({
             id: o.dataset.id,
             name: o.dataset.name,
             isSelf: o.dataset.self === '1'
           }));
           if (!alvosSup.length) return;
-          castConfirmarSuporte(cat, i, ctx.sup, alvosSup, escOpt);
+          castConfirmarSuporte(cat, i, { mec: mecOp }, alvosSup, escOpt);
           return;
         }
         if (isAut) {
@@ -14210,6 +14301,7 @@
       registrarUsoSkill(item);
 
       const m = sup.mec;
+      const nomeExib = m._opcaoNome ? (item.name + ' · ' + m._opcaoNome) : item.name;
       const meuNome = (state.char && state.char.name) || 'Você';
       const statAlvo = (m.cura && m.cura.em === 'st') ? 'st' : 'hp';
       const statLabel = statAlvo === 'st' ? 'ST' : 'HP';
@@ -14267,6 +14359,7 @@
               duracao: ef.duracao || null,
               texto: ef.texto || (ef.tipo === 'buff_dado' ? '+' + ef.valor + 'd dano' : item.name),
               consome: ef.consome || null,
+              statusAlvo: ef.statusAlvo || null,
               chave: ef.chave || (ef.tipo + ':' + (ef.texto || item.name)),
               manutencao: ef.manutencao || m.manutencao || null
             });
@@ -14352,7 +14445,7 @@
         ? (' (+' + ultimoValorCura + ' ' + statLabel + (curaRollText ? ' · ' + curaRollText : '') + ')')
         : (isPercentMax ? ' (' + m.cura.percent_max + '% ' + statLabel + ' máx)' : '');
       const detalheLivre = livres.length ? (' · ' + livres.join('; ')) : '';
-      wpnToast('💚 ' + item.name + detalheCura + ' aplicado em ' + nomesCurados.join(', ') + detalheLivre + '!');
+      wpnToast('💚 ' + nomeExib + detalheCura + ' aplicado em ' + nomesCurados.join(', ') + detalheLivre + '!');
 
       // Publicar no feed de combate
       if (state.sessionCode && syncGetDb()) {

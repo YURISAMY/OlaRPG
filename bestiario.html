@@ -3247,8 +3247,8 @@
   <!-- Firebase (sincronização em tempo real com os jogadores) -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-  <script src="olarpg-engine.js?v=20261213d"></script>
-  <script src="olarpg-dice-fx.js?v=20261213d"></script>
+  <script src="olarpg-engine.js?v=20261213f"></script>
+  <script src="olarpg-dice-fx.js?v=20261213f"></script>
   <style>
     /* ══════════════ GAVETA DE DADOS + 20 NATURAL ══════════════ */
     .dx-drawer {
@@ -11266,7 +11266,13 @@
             }
             return;
           }
-          const ca = m.ca || 0, d20 = parseInt(a.d20) || 0, total = parseInt(a.total) || 0;
+          const caBase = m.ca || 0;
+          const caPenalidade = (m.effects || []).reduce((acc, ef) => {
+            const mt = String((ef && ef.texto) || '').match(/[-−]\s*(\d+)\s*CA/i);
+            return mt ? acc + (parseInt(mt[1], 10) || 0) : acc;
+          }, 0);
+          const ca = Math.max(0, caBase - caPenalidade);
+          const d20 = parseInt(a.d20) || 0, total = parseInt(a.total) || 0;
           const hit = d20 === 20 || (d20 !== 1 && total >= ca);
           const dmg = hit ? Math.max(0, parseInt(a.dmg) || 0) : 0;
           if (hit) m.hp = Math.max(0, m.hp - dmg);
@@ -11276,19 +11282,27 @@
             a.efeitos.forEach(ef => {
               if (!ef || !ef.texto) return;
               const dur = ef.duracao != null ? parseInt(ef.duracao, 10) : 1;
-              m.effects.push({
-                tipo: ef.tipo || 'status',
-                valor: ef.valor || 0,
-                duracao: isNaN(dur) ? 1 : dur,
-                texto: String(ef.texto)
-              });
-              appliedEfs.push(String(ef.texto) + (dur > 0 ? ' (' + dur + 't)' : ''));
+              const durFinal = isNaN(dur) ? 1 : dur;
+              const isCaRed = ef.naoAcumula || /romper\s*malha|ca\s*reduzida/i.test(String(ef.texto));
+              const existingIdx = isCaRed ? m.effects.findIndex(x => x && /romper\s*malha|ca\s*reduzida/i.test(String(x.texto || ''))) : -1;
+              if (existingIdx >= 0) {
+                m.effects[existingIdx].duracao = Math.max(m.effects[existingIdx].duracao || 0, durFinal);
+              } else {
+                m.effects.push({
+                  tipo: ef.tipo || 'status',
+                  valor: ef.valor || 0,
+                  duracao: durFinal,
+                  texto: String(ef.texto)
+                });
+              }
+              appliedEfs.push(String(ef.texto) + (durFinal > 0 ? ' (' + durFinal + 't)' : ''));
             });
           }
           saveBattleState(); renderBattle();
           const alvo = m.displayName || m.name;
+          const caLogTxt = caPenalidade > 0 ? (ca + ' (' + caBase + '−' + caPenalidade + ')') : String(ca);
           addBattleLog(nome, 'atacou <span class="log-skill-name">' + _esc(alvo) + '</span> com ' + _esc(a.weapon) + (a.skill ? ' (' + _esc(a.skill) + ')' : '') +
-            ' — d20 ' + d20 + ' = <b>' + total + '</b> vs CA ' + ca + ': ' +
+            ' — d20 ' + d20 + ' = <b>' + total + '</b> vs CA ' + caLogTxt + ': ' +
             (hit ? '<b>ACERTOU</b> · ' + dmg + ' de dano ' + (a.dmgText ? '(' + _esc(a.dmgText) + ') ' : '') + '· HP ' + m.hp + '/' + m.maxHp + (appliedEfs.length ? ' · <i>' + appliedEfs.map(_esc).join('; ') + '</i>' : '') : 'errou'));
           playersRef.child(id).child('atkResult').set({ nonce: a.nonce, hit: hit, dmg: dmg, target: alvo, killed: hit && m.hp === 0, efs: appliedEfs });
           if (window.OlaDiceFX) {

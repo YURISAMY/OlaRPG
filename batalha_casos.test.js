@@ -1507,10 +1507,12 @@ testCase('Cura', '14.3 Runtime: clicar em USAR na Cura Maior, Cura Radiante e C�
     state.magias = [
       { name: 'Cura Maior', custo: '5🔵', recurso: 'fo', tipo: 'padrao', desc: 'Restaura 3d8 HP.' },
       { name: 'Cura Radiante', custo: '10🔵', recurso: 'fo', tipo: 'padrao', desc: 'Restaura 4d8 + 8 HP.' },
-      { name: 'Círculo de Cura', custo: '6🔵', recurso: 'fo', tipo: 'padrao', desc: 'Restaura 2d6 HP em área.' }
+      { name: 'Círculo de Cura', custo: '6🔵', recurso: 'fo', tipo: 'padrao', desc: 'Restaura 2d6 HP em área.' },
+      { name: 'Ajudinha', custo: '2🔵', recurso: 'fo', tipo: 'rapida', desc: 'Cura 1d6 HP em um aliado.' },
+      { name: 'canção de bardo', custo: '3🔵', recurso: 'fo', tipo: 'padrao', desc: 'Canção do conforto (2d6) ou zombaria (SAB).' }
     ];
   `, ctx);
-  [0, 1, 2].forEach(i => {
+  [0, 1, 2, 3, 4].forEach(i => {
     const before = ctx.document.body.children.length;
     vm.runInContext('useMagia(' + i + ');', ctx);
     assert.ok(ctx.document.body.children.length > before, 'useMagia(' + i + ') deve abrir o modal de seleção de alvo sem lançar erro');
