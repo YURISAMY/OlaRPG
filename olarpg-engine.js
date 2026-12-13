@@ -523,9 +523,9 @@
     top: 'v id nome revisado origem acao recurso custo dano cura alvos resolucao efeitos escala opcoes uso requisito preparo usa_arma automacao manual duvidas elemento distribuicao perguntas manutencao nivel_minimo duracao se_matar_recupera_st on_kill'.split(' '),
     acao: 'padrao rapida assinatura gratuita reacao passiva'.split(' '), recurso: 'fo st misto'.split(' '),
     papel: 'inimigo aliado si qualquer si_ou_aliado zona'.split(' '), forma: 'quadrado raio linha cone'.split(' '),
-    res: 'nenhuma ataque save automatico'.split(' '), passou: 'metade anula nada'.split(' '), attr: 'for des con int sab car'.split(' '),
+    res: 'nenhuma ataque save automatico disputa'.split(' '), passou: 'metade anula nada'.split(' '), attr: 'for des con int sab car'.split(' '),
     ef: 'status bonus dano_condicional efeito_livre dano_por_turno vantagem desvantagem hp_temp buff_dado debuff_dado regen dano_proprio multiplicador_dano cura desbloqueio'.split(' '),
-    quando: 'sempre falha acerto condicional fim passou'.split(' '), em: 'alvo zona todos conjurador aliado'.split(' '),
+    quando: 'sempre falha acerto condicional fim passou vitoria'.split(' '), em: 'alvo zona todos conjurador aliado'.split(' '),
     uso: 'sessao combate turnos furia turno'.split(' '), autom: 'total parcial manual texto'.split(' ')
   };
   function inn(l, v) { return l.indexOf(v) >= 0; }
@@ -665,11 +665,26 @@
     return { expr: exprStr, total: Math.max(1, r.total), text: r.text, groups: r.groups || [], flat: r.flat || 0 };
   }
 
+  /* ───────── Disputa de Perícia / Atributo (ex.: Flanquear — Acrobacia vs Acrobacia/DES) ───────── */
+  function resolveDisputa(o) {
+    o = o || {};
+    var rng = o.rng || Math.random;
+    var atkD20 = o.atkD20 != null ? (parseInt(o.atkD20, 10) || 1) : (1 + Math.floor(rng() * 20));
+    var defD20 = o.defD20 != null ? (parseInt(o.defD20, 10) || 1) : (1 + Math.floor(rng() * 20));
+    var atkMod = parseInt(o.atkMod, 10) || 0;
+    var defMod = parseInt(o.defMod, 10) || 0;
+    var atkTotal = atkD20 + atkMod;
+    var defTotal = defD20 + defMod;
+    var venceu = atkTotal > defTotal;
+    return { atkD20: atkD20, atkMod: atkMod, atkTotal: atkTotal, defD20: defD20, defMod: defMod, defTotal: defTotal, venceu: venceu };
+  }
+
   return { ELEMENTOS: ELEMENTOS, DURACAO_PADRAO: DURACAO_PADRAO, ALCANCE_PADRAO: ALCANCE_PADRAO, TETO_DADOS: TETO_DADOS, MIN_DADOS: MIN_DADOS,
     parseExpr: parseExpr, fmt: fmt, applyModifiers: applyModifiers, roll: roll, temDados: temDados,
     diceDelta: diceDelta, addBuff: addBuff, tickTurn: tickTurn, removeBuffs: removeBuffs, damageRoll: damageRoll,
     cdMagica: cdMagica, cdFisica: cdFisica, resolveCD: resolveCD, rollSave: rollSave, applySave: applySave,
     taxaSt: taxaSt, scaleSpell: scaleSpell, danoExpr: danoExpr, composeDano: composeDano, resolveSaveAlvo: resolveSaveAlvo, efeitosAlvo: efeitosAlvo, validateMec: validateMec,
     rollD20: rollD20, resolveMonsterAttack: resolveMonsterAttack, parseMonsterSkill: parseMonsterSkill, resolveQuickCheck: resolveQuickCheck,
-    resolveQteCheck: resolveQteCheck, summarizeQte: summarizeQte, applyEventDelta: applyEventDelta, calcExaustoCA: calcExaustoCA, rollBleedDamage: rollBleedDamage };
+    resolveQteCheck: resolveQteCheck, summarizeQte: summarizeQte, applyEventDelta: applyEventDelta, calcExaustoCA: calcExaustoCA, rollBleedDamage: rollBleedDamage,
+    resolveDisputa: resolveDisputa };
 });

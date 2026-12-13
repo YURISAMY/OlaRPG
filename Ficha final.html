@@ -6700,10 +6700,10 @@
   <!-- Firebase (sincronização em tempo real com o Mestre) -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-  <script src="olarpg-engine.js?v=20261213"></script>
+  <script src="olarpg-engine.js?v=20261213b"></script>
   <script src="olarpg-catalog.js"></script>
-  <script src="olarpg-dice-fx.js?v=20261213"></script>
-  <script src="olarpg-weapons.js?v=20261213"></script>
+  <script src="olarpg-dice-fx.js?v=20261213b"></script>
+  <script src="olarpg-weapons.js?v=20261213b"></script>
   <style>
     /* ══════════════ GAVETA DE DADOS + 20 NATURAL ══════════════ */
     .dx-drawer {
@@ -13348,8 +13348,12 @@
       const item = state[cat] && state[cat][i];
       if (!item) return false;
       if (!item.mec) enrichSpell(item);
+      // Atualiza mec antigo salvo no localStorage caso Flanquear tenha mudado para disputa
+      if (item.mec && (item.mec.id === 'flanquear' || String(item.name || '').toLowerCase().trim() === 'flanquear') && (!item.mec.resolucao || item.mec.resolucao.tipo !== 'disputa') && window.OLARPG_MEC_CATALOG && window.OLARPG_MEC_CATALOG.flanquear) {
+        item.mec = JSON.parse(JSON.stringify(window.OLARPG_MEC_CATALOG.flanquear));
+      }
       const a = _mecAtaque(item);
-      if (!a) { const sv = conjurarSave(cat, i); if (sv) return sv; const aut = conjurarAutomatico(cat, i); if (aut) return aut; return conjurarNenhuma(cat, i); }  // ataque → save → suporte/buff
+      if (!a) { const sv = conjurarSave(cat, i); if (sv) return sv; const aut = conjurarAutomatico(cat, i); if (aut) return aut; const disp = conjurarDisputa(cat, i); if (disp) return disp; return conjurarNenhuma(cat, i); }  // ataque → save → automatico → disputa → suporte/buff
       if (a.erro) {
         if (a.erro === 'defina o dano da arma') {
           wpnToast('⚠️ Defina o dano da arma na seção de Ataque para usar ' + item.name + '.');
@@ -13530,9 +13534,48 @@
       return true;
     }
 
+    function getPericiaBonus(periciaId) {
+      const p = (typeof PERICIAS_LIST !== 'undefined' ? PERICIAS_LIST : []).find(x => x.id === periciaId);
+      const attr = p ? p.attr : 'des';
+      const base = getModValue(attr);
+      const prof = (state.pericias && state.pericias[periciaId]) ? getProfBonus(state.level || 1) : 0;
+      return base + prof;
+    }
+
+    function _mecDisputa(item) {
+      const E = window.OlaEngine, m = item && item.mec;
+      if (!E || !m || !m.resolucao || m.resolucao.tipo !== 'disputa') return null;
+      return { mec: m, pericia: m.resolucao.pericia || 'acrobacia', atributo: m.resolucao.atributo || 'des' };
+    }
+
+    function conjurarDisputa(cat, i) {
+      const item = state[cat] && state[cat][i];
+      if (!item) return false;
+      if (!item.mec) enrichSpell(item);
+      const disp = _mecDisputa(item);
+      if (!disp) return false;
+      if (!state.sessionCode || !syncRef) {
+        wpnToast('⚠️ Conecte-se a uma sessão na mesa para usar ' + item.name + ' em combate.');
+        return true;
+      }
+      if (!_alvosEmCombate().length) {
+        wpnToast('⚠️ Nenhum alvo disponível em combate.');
+        return true;
+      }
+      const c = _custoDe(item, cat);
+      if (c.cost == null) return false;
+      if (getCurAndMaxByResource(c.recurso).cur < c.cost || getCurAndMaxByResource('st').cur < c.foTax) {
+        wpnToast('Recurso insuficiente pra ' + item.name + '.');
+        return true;
+      }
+      castAbrirJanela(cat, i, { tipo: 'disputa', disp: disp });
+      return true;
+    }
+
     function conjurarNenhuma(cat, i) {
       const E = window.OlaEngine, item = state[cat] && state[cat][i];
       if (!item) return false;
+      if (!item.mec) enrichSpell(item);
       const m = item.mec;
       if (!m) return false;
       const res = m.resolucao;
@@ -13575,7 +13618,7 @@
           efsMsgs.push(ef.texto + (ef.duracao ? ' (' + ef.duracao + 't)' : ''));
         }
       });
-      refreshUseButtons(); save(); syncPushState(true); renderBuffs();
+      refreshUseButtons(); save(); syncPushState(true); renderBuffs(); wpnPreview();
       playSkillAudio(c.recurso, c.cost);
       syncLogAction(cat === 'magias' ? 'magia' : 'skill', item.name, item.custo, item.desc);
       wpnToast('✨ ' + item.name + (efsMsgs.length ? ' · ' + efsMsgs.join(' · ') : ' · ativada!'));
@@ -13650,7 +13693,7 @@
 
     function castAbrirJanela(cat, i, ctx) {
       castFecharPainel(); wpnDisarm();
-      const E = window.OlaEngine, item = state[cat][i], isAtk = ctx.tipo === 'ataque', isAut = ctx.tipo === 'automatico', isSup = ctx.tipo === 'suporte', info = isAtk ? ctx.a : isAut ? ctx.aut : isSup ? ctx.sup : ctx.s, mec = info.mec, w = wpnRead();
+      const E = window.OlaEngine, item = state[cat][i], isAtk = ctx.tipo === 'ataque', isAut = ctx.tipo === 'automatico', isSup = ctx.tipo === 'suporte', isDisp = ctx.tipo === 'disputa', info = isAtk ? ctx.a : isAut ? ctx.aut : isSup ? ctx.sup : isDisp ? ctx.disp : ctx.s, mec = info.mec, w = wpnRead();
       const esc = t => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
       if (!document.getElementById('cast-style')) { const st = document.createElement('style'); st.id = 'cast-style'; st.textContent = CAST_CSS; document.head.appendChild(st); }
       const c = _custoDe(item, cat), icone = c.recurso === 'fo' ? '🔵' : '🟡';
@@ -13665,6 +13708,12 @@
         const numG = (info.dano && info.dano.golpes) || 1;
         const gTexto = numG > 1 ? '<b>' + numG + ' ataques sucessivos</b> · ' : '';
         regra = gTexto + '<b>Ataque ' + (mec.resolucao.atributo === 'arma' ? 'com a arma' : isLuta ? 'corpo a corpo (luta)' : 'mágico') + '</b> · d20 ' + _sg(bonus) + ' contra a CA do alvo. 20 natural dobra os dados.';
+      } else if (isDisp) {
+        const pId = info.pericia || 'acrobacia';
+        const pObj = (typeof PERICIAS_LIST !== 'undefined' ? PERICIAS_LIST : []).find(x => x.id === pId);
+        const pNome = pObj ? pObj.nome : 'Acrobacia';
+        const meuMod = getPericiaBonus(pId);
+        regra = '<b>Disputa de ' + esc(pNome) + '</b> · Você rola <b>d20 ' + _sg(meuMod) + '</b> contra o teste de ' + esc(pNome) + ' do alvo.<br>Se você <b>vencer</b>, flanqueia o alvo e recebe <b>+1d de dano</b> no próximo ataque neste turno. Em caso de empate ou derrota, nada acontece.';
       } else if (isSup) {
         regra = '<b>Habilidade de Suporte / Buff</b> · Escolha o aliado alvo que receberá os efeitos.';
       } else if (isAut) {
@@ -13712,7 +13761,7 @@
         /adjacente|ao seu redor|em raio|em área|em cone|em linha/i.test(item.desc || '')
       );
       const isMultiAtk = isAtk && (isAreaAtk || (mec.dano && (mec.dano.saltos || mec.dano.ataques)) || mec.id === 'campeao-sangrento-berserker-total');
-      const max = isAtk && !isMultiAtk ? 1 : (typeof q === 'number' ? q : 99);
+      const max = (isAtk && !isMultiAtk) || isDisp ? 1 : (typeof q === 'number' ? q : 99);
       const mons = _alvosEmCombate();
       let alvosHtml = '';
       if (isSup) {
@@ -13827,7 +13876,7 @@
         '<div id="cast-extra"></div>' +
         '<div class="cm-sec">' + (max === 1 ? 'Alvo' : 'Alvos') + (max > 1 && max < 99 ? ' (até ' + max + ')' : '') + '</div>' + alvosHtml +
         (notas.length ? '<div class="cm-sec">Atenção</div>' + notas.map(n => '<div class="cm-note">• ' + esc(n) + '</div>').join('') : '') +
-        '<div class="cm-actions"><button type="button" class="cm-ok" disabled>' + (isAtk ? '⚔ Atacar' : '✨ Conjurar') + '</button><button type="button" class="cm-cancel">Cancelar</button></div></div>';
+        '<div class="cm-actions"><button type="button" class="cm-ok" disabled>' + (isAtk ? '⚔ Atacar' : isDisp ? '🤸 Disputar' : '✨ Conjurar') + '</button><button type="button" class="cm-cancel">Cancelar</button></div></div>';
       document.body.appendChild(bg);
       const boxes = () => Array.from(bg.querySelectorAll('.cast-alvo')), ok = bg.querySelector('.cm-ok');
       let atualizarDardos = null;
@@ -14090,6 +14139,10 @@
           castConfirmarSuporte(cat, i, ctx.sup, { id: targetId, name: targetName, isSelf: isSelf });
           return;
         }
+        if (isDisp) {
+          castConfirmarDisputa(cat, i, ctx.disp, alvos[0]);
+          return;
+        }
         if (isAtk) {
           const numGolpes = (info.dano && info.dano.golpes) || 1;
           if (numGolpes > 1 && alvos.length === 1) {
@@ -14285,10 +14338,104 @@
       if (meus.length) wpnToast('Aplique em você/aliado (manual): ' + meus.map(e => e.texto).join('; '));
       if (m.requisito) wpnToast('Requisito da habilidade: ' + m.requisito + '.');
     }
+    function castConfirmarDisputa(cat, i, disp, alvo) {
+      const E = window.OlaEngine, item = state[cat] && state[cat][i];
+      if (!item || !alvo || !syncRef) return;
+      const c = _custoDe(item, cat);
+      if (getCurAndMaxByResource(c.recurso).cur < c.cost || getCurAndMaxByResource('st').cur < c.foTax) {
+        wpnToast('Recurso insuficiente pra ' + item.name + '.'); return;
+      }
+      const pId = disp.pericia || 'acrobacia';
+      const pObj = (typeof PERICIAS_LIST !== 'undefined' ? PERICIAS_LIST : []).find(x => x.id === pId);
+      const pNome = pObj ? pObj.nome : 'Acrobacia';
+      perguntarUsarEmpenho(item.name + ' (' + pNome + ')', (emp) => {
+        spendResource(c.recurso, c.cost);
+        if (c.foTax > 0) spendResource('st', c.foTax);
+        refreshUseButtons(); syncPushState(true);
+        syncLogAction(cat === 'magias' ? 'magia' : 'skill', item.name, item.custo, item.desc);
+        registrarUsoSkill(item);
+        playSkillAudio(c.recurso, c.cost);
+
+        const baseMod = getPericiaBonus(pId);
+        const atkMod = baseMod + (emp.usado ? emp.bonus : 0);
+        const atkD20 = 1 + Math.floor(Math.random() * 20);
+        const atkTotal = atkD20 + atkMod;
+        const parts = [{ label: 'Rolagem natural do d20', val: atkD20, isDie: true }];
+        if (baseMod) parts.push({ label: pNome, val: baseMod });
+        if (emp.usado) parts.push({ label: 'Buff Empenho (' + emp.dieExpr + ')', val: emp.bonus });
+        if (emp.usado) wpnToast('✨ Empenho aplicado em ' + item.name + ': +' + emp.bonus + ' (' + emp.dieExpr + ')!');
+
+        const m = disp.mec;
+        const efeitosConjurador = (m.efeitos || []).filter(e => e.em === 'conjurador').map(e => ({
+          tipo: e.tipo, valor: e.valor || 1, duracao: e.duracao || 1,
+          consome: e.consome || 'proximo_ataque', texto: e.texto || (item.name + ' (+1d dano)')
+        }));
+        const nonce = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+        castPending = {
+          nonce: nonce, isDisputa: true, label: item.name, periciaNome: pNome,
+          efeitosConjurador: efeitosConjurador
+        };
+
+        const send = () => {
+          if (!syncRef) return;
+          syncRef.child('cast').set({
+            nonce: nonce,
+            nome: item.name,
+            regra: 'disputa',
+            pericia: pId,
+            periciaNome: pNome,
+            save: disp.atributo || 'des',
+            atkD20: atkD20,
+            atkMod: atkMod,
+            atkTotal: atkTotal,
+            cd: 0,
+            dmg: 0,
+            tipo: '',
+            targets: [alvo],
+            efeitos: [],
+            ts: Date.now()
+          }).catch(err => console.error('Erro ao enviar disputa:', err));
+        };
+
+        const rollLabel = item.name + ' · ' + pNome + (emp.usado ? ' +Empenho' : '');
+        if (window.dxAttackRoll) window.dxAttackRoll(atkD20, rollLabel, atkMod, send, { parts: parts });
+        else { if (window.dxPublishRoll) window.dxPublishRoll(20, atkD20, rollLabel, atkMod); send(); }
+      });
+    }
+
     function castOnResult(snap) {
       const r = snap.val();
       if (!r || !castPending || r.nonce !== castPending.nonce) return;
       const p = castPending; castPending = null;
+      if (p.isDisputa || r.regra === 'disputa') {
+        const res = (r.results && r.results[0]) || null;
+        if (!res || res.invalid) {
+          wpnWhenIdle(() => wpnToast('⚠️ Alvo fora de combate para ' + (p.label || 'disputa') + '.'));
+          return;
+        }
+        if (res.venceu && window.OlaEngine) {
+          if (!Array.isArray(state.buffs)) state.buffs = [];
+          const listaEfs = (p.efeitosConjurador && p.efeitosConjurador.length)
+            ? p.efeitosConjurador
+            : [{ tipo: 'buff_dado', valor: 1, duracao: 1, consome: 'proximo_ataque', texto: 'Flanquear (+1d dano no próximo ataque)' }];
+          listaEfs.forEach(ef => {
+            window.OlaEngine.addBuff(state.buffs, {
+              tipo: ef.tipo || 'buff_dado',
+              valor: ef.valor || 1,
+              duracao: ef.duracao != null ? ef.duracao : 1,
+              consome: ef.consome || 'proximo_ataque',
+              texto: ef.texto || 'Flanquear (+1d dano no próximo ataque)',
+              chave: 'flanquear:buff_dado'
+            });
+          });
+          save(); renderBuffs(); wpnPreview(); syncPushState(true);
+        }
+        const msgDisp = res.venceu
+          ? ('🤸 ' + (p.label || 'Flanquear') + ' bem-sucedido contra ' + res.target + '! (' + (p.periciaNome || 'Acrobacia') + ' ' + res.atkTotal + ' vs ' + res.defTotal + ') · +1d de dano no próximo ataque!')
+          : ('❌ ' + (p.label || 'Flanquear') + ' falhou contra ' + res.target + ' (' + (p.periciaNome || 'Acrobacia') + ' ' + res.atkTotal + ' vs ' + res.defTotal + ') — nada acontece.');
+        wpnWhenIdle(() => wpnToast(msgDisp));
+        return;
+      }
       const linhas = (r.results || []).map(x => {
         if (x.invalid) return x.target + ': fora de combate';
         let s = '';
@@ -14774,163 +14921,6 @@
           fichas[id] = { nome: nomeChar, dados: importado };
           salvarFichas(fichas);
           setIdAtivo(id);
-          state = { ...getDefaultState(), ...importado };
-          applyState();
-          renderFichasTabs();
-          syncRestoreConnection();
-        } catch (err) { alert('Arquivo inválido.'); }
-      };
-      reader.readAsText(file);
-      event.target.value = '';
-    }
-
-    // ─── GENERIC EDIT FUNCTIONS ──────────────────────────────────────────
-    function editGenericSkill(listKey, idx) {
-      if (listKey === 'passivas') {
-        editPassiva(idx);
-        return;
-      }
-      const list = getListByType(listKey);
-      if (!list || idx >= list.length) return;
-      const item = list[idx];
-      const fields = [
-        { key: 'name', label: 'Nome', type: 'text', placeholder: 'Nome' },
-        { key: 'desc', label: 'Descrição', type: 'textarea', placeholder: 'Descrição (opcional)' },
-        { key: 'tipo', label: 'Tipo', type: 'select', options: ['padrao', 'rapida', 'assinatura'] },
-        { key: 'custo', label: 'Custo', type: 'text', placeholder: listKey === 'magias' ? 'Ex: 3🔵' : 'Ex: 2🟡' },
-      ];
-      if (listKey !== 'itens') {
-        fields.push({ key: 'recurso', label: 'Recurso', type: 'select', options: ['', 'st', 'fo'] });
-      }
-      openEditModal('Editar: ' + (item.name || 'Habilidade'), item, fields, listKey, idx);
-    }
-
-    function editPassiva(idx) {
-      const item = state.passivas[idx];
-      if (!item) return;
-      const fields = [
-        { key: 'name', label: 'Nome', type: 'text', placeholder: 'Nome' },
-        { key: 'desc', label: 'Descrição', type: 'textarea', placeholder: 'Descrição (opcional)' },
-        { key: 'origem', label: 'Origem', type: 'text', placeholder: 'Ex: Marcial' },
-        { key: 'custo', label: 'Custo', type: 'text', placeholder: 'Ex: 2🟡' },
-        { key: 'recurso', label: 'Recurso', type: 'select', options: ['st', 'fo', ''] },
-      ];
-      openEditModal('Editar: ' + (item.name || 'Passiva'), item, fields, 'passivas', idx);
-    }
-
-    function editItem(idx) {
-      const item = state.itens[idx];
-      if (!item) return;
-      const fields = [
-        { key: 'name', label: 'Nome', type: 'text', placeholder: 'Nome do item' },
-        { key: 'desc', label: 'Descrição', type: 'textarea', placeholder: 'Descrição (opcional)' },
-        { key: 'categoria', label: 'Categoria', type: 'select', options: ['equipamento', 'consumivel', 'outro'] },
-        { key: 'quantidade', label: 'Quantidade', type: 'number', placeholder: '1' },
-      ];
-      openEditModal('Editar: ' + (item.name || 'Item'), item, fields, 'itens', idx);
-    }
-
-    // ─── EDIT MODAL ──────────────────────────────────────────────────────
-    let _editState = { listKey: '', index: -1 };
-
-    function openEditModal(title, item, fields, listKey, index) {
-      _editState = { listKey, index, item: { ...item } };
-      document.getElementById('edit-modal-title').textContent = title || 'Editar';
-      const container = document.getElementById('edit-modal-fields');
-      container.innerHTML = fields.map(f => {
-        const val = typeof item[f.key] !== 'undefined' ? item[f.key] : '';
-        let input;
-        if (f.type === 'textarea') {
-          input = `<textarea id="edit-field-${f.key}" rows="3"${f.placeholder ? ' placeholder="' + f.placeholder + '"' : ''}>${val}</textarea>`;
-        } else if (f.type === 'select') {
-          input = `<select id="edit-field-${f.key}">${f.options.map(o =>
-            `<option value="${o}"${val == o ? ' selected' : ''}>${o}</option>`
-          ).join('')}</select>`;
-        } else {
-          input = `<input type="${f.type || 'text'}" id="edit-field-${f.key}" value="${val}"${f.placeholder ? ' placeholder="' + f.placeholder + '"' : ''}>`;
-        }
-        return `<div class="field"><label>${f.label}</label>${input}</div>`;
-      }).join('');
-      document.getElementById('edit-modal-overlay').classList.add('open');
-    }
-
-    function closeEditModal() {
-      document.getElementById('edit-modal-overlay').classList.remove('open');
-      _editState = { listKey: '', index: -1 };
-    }
-
-    function saveEditModal() {
-      const e2 = _editState;
-      if (!e2.listKey || e2.index === -1) return;
-      const keys = Object.keys(e2.item);
-      keys.forEach(f => {
-        const el = document.getElementById('edit-field-' + f);
-        if (el) e2.item[f] = (f === 'quantidade') ? (parseInt(el.value) || 0) : el.value;
-      });
-      const list = getListByType(e2.listKey);
-      if (list && e2.index < list.length) {
-        Object.assign(list[e2.index], e2.item);
-        renderAll();
-        save();
-      }
-      closeEditModal();
-    }
-
-    function getListByType(listKey) {
-      const map = {
-        magias: 'magias', tecnicas: 'tecnicas', passivas: 'passivas', itens: 'itens',
-        skillsBase: 'tecnicas', skillsSpec: 'tecnicas',
-        magiasGerais: 'magias', tecnicasGerais: 'tecnicas', exclusivas: 'magias'
-      };
-      return state[map[listKey]] || null;
-    }
-
-    function renderAll() {
-      renderMagias();
-      renderTecnicas();
-      renderPassivas();
-      renderItens();
-    }
-
-    function openSkillEdit(listKey, idx) {
-      const list = getListByType(listKey);
-      if (!list || idx >= list.length) return;
-      const item = list[idx];
-      const hasResource = (listKey === 'skillsBase' || listKey === 'skillsSpec' || listKey === 'passivas' || listKey === 'magiasGerais' || listKey === 'tecnicasGerais' || listKey === 'exclusivas');
-      let fields = [{ key: 'name', label: 'Nome', type: 'text', placeholder: 'Nome' }];
-      fields.push({ key: 'descricao', label: 'Descrição', type: 'textarea', placeholder: 'Descrição' });
-      const fullItem = { name: item.name, descricao: item.desc || '', tipo: item.tipo || 'padrao', custo: item.custo || '', recurso: item.recurso || '' };
-      fields.push({ key: 'tipo', label: 'Tipo', type: 'select', options: ['passiva', 'rapida', 'padrao', 'assinatura'] });
-      fields.push({ key: 'custo', label: 'Custo', type: 'text', placeholder: 'Ex: 3🟡' });
-      if (hasResource) fields.push({ key: 'recurso', label: 'Recurso', type: 'select', options: ['', 'st', 'fo'] });
-      const labels = { passiva: 'Passiva', rapida: 'Rápida', padrao: 'Padrão', assinatura: '⭐ Assinatura' };
-      openEditModal('Editar: ' + item.name, fullItem, fields, listKey, idx);
-    }
-
-    function openItemEdit(idx) {
-      const item = state.itens[idx];
-      if (!item) return;
-      const fullItem = { name: item.name || '', desc: item.desc || '', categoria: item.categoria || 'outro', quantidade: item.quantidade || 1 };
-      const fields = [
-        { key: 'name', label: 'Nome', type: 'text', placeholder: 'Nome' },
-        { key: 'desc', label: 'Descrição', type: 'textarea', placeholder: 'Descrição' },
-        { key: 'categoria', label: 'Categoria', type: 'select', options: ['equipamento', 'consumivel', 'outro'] },
-        { key: 'quantidade', label: 'Quantidade', type: 'number', placeholder: '1' }
-      ];
-      openEditModal('Editar: ' + item.name, fullItem, fields, 'itens', idx);
-    }
-
-    function clearAll() {
-      if (!confirm('Limpar todos os dados da ficha ATIVA? As outras fichas não serão afetadas.')) return;
-      const fichas = carregarFichas();
-      const id = getIdAtivo();
-      if (fichas[id]) {
-        fichas[id].dados = getDefaultState();
-        salvarFichas(fichas);
-      }
-      state = getDefaultState();
-      applyState();
-      renderFichasTabs();
       syncRestoreConnection();
     }
 
@@ -17141,6 +17131,9 @@
             INT: getModValue('int'),
             SAB: getModValue('sab'),
             CAR: getModValue('car')
+          },
+          pericias: {
+            acrobacia: getPericiaBonus('acrobacia')
           },
           relacoes: _ensureRelacoes(),
           initiative: (state.battleInitiative === null || state.battleInitiative === undefined) ? null : state.battleInitiative,

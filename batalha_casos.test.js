@@ -1353,6 +1353,59 @@ testCase('Integridade', '12.3 Ficha final.html inicializa em runtime sem exceç�
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
+// 13. FLANQUEAR (DISPUTA DE ACROBACIA + BUFF +1D DE DANO)
+// ─────────────────────────────────────────────────────────────────────────────
+console.log('\n--- 13. FLANQUEAR (DISPUTA DE ACROBACIA) ---');
+
+testCase('Flanquear', '13.1 resolveDisputa vence apenas se atacante superar o defensor (empate ou derrota = nada acontece)', () => {
+  const win = E.resolveDisputa({ atkD20: 15, atkMod: 4, defD20: 12, defMod: 3 });
+  assert.strictEqual(win.atkTotal, 19);
+  assert.strictEqual(win.defTotal, 15);
+  assert.strictEqual(win.venceu, true, '19 vs 15 deve vencer a disputa');
+
+  const tie = E.resolveDisputa({ atkD20: 10, atkMod: 4, defD20: 11, defMod: 3 });
+  assert.strictEqual(tie.atkTotal, 14);
+  assert.strictEqual(tie.defTotal, 14);
+  assert.strictEqual(tie.venceu, false, 'Empate (14 vs 14) não vence a disputa');
+
+  const loss = E.resolveDisputa({ atkD20: 5, atkMod: 2, defD20: 14, defMod: 2 });
+  assert.strictEqual(loss.venceu, false, '7 vs 16 deve perder a disputa');
+});
+
+testCase('Flanquear', '13.2 Catálogo configura flanquear como disputa de Acrobacia e vitória concede +1d contabilizado no dano', () => {
+  const fs = require('fs');
+  const vm = require('vm');
+  const path = require('path');
+  const sb = { window: {} };
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'olarpg-catalog.js'), 'utf8'), sb);
+  const flq = sb.window.OLARPG_MEC_CATALOG.flanquear;
+  assert.ok(flq, 'flanquear deve existir no catálogo');
+  assert.strictEqual(flq.resolucao.tipo, 'disputa');
+  assert.strictEqual(flq.resolucao.pericia, 'acrobacia');
+  const val = E.validateMec(flq);
+  assert.strictEqual(val.erros.length, 0, 'flanquear deve passar em validateMec sem erros: ' + val.erros.join('; '));
+
+  // Simula vitória na disputa → adiciona buff_dado (+1d) e testa cálculo de dano
+  const buffs = [];
+  const ef = flq.efeitos[0];
+  E.addBuff(buffs, { tipo: ef.tipo, valor: ef.valor, duracao: ef.duracao, consome: ef.consome, texto: ef.texto });
+  assert.strictEqual(E.diceDelta(buffs, 'ataque'), 1, 'buff_dado do Flanquear deve dar delta +1');
+  const dmg = E.damageRoll({ expr: '1d8', flat: 3, buffs: buffs, kind: 'ataque', rng: () => 0.5 });
+  assert.strictEqual(dmg.expr, '2d8', '1d8 com Flanquear (+1d) deve virar 2d8');
+  assert.strictEqual(dmg.consumidos.length, 1, 'Buff do Flanquear deve ser marcado para consumo no ataque');
+});
+
+testCase('Flanquear', '13.3 Ficha final.html e bestiario.html implementam disputa de Acrobacia ponta a ponta', () => {
+  const fs = require('fs');
+  const path = require('path');
+  const fichaHtml = fs.readFileSync(path.join(__dirname, 'Ficha final.html'), 'utf8');
+  const bestHtml = fs.readFileSync(path.join(__dirname, 'bestiario.html'), 'utf8');
+  assert.ok(fichaHtml.includes('function conjurarDisputa') && fichaHtml.includes('function castConfirmarDisputa'), 'Ficha deve ter conjurarDisputa e castConfirmarDisputa');
+  assert.ok(fichaHtml.includes("getPericiaBonus('acrobacia')"), 'Ficha deve enviar/usar bônus de Acrobacia');
+  assert.ok(bestHtml.includes("c.regra === 'disputa'") && bestHtml.includes('E.resolveDisputa'), 'Bestiário deve resolver disputa de Acrobacia');
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
 // RESUMO FINAL
 // ─────────────────────────────────────────────────────────────────────────────
 console.log('\n================================================================');

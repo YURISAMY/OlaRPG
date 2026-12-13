@@ -3131,8 +3131,8 @@
   <!-- Firebase (sincronização em tempo real com os jogadores) -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-  <script src="olarpg-engine.js?v=20261213"></script>
-  <script src="olarpg-dice-fx.js?v=20261213"></script>
+  <script src="olarpg-engine.js?v=20261213b"></script>
+  <script src="olarpg-dice-fx.js?v=20261213b"></script>
   <style>
     /* ══════════════ GAVETA DE DADOS + 20 NATURAL ══════════════ */
     .dx-drawer {
@@ -10843,6 +10843,21 @@
             if (tgtP) {
               const alvoP = tgtP.name || t.name || 'Jogador';
               const tsP = Date.now();
+              if (c.regra === 'disputa') {
+                const pKey = String(c.pericia || 'acrobacia').toLowerCase();
+                const pNome = c.periciaNome || 'Acrobacia';
+                const attrKeyUp = String(c.save || 'des').toUpperCase();
+                const defModP = (tgtP.pericias && tgtP.pericias[pKey] != null)
+                  ? (parseInt(tgtP.pericias[pKey], 10) || 0)
+                  : ((tgtP.attrs && tgtP.attrs[attrKeyUp] != null) ? (parseInt(tgtP.attrs[attrKeyUp], 10) || 0) : 0);
+                const rd = E.resolveDisputa({ atkD20: c.atkD20, atkMod: c.atkMod, defMod: defModP });
+                addBattleLog(nome, 'usou <span class="log-skill-name">' + _esc(c.nome) + '</span> em ' + _esc(alvoP) + ' (PvP) — ' + _esc(pNome) + ' ' +
+                  rd.atkD20 + (rd.atkMod >= 0 ? '+' : '') + rd.atkMod + ' = <b>' + rd.atkTotal + '</b> vs ' +
+                  rd.defD20 + (rd.defMod >= 0 ? '+' : '') + rd.defMod + ' = <b>' + rd.defTotal + '</b>: ' +
+                  (rd.venceu ? '<b>flanqueou! (+1d dano no próximo ataque)</b>' : 'falhou (nada acontece)'));
+                results.push({ target: alvoP, atkD20: rd.atkD20, atkMod: rd.atkMod, atkTotal: rd.atkTotal, defD20: rd.defD20, defMod: rd.defMod, defTotal: rd.defTotal, venceu: rd.venceu, dmg: 0, efs: [] });
+                return;
+              }
               if (c.regra === 'automatico') {
                 const danoAlvo = Math.max(0, (t.dmg != null ? parseInt(t.dmg) : dano) || 0);
                 const novoHp = Math.max(0, (tgtP.hpCur || 0) - danoAlvo);
@@ -10877,6 +10892,17 @@
               return;
             }
             const alvo = m.displayName || m.name;
+            if (c.regra === 'disputa') {
+              const pNome = c.periciaNome || 'Acrobacia';
+              const defModM = (m.attributes && m.attributes[chave || 'DES']) || 0;
+              const rd = E.resolveDisputa({ atkD20: c.atkD20, atkMod: c.atkMod, defMod: defModM });
+              addBattleLog(nome, 'usou <span class="log-skill-name">' + _esc(c.nome) + '</span> em ' + _esc(alvo) + ' — ' + _esc(pNome) + ' ' +
+                rd.atkD20 + (rd.atkMod >= 0 ? '+' : '') + rd.atkMod + ' = <b>' + rd.atkTotal + '</b> vs ' +
+                rd.defD20 + (rd.defMod >= 0 ? '+' : '') + rd.defMod + ' = <b>' + rd.defTotal + '</b>: ' +
+                (rd.venceu ? '<b>flanqueou! (+1d dano no próximo ataque)</b>' : 'falhou (nada acontece)'));
+              results.push({ target: alvo, atkD20: rd.atkD20, atkMod: rd.atkMod, atkTotal: rd.atkTotal, defD20: rd.defD20, defMod: rd.defMod, defTotal: rd.defTotal, venceu: rd.venceu, dmg: 0, efs: [] });
+              return;
+            }
             if (c.regra === 'automatico') {
               const danoAlvo = Math.max(0, (t.dmg != null ? parseInt(t.dmg) : dano) || 0);
               m.hp = Math.max(0, m.hp - danoAlvo);
@@ -10907,7 +10933,7 @@
             results.push({ target: alvo, total: r.total, passou: r.passou, dmg: r.dano, killed: r.dano > 0 && m.hp === 0, efs: efs });
           });
           saveBattleState(); renderBattle();
-          playersRef.child(id).child('castResult').set({ nonce: c.nonce, skillName: c.nome, results: results });
+          playersRef.child(id).child('castResult').set({ nonce: c.nonce, skillName: c.nome, regra: c.regra || '', results: results });
           if (syncDb && currentSessionCode) {
             const cRef = syncDb.ref('sessions/' + currentSessionCode + '/combatFeed');
             const feedKey = c.nonce || ('sb_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6));
