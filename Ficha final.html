@@ -14921,6 +14921,163 @@
           fichas[id] = { nome: nomeChar, dados: importado };
           salvarFichas(fichas);
           setIdAtivo(id);
+          state = { ...getDefaultState(), ...importado };
+          applyState();
+          renderFichasTabs();
+          syncRestoreConnection();
+        } catch (err) { alert('Arquivo inválido.'); }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    // ─── GENERIC EDIT FUNCTIONS ──────────────────────────────────────────
+    function editGenericSkill(listKey, idx) {
+      if (listKey === 'passivas') {
+        editPassiva(idx);
+        return;
+      }
+      const list = getListByType(listKey);
+      if (!list || idx >= list.length) return;
+      const item = list[idx];
+      const fields = [
+        { key: 'name', label: 'Nome', type: 'text', placeholder: 'Nome' },
+        { key: 'desc', label: 'Descrição', type: 'textarea', placeholder: 'Descrição (opcional)' },
+        { key: 'tipo', label: 'Tipo', type: 'select', options: ['padrao', 'rapida', 'assinatura'] },
+        { key: 'custo', label: 'Custo', type: 'text', placeholder: listKey === 'magias' ? 'Ex: 3🔵' : 'Ex: 2🟡' },
+      ];
+      if (listKey !== 'itens') {
+        fields.push({ key: 'recurso', label: 'Recurso', type: 'select', options: ['', 'st', 'fo'] });
+      }
+      openEditModal('Editar: ' + (item.name || 'Habilidade'), item, fields, listKey, idx);
+    }
+
+    function editPassiva(idx) {
+      const item = state.passivas[idx];
+      if (!item) return;
+      const fields = [
+        { key: 'name', label: 'Nome', type: 'text', placeholder: 'Nome' },
+        { key: 'desc', label: 'Descrição', type: 'textarea', placeholder: 'Descrição (opcional)' },
+        { key: 'origem', label: 'Origem', type: 'text', placeholder: 'Ex: Marcial' },
+        { key: 'custo', label: 'Custo', type: 'text', placeholder: 'Ex: 2🟡' },
+        { key: 'recurso', label: 'Recurso', type: 'select', options: ['st', 'fo', ''] },
+      ];
+      openEditModal('Editar: ' + (item.name || 'Passiva'), item, fields, 'passivas', idx);
+    }
+
+    function editItem(idx) {
+      const item = state.itens[idx];
+      if (!item) return;
+      const fields = [
+        { key: 'name', label: 'Nome', type: 'text', placeholder: 'Nome do item' },
+        { key: 'desc', label: 'Descrição', type: 'textarea', placeholder: 'Descrição (opcional)' },
+        { key: 'categoria', label: 'Categoria', type: 'select', options: ['equipamento', 'consumivel', 'outro'] },
+        { key: 'quantidade', label: 'Quantidade', type: 'number', placeholder: '1' },
+      ];
+      openEditModal('Editar: ' + (item.name || 'Item'), item, fields, 'itens', idx);
+    }
+
+    // ─── EDIT MODAL ──────────────────────────────────────────────────────
+    let _editState = { listKey: '', index: -1 };
+
+    function openEditModal(title, item, fields, listKey, index) {
+      _editState = { listKey, index, item: { ...item } };
+      document.getElementById('edit-modal-title').textContent = title || 'Editar';
+      const container = document.getElementById('edit-modal-fields');
+      container.innerHTML = fields.map(f => {
+        const val = typeof item[f.key] !== 'undefined' ? item[f.key] : '';
+        let input;
+        if (f.type === 'textarea') {
+          input = `<textarea id="edit-field-${f.key}" rows="3"${f.placeholder ? ' placeholder="' + f.placeholder + '"' : ''}>${val}</textarea>`;
+        } else if (f.type === 'select') {
+          input = `<select id="edit-field-${f.key}">${f.options.map(o =>
+            `<option value="${o}"${val == o ? ' selected' : ''}>${o}</option>`
+          ).join('')}</select>`;
+        } else {
+          input = `<input type="${f.type || 'text'}" id="edit-field-${f.key}" value="${val}"${f.placeholder ? ' placeholder="' + f.placeholder + '"' : ''}>`;
+        }
+        return `<div class="field"><label>${f.label}</label>${input}</div>`;
+      }).join('');
+      document.getElementById('edit-modal-overlay').classList.add('open');
+    }
+
+    function closeEditModal() {
+      document.getElementById('edit-modal-overlay').classList.remove('open');
+      _editState = { listKey: '', index: -1 };
+    }
+
+    function saveEditModal() {
+      const e2 = _editState;
+      if (!e2.listKey || e2.index === -1) return;
+      const keys = Object.keys(e2.item);
+      keys.forEach(f => {
+        const el = document.getElementById('edit-field-' + f);
+        if (el) e2.item[f] = (f === 'quantidade') ? (parseInt(el.value) || 0) : el.value;
+      });
+      const list = getListByType(e2.listKey);
+      if (list && e2.index < list.length) {
+        Object.assign(list[e2.index], e2.item);
+        renderAll();
+        save();
+      }
+      closeEditModal();
+    }
+
+    function getListByType(listKey) {
+      const map = {
+        magias: 'magias', tecnicas: 'tecnicas', passivas: 'passivas', itens: 'itens',
+        skillsBase: 'tecnicas', skillsSpec: 'tecnicas',
+        magiasGerais: 'magias', tecnicasGerais: 'tecnicas', exclusivas: 'magias'
+      };
+      return state[map[listKey]] || null;
+    }
+
+    function renderAll() {
+      renderMagias();
+      renderTecnicas();
+      renderPassivas();
+      renderItens();
+    }
+
+    function openSkillEdit(listKey, idx) {
+      const list = getListByType(listKey);
+      if (!list || idx >= list.length) return;
+      const item = list[idx];
+      const hasResource = (listKey === 'skillsBase' || listKey === 'skillsSpec' || listKey === 'passivas' || listKey === 'magiasGerais' || listKey === 'tecnicasGerais' || listKey === 'exclusivas');
+      let fields = [{ key: 'name', label: 'Nome', type: 'text', placeholder: 'Nome' }];
+      fields.push({ key: 'descricao', label: 'Descrição', type: 'textarea', placeholder: 'Descrição' });
+      const fullItem = { name: item.name, descricao: item.desc || '', tipo: item.tipo || 'padrao', custo: item.custo || '', recurso: item.recurso || '' };
+      fields.push({ key: 'tipo', label: 'Tipo', type: 'select', options: ['passiva', 'rapida', 'padrao', 'assinatura'] });
+      fields.push({ key: 'custo', label: 'Custo', type: 'text', placeholder: 'Ex: 3🟡' });
+      if (hasResource) fields.push({ key: 'recurso', label: 'Recurso', type: 'select', options: ['', 'st', 'fo'] });
+      const labels = { passiva: 'Passiva', rapida: 'Rápida', padrao: 'Padrão', assinatura: '⭐ Assinatura' };
+      openEditModal('Editar: ' + item.name, fullItem, fields, listKey, idx);
+    }
+
+    function openItemEdit(idx) {
+      const item = state.itens[idx];
+      if (!item) return;
+      const fullItem = { name: item.name || '', desc: item.desc || '', categoria: item.categoria || 'outro', quantidade: item.quantidade || 1 };
+      const fields = [
+        { key: 'name', label: 'Nome', type: 'text', placeholder: 'Nome' },
+        { key: 'desc', label: 'Descrição', type: 'textarea', placeholder: 'Descrição' },
+        { key: 'categoria', label: 'Categoria', type: 'select', options: ['equipamento', 'consumivel', 'outro'] },
+        { key: 'quantidade', label: 'Quantidade', type: 'number', placeholder: '1' }
+      ];
+      openEditModal('Editar: ' + item.name, fullItem, fields, 'itens', idx);
+    }
+
+    function clearAll() {
+      if (!confirm('Limpar todos os dados da ficha ATIVA? As outras fichas não serão afetadas.')) return;
+      const fichas = carregarFichas();
+      const id = getIdAtivo();
+      if (fichas[id]) {
+        fichas[id].dados = getDefaultState();
+        salvarFichas(fichas);
+      }
+      state = getDefaultState();
+      applyState();
+      renderFichasTabs();
       syncRestoreConnection();
     }
 
