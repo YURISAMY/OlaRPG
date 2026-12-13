@@ -13726,7 +13726,9 @@
             if (partsC.length) curaInfo = '<br>Cura: <b>' + esc(partsC.join(' ')) + ' ' + stUnit + '</b>.';
           }
         }
-        regra = '<b>Habilidade de Suporte / Cura</b> · Escolha ' + (max === 1 ? 'o aliado alvo' : 'os aliados alvos') + ' que receberá os efeitos.' + curaInfo;
+        const supMaxQ = mec.alvos && mec.alvos[0] && mec.alvos[0].qtd;
+        const supMulti = supMaxQ === 'marcar' || (typeof supMaxQ === 'number' && supMaxQ > 1);
+        regra = '<b>Habilidade de Suporte / Cura</b> · Escolha ' + (supMulti ? 'os aliados alvos' : 'o aliado alvo') + ' que receberá os efeitos.' + curaInfo;
       } else if (isAut) {
         regra = '<b>Acerto automático</b> (não exige rolagem de ataque nem teste de resistência).';
         if (mec.dano && (mec.dano.dados || mec.dano.fixo)) {

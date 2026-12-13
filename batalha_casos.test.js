@@ -1332,16 +1332,17 @@ testCase('Integridade', '12.3 Ficha final.html inicializa em runtime sem exceç�
   };
   ctx.window = ctx;
   ctx.addEventListener = (ev, fn) => { if (ev === 'DOMContentLoaded') ctx._dcl.push(fn); };
+  vm.createContext(ctx);
 
   ['olarpg-engine.js', 'olarpg-catalog.js', 'olarpg-dice-fx.js', 'olarpg-weapons.js'].forEach(f => {
-    vm.runInNewContext(fs.readFileSync(path.join(__dirname, f), 'utf8'), ctx, { filename: f });
+    vm.runInContext(fs.readFileSync(path.join(__dirname, f), 'utf8'), ctx, { filename: f });
   });
   const re = /<script\b([^>]*)>([\s\S]*?)<\/script>/gi;
   let m, idx = 0;
   while ((m = re.exec(html))) {
     if (/\bsrc\s*=/.test(m[1]) || /application\/json/.test(m[1])) continue;
     idx++;
-    vm.runInNewContext(m[2], ctx, { filename: 'Ficha#script' + idx });
+    vm.runInContext(m[2], ctx, { filename: 'Ficha#script' + idx });
   }
   ctx._dcl.forEach(fn => fn());
 
@@ -1443,6 +1444,77 @@ testCase('Cura', '14.2 castConfirmarSuporte aplica cura diretamente no HP/ST do 
   assert.ok(fichaHtml.includes('playerRef.transaction((pData) =>'), 'Cura em aliado deve atualizar hpCur/stCur diretamente via Firebase transaction');
   assert.ok(fichaHtml.includes("const statAlvo = (m.cura && m.cura.em === 'st') ? 'st' : 'hp'"), 'Deve diferenciar cura de HP e cura de Stamina');
   assert.ok(fichaHtml.includes('const alvosSup = boxes().filter(o => o.checked)'), 'Deve suportar cura em múltiplos alvos (ex: Círculo de Cura)');
+});
+
+testCase('Cura', '14.3 Runtime: clicar em USAR na Cura Maior, Cura Radiante e Círculo de Cura abre modal sem exceções', () => {
+  const fs = require('fs');
+  const vm = require('vm');
+  const path = require('path');
+  const html = fs.readFileSync(path.join(__dirname, 'Ficha final.html'), 'utf8');
+  const ids = new Set([...html.matchAll(/\bid="([^"]+)"/g)].map(m => m[1]));
+  const makeEl = (id) => {
+    const el = {
+      id: id || '', value: '', textContent: '', innerHTML: '', checked: false, disabled: false,
+      style: { setProperty() {} }, dataset: {}, children: [],
+      classList: { add() {}, remove() {}, toggle() { return false; }, contains() { return false; } },
+      addEventListener() {}, removeEventListener() {}, setAttribute() {}, getAttribute() { return ''; },
+      appendChild(c) { this.children.push(c); return c; }, insertBefore(c) { this.children.unshift(c); return c; }, remove() {},
+      querySelector() { return makeEl(); }, querySelectorAll() { return []; }, closest() { return null; }, contains() { return false; },
+      getBoundingClientRect() { return { top: 0, bottom: 60, left: 0, right: 100, width: 100, height: 60 }; },
+      getContext() { return { clearRect() {}, save() {}, restore() {}, translate() {}, scale() {}, beginPath() {}, arc() {}, fill() {}, stroke() {}, moveTo() {}, lineTo() {}, closePath() {}, createRadialGradient() { return { addColorStop() {} }; }, fillText() {}, fillRect() {}, quadraticCurveTo() {}, setTransform() {} }; },
+      focus() {}, click() {}
+    };
+    el.parentElement = el;
+    return el;
+  };
+  const elMap = {};
+  ids.forEach(id => { elMap[id] = makeEl(id); });
+  const storage = {};
+  const ctx = {
+    console: { log() {}, warn() {}, error() {} },
+    setTimeout: () => 0, clearTimeout: () => {}, setInterval: () => 0, clearInterval: () => {},
+    requestAnimationFrame: () => 0, cancelAnimationFrame: () => {},
+    localStorage: { getItem: k => (k in storage ? storage[k] : null), setItem: (k, v) => { storage[k] = String(v); }, removeItem: k => { delete storage[k]; } },
+    Audio: function () { return { play: () => Promise.resolve(), pause() {}, addEventListener() {} }; },
+    BroadcastChannel: function () { return { postMessage() {}, close() {}, onmessage: null }; },
+    performance: { now: () => 0 }, innerWidth: 1280, innerHeight: 800, devicePixelRatio: 1,
+    document: {
+      readyState: 'complete', body: makeEl('body'), head: makeEl('head'), documentElement: makeEl('html'),
+      getElementById: id => elMap[id] || null, querySelector: () => makeEl(), querySelectorAll: () => [],
+      createElement: () => makeEl(), addEventListener: (ev, fn) => { if (ev === 'DOMContentLoaded') ctx._dcl.push(fn); }
+    },
+    _dcl: []
+  };
+  ctx.window = ctx;
+  ctx.addEventListener = (ev, fn) => { if (ev === 'DOMContentLoaded') ctx._dcl.push(fn); };
+  vm.createContext(ctx);
+
+  ['olarpg-engine.js', 'olarpg-catalog.js', 'olarpg-dice-fx.js', 'olarpg-weapons.js'].forEach(f => {
+    vm.runInContext(fs.readFileSync(path.join(__dirname, f), 'utf8'), ctx, { filename: f });
+  });
+  const re = /<script\b([^>]*)>([\s\S]*?)<\/script>/gi;
+  let m, idx = 0;
+  while ((m = re.exec(html))) {
+    if (/\bsrc\s*=/.test(m[1]) || /application\/json/.test(m[1])) continue;
+    idx++;
+    vm.runInContext(m[2], ctx, { filename: 'Ficha#script' + idx });
+  }
+  ctx._dcl.forEach(fn => fn());
+
+  elMap['fo-cur'].value = '20'; elMap['fo-max'].value = '20';
+  elMap['st-cur'].value = '20'; elMap['st-max'].value = '20';
+  vm.runInContext(`
+    state.magias = [
+      { name: 'Cura Maior', custo: '5🔵', recurso: 'fo', tipo: 'padrao', desc: 'Restaura 3d8 HP.' },
+      { name: 'Cura Radiante', custo: '10🔵', recurso: 'fo', tipo: 'padrao', desc: 'Restaura 4d8 + 8 HP.' },
+      { name: 'Círculo de Cura', custo: '6🔵', recurso: 'fo', tipo: 'padrao', desc: 'Restaura 2d6 HP em área.' }
+    ];
+  `, ctx);
+  [0, 1, 2].forEach(i => {
+    const before = ctx.document.body.children.length;
+    vm.runInContext('useMagia(' + i + ');', ctx);
+    assert.ok(ctx.document.body.children.length > before, 'useMagia(' + i + ') deve abrir o modal de seleção de alvo sem lançar erro');
+  });
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
