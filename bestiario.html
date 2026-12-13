@@ -9876,6 +9876,10 @@
               const htmlAtq = findHtmlAtq(m.name);
               m.atq = htmlAtq !== null ? htmlAtq : 0;
             }
+            if (m && (!m.attributes || !Object.keys(m.attributes).length)) {
+              const htmlAttrs = findHtmlAttributes(m.name);
+              if (htmlAttrs && Object.keys(htmlAttrs).length) m.attributes = htmlAttrs;
+            }
           });
         }
       } catch (e) { battleMonsters = []; }
@@ -9950,18 +9954,8 @@
         });
       }
 
-      // Parse attributes (FOR/DES/CON/INT/CAR/SAB) from the inline-style span
-      const attributes = {};
-      parent.querySelectorAll('.skill-base-row span').forEach(el => {
-        const text = el.textContent.trim();
-        if (text.includes('FOR:')) {
-          const attrRegex = /([A-ZÁÀÂÃÉÈÊÔÕÍÓÚÛÇÜ]+):\s*([+-]?\d+)/g;
-          let match;
-          while ((match = attrRegex.exec(text)) !== null) {
-            attributes[match[1]] = parseInt(match[2]);
-          }
-        }
-      });
+      // Parse attributes (FOR/DES/CON/INT/CAR/SAB) from card
+      const attributes = parseCardAttributes(parent);
 
       // Parse skills
       const skills = [];
@@ -10863,13 +10857,17 @@
         '</div>';
         html += '</div>';
 
-        // Atributos (só quando detalhado)
-        if (showDetailed) {
+        // Atributos da criatura (sempre visíveis para consulta em testes e disputas)
+        if (!Object.keys(m.attributes).length) {
+          const backfilled = findHtmlAttributes(m.name);
+          if (backfilled && Object.keys(backfilled).length) m.attributes = backfilled;
+        }
+        if (Object.keys(m.attributes).length) {
           html += '<div class="battle-meta-attr" style="margin-bottom:6px;">';
           ['FOR', 'DES', 'CON', 'INT', 'CAR', 'SAB'].forEach(function (attr) {
             if (m.attributes[attr] !== undefined) {
               const v = m.attributes[attr];
-              html += '<span>' + attr + ': <span class="attr-val">' + (v > 0 ? '+' : '') + v + '</span></span>';
+              html += '<span>' + attr + ': <span class="attr-val">' + (v >= 0 ? '+' : '') + v + '</span></span>';
             }
           });
           html += '</div>';
@@ -11121,15 +11119,20 @@
               return;
             }
             const alvo = m.displayName || m.name;
+            if (!m.attributes || !Object.keys(m.attributes).length) {
+              const backfilled = findHtmlAttributes(m.name);
+              if (backfilled && Object.keys(backfilled).length) m.attributes = backfilled;
+            }
             if (c.regra === 'disputa') {
               const pNome = c.periciaNome || 'Acrobacia';
-              const defModM = (m.attributes && m.attributes[chave || 'DES']) || 0;
+              const attrDef = (chave || 'DES').toUpperCase();
+              const defModM = (m.attributes && m.attributes[attrDef] !== undefined) ? (parseInt(m.attributes[attrDef], 10) || 0) : 0;
               const rd = E.resolveDisputa({ atkD20: c.atkD20, atkMod: c.atkMod, defMod: defModM });
               addBattleLog(nome, 'usou <span class="log-skill-name">' + _esc(c.nome) + '</span> em ' + _esc(alvo) + ' — ' + _esc(pNome) + ' ' +
-                rd.atkD20 + (rd.atkMod >= 0 ? '+' : '') + rd.atkMod + ' = <b>' + rd.atkTotal + '</b> vs ' +
+                rd.atkD20 + (rd.atkMod >= 0 ? '+' : '') + rd.atkMod + ' = <b>' + rd.atkTotal + '</b> vs ' + _esc(attrDef) + ' ' +
                 rd.defD20 + (rd.defMod >= 0 ? '+' : '') + rd.defMod + ' = <b>' + rd.defTotal + '</b>: ' +
                 (rd.venceu ? '<b>flanqueou! (+1d dano no próximo ataque)</b>' : 'falhou (nada acontece)'));
-              results.push({ target: alvo, atkD20: rd.atkD20, atkMod: rd.atkMod, atkTotal: rd.atkTotal, defD20: rd.defD20, defMod: rd.defMod, defTotal: rd.defTotal, venceu: rd.venceu, dmg: 0, efs: [] });
+              results.push({ target: alvo, atkD20: rd.atkD20, atkMod: rd.atkMod, atkTotal: rd.atkTotal, defD20: rd.defD20, defMod: rd.defMod, defTotal: rd.defTotal, defAttr: attrDef, venceu: rd.venceu, dmg: 0, efs: [] });
               return;
             }
             if (c.regra === 'automatico') {
@@ -11412,6 +11415,35 @@
         }
       }
       return 0;
+    }
+
+    function parseCardAttributes(card) {
+      const attrs = {};
+      if (!card) return attrs;
+      const candidates = card.querySelectorAll('.skill-base-row span, .skill-base-row, span, div');
+      for (let i = 0; i < candidates.length; i++) {
+        const text = (candidates[i].textContent || '').replace(/−/g, '-');
+        if (/\bFOR:\s*[+-]?\d+/i.test(text) && /\bDES:\s*[+-]?\d+/i.test(text)) {
+          const attrRegex = /\b(FOR|DES|CON|INT|CAR|SAB):\s*([+-]?\d+)/gi;
+          let match;
+          while ((match = attrRegex.exec(text)) !== null) {
+            attrs[match[1].toUpperCase()] = parseInt(match[2], 10);
+          }
+          if (Object.keys(attrs).length) break;
+        }
+      }
+      return attrs;
+    }
+
+    function findHtmlAttributes(monsterName) {
+      var cards = document.querySelectorAll('.criatura-card');
+      for (var i = 0; i < cards.length; i++) {
+        var title = cards[i].querySelector('.base-card-title');
+        if (title && title.textContent.replace(/★\s*CRIATURA\s*ÚNICA/gi, '').trim() === monsterName) {
+          return parseCardAttributes(cards[i]);
+        }
+      }
+      return {};
     }
 
     function findHtmlAtq(monsterName) {

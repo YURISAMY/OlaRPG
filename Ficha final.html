@@ -6700,10 +6700,10 @@
   <!-- Firebase (sincronização em tempo real com o Mestre) -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-  <script src="olarpg-engine.js?v=20261213d"></script>
+  <script src="olarpg-engine.js?v=20261213e"></script>
   <script src="olarpg-catalog.js"></script>
-  <script src="olarpg-dice-fx.js?v=20261213d"></script>
-  <script src="olarpg-weapons.js?v=20261213d"></script>
+  <script src="olarpg-dice-fx.js?v=20261213e"></script>
+  <script src="olarpg-weapons.js?v=20261213e"></script>
   <style>
     /* ══════════════ GAVETA DE DADOS + 20 NATURAL ══════════════ */
     .dx-drawer {
@@ -13153,7 +13153,8 @@
     function wpnDisparar(o) {
       const nonce = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
       const hitOnlyIds = (state.buffs || []).filter(b => b && b.consome === 'proximo_acerto').map(b => b.id);
-      wpnPending = { nonce: nonce, d20: o.d20, groups: o.dm.groups, flat: o.dm.flat, dmgText: o.dm.text || '', consumidos: o.consumidos || o.dm.consumidos || [], consumidosOnHit: hitOnlyIds, label: (o.d20 === 20 ? 'Dano crítico · ' : 'Dano · ') + o.nome, recuperaStOnKill: o.recuperaStOnKill || 0, critEffect: o.critEffect || '' };
+      const hasVampBuff = (state.buffs || []).some(b => b && (b.chave === 'lamina_vampirica' || /l[âa]mina\s*vamp[íi]rica/i.test((b.texto || '') + ' ' + (b.chave || ''))));
+      wpnPending = { nonce: nonce, d20: o.d20, groups: o.dm.groups, flat: o.dm.flat, dmgText: o.dm.text || '', consumidos: o.consumidos || o.dm.consumidos || [], consumidosOnHit: hitOnlyIds, vampiricHeal: hasVampBuff, label: (o.d20 === 20 ? 'Dano crítico · ' : 'Dano · ') + o.nome, recuperaStOnKill: o.recuperaStOnKill || 0, critEffect: o.critEffect || '' };
       const send = () => {
         if (!syncRef) return;
         syncRef.child('atk').set({
@@ -13348,9 +13349,15 @@
       const item = state[cat] && state[cat][i];
       if (!item) return false;
       if (!item.mec) enrichSpell(item);
-      // Atualiza mec antigo salvo no localStorage caso Flanquear tenha mudado para disputa
+      // Atualiza mec antigo salvo no localStorage caso Flanquear ou Lâmina Vampírica tenham sido atualizados
       if (item.mec && (item.mec.id === 'flanquear' || String(item.name || '').toLowerCase().trim() === 'flanquear') && (!item.mec.resolucao || item.mec.resolucao.tipo !== 'disputa') && window.OLARPG_MEC_CATALOG && window.OLARPG_MEC_CATALOG.flanquear) {
         item.mec = JSON.parse(JSON.stringify(window.OLARPG_MEC_CATALOG.flanquear));
+      }
+      if (item.mec && (item.mec.id === 'lamina-vampirica' || /l[âa]mina\s*vamp[íi]rica/i.test(String(item.name || ''))) && window.OLARPG_MEC_CATALOG && window.OLARPG_MEC_CATALOG['lamina-vampirica']) {
+        const ef0 = item.mec.efeitos && item.mec.efeitos[0];
+        if (!ef0 || ef0.tipo === 'efeito_livre') {
+          item.mec = JSON.parse(JSON.stringify(window.OLARPG_MEC_CATALOG['lamina-vampirica']));
+        }
       }
       const a = _mecAtaque(item);
       if (!a) { const sv = conjurarSave(cat, i); if (sv) return sv; const aut = conjurarAutomatico(cat, i); if (aut) return aut; const disp = conjurarDisputa(cat, i); if (disp) return disp; return conjurarNenhuma(cat, i); }  // ataque → save → automatico → disputa → suporte/buff
@@ -14260,7 +14267,7 @@
               duracao: ef.duracao || null,
               texto: ef.texto || (ef.tipo === 'buff_dado' ? '+' + ef.valor + 'd dano' : item.name),
               consome: ef.consome || null,
-              chave: ef.tipo + ':' + (ef.texto || item.name),
+              chave: ef.chave || (ef.tipo + ':' + (ef.texto || item.name)),
               manutencao: ef.manutencao || m.manutencao || null
             });
           });
@@ -14578,11 +14585,29 @@
           refreshUseButtons();
           syncPushState(true);
         }
+        let vampTxt = '';
+        if (p.vampiricHeal && r.dmg > 0) {
+          const curaVamp = Math.floor(r.dmg / 2);
+          if (curaVamp > 0) {
+            const hpCurEl = document.getElementById('hp-cur');
+            const hpMaxEl = document.getElementById('hp-max');
+            const hpCur = parseFloat(hpCurEl?.value) || 0;
+            const hpMax = parseFloat(hpMaxEl?.value) || 0;
+            const novoHp = hpMax > 0 ? Math.min(hpMax, hpCur + curaVamp) : (hpCur + curaVamp);
+            const ganhoVamp = Math.max(0, novoHp - hpCur);
+            if (hpCurEl) hpCurEl.value = novoHp;
+            updateBar('hp');
+            if (ganhoVamp > 0) resourceFx('hp', ganhoVamp, _pct(hpCur, hpMax), _pct(novoHp, hpMax));
+            save();
+            syncPushState(true);
+            vampTxt = ' · 🩸 +' + (ganhoVamp > 0 ? ganhoVamp : curaVamp) + ' HP (Lâmina Vampírica)';
+          }
+        }
         if (r.dmg > 0 && window.OlaDiceFX) {
           window.OlaDiceFX.setDamage({ total: r.dmg, text: p.dmgText || '', target: r.target, crit: p.d20 === 20 });
         }
         const efsTxt = (Array.isArray(r.efs) && r.efs.length) ? (' · Aplicou: ' + r.efs.join(', ')) : '';
-        msg = (p.d20 === 20 ? '💥 CRÍTICO! ' : '🎯 Acertou ') + r.target + ' — ' + r.dmg + ' de dano' + (r.killed && p.recuperaStOnKill ? ' (+2🟡)' : '') + efsTxt + (p.d20 === 20 && p.critEffect && !efsTxt ? ' · Efeito da arma: ' + p.critEffect : '') + '.';
+        msg = (p.d20 === 20 ? '💥 CRÍTICO! ' : '🎯 Acertou ') + r.target + ' — ' + r.dmg + ' de dano' + vampTxt + (r.killed && p.recuperaStOnKill ? ' (+2🟡)' : '') + efsTxt + (p.d20 === 20 && p.critEffect && !efsTxt ? ' · Efeito da arma: ' + p.critEffect : '') + '.';
       }
       else {
         if (p.consumidos && p.consumidos.length && window.OlaEngine) {
