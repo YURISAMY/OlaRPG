@@ -407,6 +407,122 @@
       line-height: 1.5;
     }
 
+    .bestiary-tools-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      max-width: 780px;
+      margin: 0 auto 16px;
+    }
+
+    .bestiary-search-wrap {
+      position: relative;
+      flex: 1 1 300px;
+      max-width: 460px;
+    }
+
+    .bestiary-search-icon {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 13px;
+      opacity: 0.65;
+      pointer-events: none;
+    }
+
+    .bestiary-search-input {
+      width: 100%;
+      background: rgba(0, 0, 0, 0.52);
+      border: 1px solid rgba(201, 146, 26, 0.32);
+      border-radius: 4px;
+      color: #f5ead6;
+      font-family: 'Crimson Pro', serif;
+      font-size: 15px;
+      padding: 8px 34px 8px 34px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      box-sizing: border-box;
+    }
+
+    .bestiary-search-input::placeholder {
+      color: rgba(245, 234, 214, 0.4);
+    }
+
+    .bestiary-search-input:focus {
+      border-color: #e8b84b;
+      box-shadow: 0 0 12px rgba(201, 146, 26, 0.22);
+    }
+
+    .bestiary-search-clear {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: transparent;
+      border: none;
+      color: rgba(245, 234, 214, 0.55);
+      font-size: 16px;
+      line-height: 1;
+      cursor: pointer;
+      padding: 2px 6px;
+      display: none;
+    }
+
+    .bestiary-search-clear:hover {
+      color: #f5ead6;
+    }
+
+    .bestiary-sort-select {
+      background: rgba(0, 0, 0, 0.52);
+      border: 1px solid rgba(201, 146, 26, 0.32);
+      border-radius: 4px;
+      color: #f5ead6;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      padding: 9px 12px;
+      cursor: pointer;
+      outline: none;
+      text-transform: uppercase;
+      transition: border-color 0.2s;
+    }
+
+    .bestiary-sort-select:focus,
+    .bestiary-sort-select:hover {
+      border-color: #e8b84b;
+    }
+
+    .bestiary-sort-select option {
+      background: #14111a;
+      color: #f5ead6;
+    }
+
+    .bestiary-count-badge {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      color: rgba(245, 234, 214, 0.55);
+      text-transform: uppercase;
+      padding: 6px 10px;
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 4px;
+      white-space: nowrap;
+    }
+
+    .bestiary-empty-msg {
+      display: none;
+      text-align: center;
+      padding: 40px 20px;
+      color: rgba(245, 234, 214, 0.55);
+      font-family: 'Cinzel', serif;
+      font-size: 15px;
+      letter-spacing: 0.05em;
+    }
+
     .criatura-filter-bar {
       display: flex;
       gap: 8px;
@@ -4841,6 +4957,24 @@
   </div>
 
   <div class="tab-content active" id="tab-bestiary">
+    <div class="bestiary-tools-bar">
+      <div class="bestiary-search-wrap">
+        <span class="bestiary-search-icon">🔍</span>
+        <input type="text" id="bestiary-search-input" class="bestiary-search-input"
+          placeholder="Pesquisar criatura por nome, espécie ou habilidade..."
+          oninput="onBestiarySearchInput()" onkeydown="if(event.key==='Escape'){clearBestiarySearch();}">
+        <button type="button" id="bestiary-search-clear" class="bestiary-search-clear"
+          onclick="clearBestiarySearch()" title="Limpar pesquisa">×</button>
+      </div>
+      <select id="bestiary-sort-select" class="bestiary-sort-select" onchange="sortBestiaryCards(this.value)"
+        title="Ordenar criaturas">
+        <option value="default">↕ Ordem Padrão</option>
+        <option value="az">🔤 Alfabética (A → Z)</option>
+        <option value="za">🔤 Alfabética (Z → A)</option>
+      </select>
+      <span id="bestiary-count-badge" class="bestiary-count-badge"></span>
+    </div>
+
     <div class="criatura-filter-bar">
       <button class="criatura-filter-btn active" onclick="filterCriaturas(&#39;all&#39;,this)">TODAS</button>
       <button class="criatura-filter-btn" onclick="filterCriaturas(&#39;besta&#39;,this)">🐸 Bestas</button>
@@ -9545,9 +9679,23 @@
       if (tab === 'battle') renderBattle();
     }
 
-    /* ── FILTER ── */
+    /* ── FILTER, SEARCH & SORT ── */
     let activeCategoryFilter = 'all';
     let activeDifficultyFilter = 'all';
+    let activeSearchQuery = '';
+    let activeSortMode = 'default';
+
+    function ensureBestiaryCardOrder() {
+      const cards = document.querySelectorAll('#criaturas-container .criatura-card');
+      cards.forEach((card, idx) => {
+        if (card.dataset.origOrder === undefined) card.dataset.origOrder = String(idx);
+      });
+    }
+
+    function getCardTitleText(card) {
+      const t = card.querySelector('.base-card-title');
+      return (t ? t.textContent : '').trim();
+    }
 
     function normalizeFilterText(text) {
       return (text || '')
@@ -9570,15 +9718,80 @@
       return 'unknown';
     }
 
+    function onBestiarySearchInput() {
+      const inp = document.getElementById('bestiary-search-input');
+      activeSearchQuery = inp ? inp.value.trim() : '';
+      const clr = document.getElementById('bestiary-search-clear');
+      if (clr) clr.style.display = activeSearchQuery ? 'block' : 'none';
+      applyBestiaryFilters();
+    }
+
+    function clearBestiarySearch() {
+      const inp = document.getElementById('bestiary-search-input');
+      if (inp) { inp.value = ''; inp.focus(); }
+      activeSearchQuery = '';
+      const clr = document.getElementById('bestiary-search-clear');
+      if (clr) clr.style.display = 'none';
+      applyBestiaryFilters();
+    }
+
+    function sortBestiaryCards(mode) {
+      activeSortMode = mode || 'default';
+      ensureBestiaryCardOrder();
+      const container = document.getElementById('criaturas-container');
+      if (!container) return;
+      const cards = Array.from(container.querySelectorAll('.criatura-card'));
+      cards.sort((a, b) => {
+        if (activeSortMode === 'az') {
+          return getCardTitleText(a).localeCompare(getCardTitleText(b), 'pt-BR', { sensitivity: 'base' });
+        }
+        if (activeSortMode === 'za') {
+          return getCardTitleText(b).localeCompare(getCardTitleText(a), 'pt-BR', { sensitivity: 'base' });
+        }
+        return (parseInt(a.dataset.origOrder, 10) || 0) - (parseInt(b.dataset.origOrder, 10) || 0);
+      });
+      cards.forEach(c => container.appendChild(c));
+      playAudioSafe('sons/folhear.mp3', 0.15);
+    }
+
     function applyBestiaryFilters() {
+      ensureBestiaryCardOrder();
       const cards = document.querySelectorAll('#criaturas-container .criatura-card');
+      const qNorm = normalizeFilterText(activeSearchQuery);
+      let visibleCount = 0;
       cards.forEach(card => {
         const matchCategory = activeCategoryFilter === 'all' || card.dataset.cat === activeCategoryFilter;
         const cardDifficulty = getCardDifficulty(card);
         const matchDifficulty = activeDifficultyFilter === 'all' || cardDifficulty === activeDifficultyFilter;
-        card.classList.toggle('hidden', !(matchCategory && matchDifficulty));
+        const matchSearch = !qNorm || normalizeFilterText(card.textContent).indexOf(qNorm) !== -1;
+        const show = matchCategory && matchDifficulty && matchSearch;
+        card.classList.toggle('hidden', !show);
+        if (show) visibleCount++;
       });
+      const badge = document.getElementById('bestiary-count-badge');
+      if (badge) {
+        badge.textContent = visibleCount === cards.length
+          ? (cards.length + ' criaturas')
+          : (visibleCount + ' / ' + cards.length + ' criaturas');
+      }
+      let emptyEl = document.getElementById('bestiary-empty-msg');
+      if (!emptyEl) {
+        const container = document.getElementById('criaturas-container');
+        if (container && container.parentNode) {
+          emptyEl = document.createElement('div');
+          emptyEl.id = 'bestiary-empty-msg';
+          emptyEl.className = 'bestiary-empty-msg';
+          emptyEl.textContent = 'Nenhuma criatura encontrada com os filtros atuais.';
+          container.parentNode.insertBefore(emptyEl, container.nextSibling);
+        }
+      }
+      if (emptyEl) emptyEl.style.display = visibleCount === 0 ? 'block' : 'none';
     }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      ensureBestiaryCardOrder();
+      applyBestiaryFilters();
+    });
 
     function filterCriaturas(filter, btn) {
       activeCategoryFilter = filter;
