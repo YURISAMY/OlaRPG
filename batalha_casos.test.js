@@ -1040,6 +1040,143 @@ testCase('Dados FX', '9.4 Ficha final.html e bestiario.html disparam setDamage({
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
+// 10. JANELA DE TESTE SURPRESA (QUICK TIME EVENT)
+// ─────────────────────────────────────────────────────────────────────────────
+console.log('\n--- 10. JANELA DE TESTE SURPRESA (QTE) ---');
+
+testCase('QTE', '10.1 resolveQteCheck avalia corretamente sucesso, falha, 20 natural e 1 natural contra CD', () => {
+  const pass = E.resolveQteCheck({ d20: 11, mod: 3, cd: 14 });
+  assert.strictEqual(pass.total, 14);
+  assert.strictEqual(pass.passed, true);
+
+  const fail = E.resolveQteCheck({ d20: 10, mod: 3, cd: 14 });
+  assert.strictEqual(fail.total, 13);
+  assert.strictEqual(fail.passed, false);
+
+  const nat20 = E.resolveQteCheck({ d20: 20, mod: -2, cd: 30 });
+  assert.strictEqual(nat20.passed, true, '20 Natural sempre passa no QTE');
+  assert.strictEqual(nat20.nat20, true);
+
+  const nat1 = E.resolveQteCheck({ d20: 1, mod: 25, cd: 5 });
+  assert.strictEqual(nat1.passed, false, '1 Natural sempre falha no QTE');
+  assert.strictEqual(nat1.nat1, true);
+});
+
+testCase('QTE', '10.2 summarizeQte classifica corretamente quem passou, quem falhou e quem perdeu a janela', () => {
+  const sum = E.summarizeQte({
+    participants: {
+      p1: { name: 'Novak' },
+      p2: { name: 'Gota' },
+      p3: { name: 'Jorge' }
+    },
+    responses: {
+      p1: { name: 'Novak', d20: 15, mod: 4, total: 19, passed: true, reactionMs: 1200 },
+      p2: { name: 'Gota', d20: 6, mod: 2, total: 8, passed: false, reactionMs: 2400 }
+    }
+  });
+  assert.strictEqual(sum.passed.length, 1);
+  assert.strictEqual(sum.passed[0].name, 'Novak');
+  assert.strictEqual(sum.failed.length, 1);
+  assert.strictEqual(sum.failed[0].name, 'Gota');
+  assert.strictEqual(sum.missed.length, 1);
+  assert.strictEqual(sum.missed[0].name, 'Jorge');
+});
+
+testCase('QTE', '10.3 Bestiário e Ficha têm janela lateral QTE, alerta.mp3, modal TESTE SURPRESA! e log qte_summary', () => {
+  const fs = require('fs');
+  const path = require('path');
+  const bestHtml = fs.readFileSync(path.join(__dirname, 'bestiario.html'), 'utf8');
+  const fichaHtml = fs.readFileSync(path.join(__dirname, 'Ficha final.html'), 'utf8');
+  assert.ok(bestHtml.includes('id="qte-drawer"') && bestHtml.includes('lancarTesteSurpresa'), 'Bestiário deve possuir gaveta lateral QTE');
+  assert.ok(bestHtml.includes('sons/alerta.mp3') && fichaHtml.includes('sons/alerta.mp3'), 'Ambos devem tocar sons/alerta.mp3');
+  assert.ok(fichaHtml.includes('TESTE SURPRESA!') && fichaHtml.includes('REALIZAR TESTE'), 'Ficha deve exibir TESTE SURPRESA! e botão REALIZAR TESTE');
+  assert.ok(fichaHtml.includes("item.type === 'qte_summary'"), 'Logs de informação da ficha devem renderizar qte_summary');
+});
+
+testCase('QTE', '10.4 Teste Surpresa direcionado (1 ou alguns jogadores) filtra por targetIds e resume só os alvos', () => {
+  const fs = require('fs');
+  const path = require('path');
+  const bestHtml = fs.readFileSync(path.join(__dirname, 'bestiario.html'), 'utf8');
+  const fichaHtml = fs.readFileSync(path.join(__dirname, 'Ficha final.html'), 'utf8');
+  assert.ok(bestHtml.includes('id="qte-targets-list"') && bestHtml.includes('targetIds: targetIds'), 'Bestiário deve permitir selecionar jogadores alvo e enviar targetIds');
+  assert.ok(fichaHtml.includes('q.targetIds.includes(state.syncId)'), 'Ficha deve ignorar QTE quando não estiver em targetIds');
+
+  const sum = E.summarizeQte({
+    participants: { p2: { name: 'Gota' } },
+    responses: {}
+  });
+  assert.strictEqual(sum.missed.length, 1);
+  assert.strictEqual(sum.missed[0].name, 'Gota');
+});
+
+testCase('QTE', '10.5 Focos de Luz coletados somam +1 cada no Teste Surpresa e explodem em faíscas douradas', () => {
+  const semFocos = E.resolveQteCheck({ d20: 10, mod: 2, orbsBonus: 0, cd: 15 });
+  assert.strictEqual(semFocos.passed, false);
+  const comFocos = E.resolveQteCheck({ d20: 10, mod: 2, orbsBonus: 3, cd: 15 });
+  assert.strictEqual(comFocos.total, 15);
+  assert.strictEqual(comFocos.orbsBonus, 3);
+  assert.strictEqual(comFocos.passed, true, '3 Focos de Luz (+3) devem virar o teste em sucesso');
+
+  const fs = require('fs');
+  const path = require('path');
+  const bestHtml = fs.readFileSync(path.join(__dirname, 'bestiario.html'), 'utf8');
+  const fichaHtml = fs.readFileSync(path.join(__dirname, 'Ficha final.html'), 'utf8');
+  assert.ok(bestHtml.includes('id="qte-orbs"') && bestHtml.includes('orbsCount: orbsCount'), 'Bestiário deve configurar número de Focos de Luz');
+  assert.ok(fichaHtml.includes('_qteSpawnOrbs') && fichaHtml.includes('_qteBurstGoldSparks'), 'Ficha deve gerar Focos de Luz e explosão de faíscas douradas');
+});
+
+testCase('QTE', '10.6 Focos Malignos subtraem -1 cada do Teste Surpresa e explodem em sorriso maligno de fumaça', () => {
+  const res = E.resolveQteCheck({ d20: 12, mod: 3, orbsBonus: -2, cd: 14 });
+  assert.strictEqual(res.total, 13);
+  assert.strictEqual(res.orbsBonus, -2);
+  assert.strictEqual(res.passed, false, '2 Focos Malignos (-2) devem derrubar o total de 15 para 13 e falhar contra CD 14');
+
+  const fs = require('fs');
+  const path = require('path');
+  const bestHtml = fs.readFileSync(path.join(__dirname, 'bestiario.html'), 'utf8');
+  const fichaHtml = fs.readFileSync(path.join(__dirname, 'Ficha final.html'), 'utf8');
+  assert.ok(bestHtml.includes('id="qte-cursed-orbs"') && bestHtml.includes('cursedOrbsCount: cursedOrbsCount'), 'Bestiário deve configurar Focos Malignos');
+  assert.ok(fichaHtml.includes('_qteBurstEvilSmile') && fichaHtml.includes('qte-evil-smile'), 'Ficha deve renderizar sorriso maligno de fumaça nos Focos Malignos');
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 11. QUADRO DE EVENTOS (BARRA DE PROGRESSO LAVA + AÇÕES NARRATIVAS)
+// ─────────────────────────────────────────────────────────────────────────────
+console.log('\n--- 11. QUADRO DE EVENTOS (BARRA DE LAVA) ---');
+
+testCase('Eventos', '11.1 applyEventDelta acumula testes até a meta (ex: 40), respeita piso 0 e marca completed', () => {
+  const s1 = E.applyEventDelta({ current: 0, target: 40, delta: 15 });
+  assert.strictEqual(s1.current, 15);
+  assert.strictEqual(s1.completed, false);
+
+  // Perda de 1d10 ao levar golpe (ex: -8)
+  const s2 = E.applyEventDelta({ current: s1.current, target: 40, delta: -8 });
+  assert.strictEqual(s2.current, 7);
+  assert.strictEqual(s2.completed, false);
+
+  // Subtração maior que o atual não fica negativa
+  const sFloor = E.applyEventDelta({ current: 4, target: 40, delta: -10 });
+  assert.strictEqual(sFloor.current, 0);
+
+  // Atingir ou ultrapassar 40 conclui o evento
+  const sDone = E.applyEventDelta({ current: 34, target: 40, delta: 12 });
+  assert.strictEqual(sDone.current, 40);
+  assert.strictEqual(sDone.pct, 100);
+  assert.strictEqual(sDone.completed, true);
+});
+
+testCase('Eventos', '11.2 Bestiário tem gaveta lateral de Evento com dados/ações e Ficha renderiza barra lava sem vazar total', () => {
+  const fs = require('fs');
+  const path = require('path');
+  const bestHtml = fs.readFileSync(path.join(__dirname, 'bestiario.html'), 'utf8');
+  const fichaHtml = fs.readFileSync(path.join(__dirname, 'Ficha final.html'), 'utf8');
+  assert.ok(bestHtml.includes('id="evt-drawer"') && bestHtml.includes('rolarDadoEvento(10)'), 'Bestiário deve ter gaveta de evento com atalho d10');
+  assert.ok(bestHtml.includes('carregarPresetDragao'), 'Bestiário deve incluir preset rápido das ações de exemplo');
+  assert.ok(fichaHtml.includes('id="event-bar-dock"') || fichaHtml.includes("dock.id = 'event-bar-dock'"), 'Ficha deve criar barra de evento no rodapé');
+  assert.ok(fichaHtml.includes('evtd-lava-fill') && fichaHtml.includes('evtd-act-tip'), 'Ficha deve renderizar barra lava e tooltips nas ações de evento');
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
 // RESUMO FINAL
 // ─────────────────────────────────────────────────────────────────────────────
 console.log('\n================================================================');

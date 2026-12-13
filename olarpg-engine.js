@@ -570,10 +570,89 @@
     return { erros: err, avisos: warn };
   }
 
+  /* ───────── Quick Time Event (Teste Surpresa / Janela de Teste) ───────── */
+  function resolveQteCheck(o) {
+    o = o || {};
+    var mod = parseInt(o.mod, 10) || 0;
+    var orbsBonus = parseInt(o.orbsBonus, 10) || 0;
+    var cd = parseInt(o.cd, 10) || 10;
+    var d20 = (o.d20 != null) ? (parseInt(o.d20, 10) || 1) : (1 + Math.floor((o.rng || Math.random)() * 20));
+    if (d20 < 1) d20 = 1;
+    if (d20 > 20) d20 = 20;
+    var total = d20 + mod + orbsBonus;
+    var nat20 = d20 === 20;
+    var nat1 = d20 === 1;
+    var passed = nat20 || (!nat1 && total >= cd);
+    return { d20: d20, mod: mod, orbsBonus: orbsBonus, cd: cd, total: total, passed: passed, nat20: nat20, nat1: nat1 };
+  }
+
+  function summarizeQte(o) {
+    o = o || {};
+    var participants = o.participants || {};
+    var responses = o.responses || {};
+    var passed = [], failed = [], missed = [];
+    var seen = {};
+
+    Object.keys(participants).forEach(function (id) {
+      seen[id] = true;
+      var p = participants[id] || {};
+      var r = responses[id];
+      if (!r) {
+        missed.push({ id: id, name: p.name || 'Jogador' });
+      } else {
+        var entry = {
+          id: id,
+          name: r.name || p.name || 'Jogador',
+          d20: r.d20,
+          mod: r.mod || 0,
+          total: r.total,
+          passed: !!r.passed,
+          nat20: !!r.nat20,
+          nat1: !!r.nat1,
+          reactionMs: r.reactionMs || 0
+        };
+        if (entry.passed) passed.push(entry); else failed.push(entry);
+      }
+    });
+
+    // Inclui respostas de quem conectou logo após o início
+    Object.keys(responses).forEach(function (id) {
+      if (seen[id]) return;
+      var r = responses[id];
+      if (!r) return;
+      var entry = {
+        id: id,
+        name: r.name || 'Jogador',
+        d20: r.d20,
+        mod: r.mod || 0,
+        total: r.total,
+        passed: !!r.passed,
+        nat20: !!r.nat20,
+        nat1: !!r.nat1,
+        reactionMs: r.reactionMs || 0
+      };
+      if (entry.passed) passed.push(entry); else failed.push(entry);
+    });
+
+    return { passed: passed, failed: failed, missed: missed };
+  }
+
+  /* ───────── Quadro de Eventos (Barra de Progresso Acumulada) ───────── */
+  function applyEventDelta(o) {
+    o = o || {};
+    var target = Math.max(1, parseInt(o.target, 10) || 1);
+    var cur = Math.max(0, parseInt(o.current, 10) || 0);
+    var delta = parseInt(o.delta, 10) || 0;
+    var next = Math.max(0, Math.min(target, cur + delta));
+    var pct = Math.round((next / target) * 1000) / 10;
+    return { current: next, target: target, delta: delta, pct: pct, completed: next >= target };
+  }
+
   return { ELEMENTOS: ELEMENTOS, DURACAO_PADRAO: DURACAO_PADRAO, ALCANCE_PADRAO: ALCANCE_PADRAO, TETO_DADOS: TETO_DADOS, MIN_DADOS: MIN_DADOS,
     parseExpr: parseExpr, fmt: fmt, applyModifiers: applyModifiers, roll: roll, temDados: temDados,
     diceDelta: diceDelta, addBuff: addBuff, tickTurn: tickTurn, removeBuffs: removeBuffs, damageRoll: damageRoll,
     cdMagica: cdMagica, cdFisica: cdFisica, resolveCD: resolveCD, rollSave: rollSave, applySave: applySave,
     taxaSt: taxaSt, scaleSpell: scaleSpell, danoExpr: danoExpr, composeDano: composeDano, resolveSaveAlvo: resolveSaveAlvo, efeitosAlvo: efeitosAlvo, validateMec: validateMec,
-    rollD20: rollD20, resolveMonsterAttack: resolveMonsterAttack, parseMonsterSkill: parseMonsterSkill, resolveQuickCheck: resolveQuickCheck };
+    rollD20: rollD20, resolveMonsterAttack: resolveMonsterAttack, parseMonsterSkill: parseMonsterSkill, resolveQuickCheck: resolveQuickCheck,
+    resolveQteCheck: resolveQteCheck, summarizeQte: summarizeQte, applyEventDelta: applyEventDelta };
 });

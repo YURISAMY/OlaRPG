@@ -101,8 +101,9 @@
     .topbar-links {
       display: flex;
       align-items: center;
+      flex-wrap: wrap;
       gap: 6px;
-      overflow-x: auto;
+      overflow: visible;
       padding: 2px 0;
     }
 
@@ -2724,6 +2725,406 @@
       .desk-col {
         max-height: none;
       }
+    }
+
+    /* ══════════════ JANELA DE TESTE SURPRESA (QTE) ══════════════ */
+    .qte-drawer {
+      --qte-w: min(345px, 92vw);
+      position: fixed;
+      top: 158px;
+      right: 0;
+      z-index: 1115;
+      display: flex;
+      align-items: flex-start;
+      transform: translateX(var(--qte-w));
+      transition: transform 0.34s cubic-bezier(0.22, 0.9, 0.3, 1);
+      pointer-events: none;
+    }
+    .qte-drawer.open { transform: translateX(0); }
+    .qte-handle {
+      pointer-events: auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      padding: 10px 7px;
+      background: linear-gradient(180deg, rgba(95, 16, 22, 0.96), rgba(38, 9, 13, 0.97));
+      border: 1px solid rgba(255, 92, 92, 0.65);
+      border-right: none;
+      border-radius: 10px 0 0 10px;
+      color: #ffd0d0;
+      font-family: 'Cinzel', serif;
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      writing-mode: vertical-rl;
+      text-orientation: mixed;
+      cursor: pointer;
+      box-shadow: -4px 4px 18px rgba(0, 0, 0, 0.65), 0 0 14px rgba(220, 45, 55, 0.28);
+      transition: all 0.2s;
+    }
+    .qte-handle:hover {
+      background: linear-gradient(180deg, rgba(135, 22, 30, 0.98), rgba(55, 12, 18, 0.98));
+      border-color: #ff7b7b;
+      color: #fff2f2;
+    }
+    .qte-handle .qte-ico { writing-mode: horizontal-tb; font-size: 14px; }
+    .qte-panel {
+      pointer-events: auto;
+      width: var(--qte-w);
+      max-height: calc(100vh - 180px);
+      overflow-y: auto;
+      background: linear-gradient(180deg, rgba(22, 11, 16, 0.97), rgba(11, 8, 14, 0.98));
+      border: 1px solid rgba(255, 92, 92, 0.55);
+      border-right: none;
+      border-radius: 0 0 0 12px;
+      padding: 14px 16px;
+      box-shadow: -8px 12px 34px rgba(0, 0, 0, 0.8);
+      color: #f0e3cc;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+    .qte-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(255, 92, 92, 0.3);
+      padding-bottom: 8px;
+    }
+    .qte-title {
+      font-family: 'Cinzel', serif;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      color: #ff7c7c;
+      text-transform: uppercase;
+    }
+    .qte-close {
+      background: transparent;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: #cbbba0;
+      border-radius: 5px;
+      width: 24px;
+      height: 24px;
+      cursor: pointer;
+      font-size: 12px;
+    }
+    .qte-close:hover { border-color: #ff7c7c; color: #fff; }
+    .qte-field { display: flex; flex-direction: column; gap: 5px; }
+    .qte-field label {
+      font-family: 'Cinzel', serif;
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #d9b88c;
+    }
+    .qte-field select, .qte-field input {
+      width: 100%;
+      padding: 7px 10px;
+      border-radius: 6px;
+      border: 1px solid rgba(201, 146, 26, 0.4);
+      background: rgba(10, 9, 15, 0.9);
+      color: #f6ead4;
+      font-family: 'Crimson Pro', serif;
+      font-size: 15px;
+      outline: none;
+    }
+    .qte-field select:focus, .qte-field input:focus { border-color: #ff7c7c; }
+    .qte-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .qte-presets { display: flex; gap: 4px; flex-wrap: wrap; }
+    .qte-pre-btn {
+      flex: 1;
+      padding: 3px 6px;
+      border-radius: 4px;
+      border: 1px solid rgba(201, 146, 26, 0.3);
+      background: rgba(201, 146, 26, 0.08);
+      color: #e6d1a3;
+      font-family: 'Cinzel', serif;
+      font-size: 10px;
+      cursor: pointer;
+    }
+    .qte-pre-btn:hover { background: rgba(201, 146, 26, 0.25); color: #fff; }
+    .qte-launch-btn {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 8px;
+      border: 1px solid #ff6b6b;
+      background: linear-gradient(135deg, #b81d24, #7a0e14);
+      color: #fff6e6;
+      font-family: 'Cinzel', serif;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 4px 16px rgba(184, 29, 36, 0.45);
+      transition: all 0.18s;
+    }
+    .qte-launch-btn:hover:not(:disabled) {
+      filter: brightness(1.14);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 22px rgba(255, 70, 70, 0.55);
+    }
+    .qte-launch-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .qte-live {
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 92, 92, 0.35);
+      background: rgba(8, 6, 12, 0.72);
+    }
+    .qte-live.show { display: flex; }
+    .qte-live-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: 'Cinzel', serif;
+      font-size: 11px;
+      color: #ff9c9c;
+    }
+    .qte-bar-track {
+      width: 100%;
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      overflow: hidden;
+    }
+    .qte-bar-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #ff3b3b, #f3c358);
+      transition: width 0.1s linear;
+    }
+    .qte-res-list { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+    .qte-res-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px 8px;
+      border-radius: 5px;
+      background: rgba(255, 255, 255, 0.04);
+    }
+    .qte-res-row.pass { border-left: 3px solid #4ae290; color: #c7ffe0; }
+    .qte-res-row.fail { border-left: 3px solid #ff5a5a; color: #ffd0d0; }
+    .qte-res-row.miss { border-left: 3px solid #8c8299; color: #a79db4; }
+    .qte-res-row.wait { border-left: 3px solid #f3c358; color: #f6e4b8; }
+    .qte-targets-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+    .qte-targets-actions { display: flex; gap: 4px; }
+    .qte-targets-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      max-height: 112px;
+      overflow-y: auto;
+      padding: 6px;
+      border-radius: 6px;
+      border: 1px solid rgba(201, 146, 26, 0.28);
+      background: rgba(10, 8, 15, 0.72);
+    }
+    .qte-tgt-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(201, 146, 26, 0.32);
+      background: rgba(255, 255, 255, 0.04);
+      color: #cbbba0;
+      font-size: 12px;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.14s;
+    }
+    .qte-tgt-chip input { width: auto; margin: 0; accent-color: #ff5c5c; cursor: pointer; }
+    .qte-tgt-chip.selected {
+      border-color: rgba(255, 92, 92, 0.75);
+      background: rgba(184, 29, 36, 0.24);
+      color: #fff2e6;
+    }
+    .qte-tgt-empty { font-size: 12px; color: #8c7e6a; font-style: italic; padding: 2px 4px; }
+
+    /* ══════════════ QUADRO DE EVENTOS (BARRA DE LAVA) ══════════════ */
+    .evt-drawer {
+      --evt-w: min(370px, 94vw);
+      position: fixed;
+      top: 268px;
+      right: 0;
+      z-index: 1114;
+      display: flex;
+      align-items: flex-start;
+      transform: translateX(var(--evt-w));
+      transition: transform 0.34s cubic-bezier(0.22, 0.9, 0.3, 1);
+      pointer-events: none;
+    }
+    .evt-drawer.open { transform: translateX(0); z-index: 1122; }
+    .evt-handle {
+      pointer-events: auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      padding: 10px 7px;
+      background: linear-gradient(180deg, rgba(132, 34, 12, 0.96), rgba(54, 12, 8, 0.97));
+      border: 1px solid rgba(255, 118, 42, 0.72);
+      border-right: none;
+      border-radius: 10px 0 0 10px;
+      color: #ffd9b8;
+      font-family: 'Cinzel', serif;
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      writing-mode: vertical-rl;
+      text-orientation: mixed;
+      cursor: pointer;
+      box-shadow: -4px 4px 18px rgba(0, 0, 0, 0.65), 0 0 16px rgba(255, 90, 26, 0.35);
+      transition: all 0.2s;
+    }
+    .evt-handle:hover {
+      background: linear-gradient(180deg, rgba(175, 46, 16, 0.98), rgba(76, 18, 10, 0.98));
+      border-color: #ff9c4a;
+      color: #fff5e6;
+    }
+    .evt-handle .evt-ico { writing-mode: horizontal-tb; font-size: 14px; }
+    .evt-panel {
+      pointer-events: auto;
+      width: var(--evt-w);
+      max-height: calc(100vh - 285px);
+      overflow-y: auto;
+      background: linear-gradient(180deg, rgba(26, 11, 10, 0.97), rgba(12, 7, 10, 0.99));
+      border: 1px solid rgba(255, 110, 40, 0.58);
+      border-right: none;
+      border-radius: 0 0 0 12px;
+      padding: 14px 16px;
+      box-shadow: -8px 12px 34px rgba(0, 0, 0, 0.85);
+      color: #f3e4cf;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .evt-dm-bar-box {
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 92, 32, 0.38);
+      background: rgba(8, 4, 6, 0.72);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .evt-dm-bar-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: 'Cinzel', serif;
+      font-size: 11px;
+      color: #ffbe8a;
+    }
+    .evt-lava-track {
+      width: 100%;
+      height: 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 90, 28, 0.45);
+      overflow: hidden;
+    }
+    .evt-lava-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #7c0b0b 0%, #d92614 35%, #ff5e1a 70%, #ffb336 100%);
+      box-shadow: 0 0 16px rgba(255, 86, 28, 0.85);
+      transition: width 0.42s cubic-bezier(0.22, 0.9, 0.3, 1);
+    }
+    .evt-mode-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .evt-mode-btn {
+      padding: 6px 8px;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.04);
+      color: #cbbba0;
+      font-family: 'Cinzel', serif;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .evt-mode-btn.add.active {
+      border-color: #4ae290;
+      background: rgba(46, 184, 114, 0.22);
+      color: #c7ffe0;
+    }
+    .evt-mode-btn.sub.active {
+      border-color: #ff5c5c;
+      background: rgba(210, 38, 38, 0.25);
+      color: #ffd0d0;
+    }
+    .evt-dice-row {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 4px;
+    }
+    .evt-die-btn {
+      padding: 6px 2px;
+      border-radius: 5px;
+      border: 1px solid rgba(255, 130, 50, 0.42);
+      background: rgba(255, 95, 28, 0.14);
+      color: #ffe2c4;
+      font-family: 'Cinzel', serif;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.14s;
+    }
+    .evt-die-btn:hover { background: rgba(255, 105, 32, 0.34); color: #fff; transform: translateY(-1px); }
+    .evt-last-roll { font-size: 12px; color: #f3c358; min-height: 16px; text-align: center; }
+    .evt-actions-list { display: flex; flex-direction: column; gap: 5px; max-height: 150px; overflow-y: auto; }
+    .evt-act-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 6px;
+      padding: 6px 8px;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 115, 45, 0.26);
+      background: rgba(255, 255, 255, 0.03);
+      font-size: 12px;
+    }
+    .evt-act-item strong { color: #ffd09a; font-family: 'Cinzel', serif; font-size: 11px; display: block; }
+    .evt-act-item span { color: #cbbba0; line-height: 1.3; }
+    .evt-act-del {
+      background: transparent;
+      border: none;
+      color: #ff7c7c;
+      cursor: pointer;
+      font-size: 12px;
+      padding: 0 4px;
+      flex-shrink: 0;
+    }
+    .evt-toggle-btn {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid #ff8a3d;
+      background: linear-gradient(135deg, #c93814, #7e140c);
+      color: #fff6e6;
+      font-family: 'Cinzel', serif;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 4px 16px rgba(210, 60, 20, 0.45);
+    }
+    .evt-toggle-btn.live {
+      border-color: #ff5c5c;
+      background: linear-gradient(135deg, #521014, #2b090c);
+      color: #ffb8b8;
     }
   </style>
 
@@ -10665,6 +11066,7 @@
         processarAtaques();
         processarConjuracoes();
         renderPlayers();
+        if (typeof renderQteTargets === 'function') renderQteTargets();
       }, (err) => {
         console.error('Erro de sincronização:', err);
         syncSetStatus('offline', 'erro — verifique o código');
@@ -11220,6 +11622,437 @@
       addBattleLog('🎭', 'ativou o efeito <strong>' + (FX_NOME[tipo] || tipo) + '</strong> pra mesa toda.');
     }
 
+    /* ══════════════ JANELA DE TESTE SURPRESA (QTE) ══════════════ */
+    let _qteActive = null, _qteRespRef = null, _qteTick = null, _qteEndTimer = null;
+    let _qteSelectedIds = null; // null = todos os jogadores conectados
+
+    function renderQteTargets() {
+      const box = document.getElementById('qte-targets-list');
+      const countEl = document.getElementById('qte-targets-count');
+      if (!box) return;
+      const entries = Object.entries(sessionPlayers || {}).filter(([, p]) => !!p);
+      if (!entries.length) {
+        box.innerHTML = '<span class="qte-tgt-empty">Nenhum jogador conectado na mesa.</span>';
+        if (countEl) countEl.textContent = '(0)';
+        return;
+      }
+      const allIds = entries.map(([id]) => id);
+      if (_qteSelectedIds === null) {
+        _qteSelectedIds = new Set(allIds);
+      } else {
+        // Remove IDs que desconectaram
+        Array.from(_qteSelectedIds).forEach(id => { if (!allIds.includes(id)) _qteSelectedIds.delete(id); });
+      }
+      if (countEl) countEl.textContent = '(' + _qteSelectedIds.size + '/' + allIds.length + ')';
+      box.innerHTML = entries.map(([id, p]) => {
+        const checked = _qteSelectedIds.has(id);
+        const safeId = String(id).replace(/'/g, "\\'");
+        return '<label class="qte-tgt-chip' + (checked ? ' selected' : '') + '">' +
+          '<input type="checkbox" ' + (checked ? 'checked ' : '') + 'onchange="toggleQteTarget(\'' + safeId + '\', this.checked)">' +
+          '<span>' + _esc(p.name || 'Jogador') + '</span></label>';
+      }).join('');
+    }
+
+    function toggleQteTarget(id, checked) {
+      if (_qteSelectedIds === null) {
+        _qteSelectedIds = new Set(Object.keys(sessionPlayers || {}));
+      }
+      if (checked) _qteSelectedIds.add(id); else _qteSelectedIds.delete(id);
+      renderQteTargets();
+    }
+
+    function selectAllQteTargets(all) {
+      const allIds = Object.keys(sessionPlayers || {}).filter(id => !!sessionPlayers[id]);
+      _qteSelectedIds = all ? new Set(allIds) : new Set();
+      renderQteTargets();
+    }
+
+    function toggleQteDrawer(force) {
+      const dr = document.getElementById('qte-drawer');
+      if (!dr) return;
+      const open = force !== undefined ? !!force : !dr.classList.contains('open');
+      dr.classList.toggle('open', open);
+      if (open) renderQteTargets();
+    }
+
+    function setQteCd(v) { const el = document.getElementById('qte-cd'); if (el) el.value = v; }
+    function setQteSec(v) { const el = document.getElementById('qte-sec'); if (el) el.value = v; }
+    function setQteOrbs(v) { const el = document.getElementById('qte-orbs'); if (el) el.value = v; }
+    function setQteCursedOrbs(v) { const el = document.getElementById('qte-cursed-orbs'); if (el) el.value = v; }
+
+    function tocarSomAlertaQte() {
+      try {
+        const vol = (typeof window.getMasterVolume === 'function') ? window.getMasterVolume() : 0.45;
+        if (vol <= 0) return;
+        const a = new Audio('sons/alerta.mp3');
+        a.volume = Math.min(1, vol * 0.32);
+        a.play().catch(() => { });
+      } catch (_) { }
+    }
+
+    function renderQteLive() {
+      const box = document.getElementById('qte-live');
+      const list = document.getElementById('qte-res-list');
+      const statusEl = document.getElementById('qte-live-status');
+      const timerEl = document.getElementById('qte-live-timer');
+      const fillEl = document.getElementById('qte-bar-fill');
+      if (!box || !list || !_qteActive) return;
+
+      box.classList.add('show');
+      const now = Date.now();
+      const rem = Math.max(0, _qteActive.expiresAt - now);
+      const pct = _qteActive.finished ? 0 : Math.max(0, Math.min(100, (rem / _qteActive.durationMs) * 100));
+      if (fillEl) fillEl.style.width = pct.toFixed(1) + '%';
+      if (timerEl) timerEl.textContent = _qteActive.finished ? 'ENCERRADO' : ((rem / 1000).toFixed(1) + 's');
+      if (statusEl) statusEl.textContent = _qteActive.attrLabel + ' · CD ' + _qteActive.cd;
+
+      const parts = _qteActive.participants || {};
+      const resps = _qteActive.responses || {};
+      const allIds = Array.from(new Set([...Object.keys(parts), ...Object.keys(resps)]));
+      if (!allIds.length) {
+        list.innerHTML = '<div class="qte-res-row wait">Nenhum jogador conectado na mesa.</div>';
+        return;
+      }
+      list.innerHTML = allIds.map(id => {
+        const pName = (resps[id] && resps[id].name) || (parts[id] && parts[id].name) || 'Jogador';
+        const r = resps[id];
+        if (r) {
+          const cls = r.passed ? 'pass' : 'fail';
+          const badge = r.nat20 ? '✨ 20 NAT' : r.nat1 ? '💀 1 NAT' : (r.passed ? '✅ Passou' : '❌ Falhou');
+          const rx = r.reactionMs ? (' · ' + (r.reactionMs / 1000).toFixed(1) + 's') : '';
+          const orbTag = r.orbsBonus > 0
+            ? (' <span style="color:#ffd86b;">✨+' + r.orbsBonus + '</span>')
+            : (r.orbsBonus < 0 ? (' <span style="color:#c96bff;">😈' + r.orbsBonus + '</span>') : '');
+          return '<div class="qte-res-row ' + cls + '"><span>' + _esc(pName) + '</span><span><b>' + r.total + '</b> (' + r.d20 + (r.mod >= 0 ? '+' : '') + r.mod + orbTag + ') ' + badge + rx + '</span></div>';
+        }
+        if (_qteActive.finished) {
+          return '<div class="qte-res-row miss"><span>' + _esc(pName) + '</span><span>⏱️ Perdeu a janela</span></div>';
+        }
+        return '<div class="qte-res-row wait"><span>' + _esc(pName) + '</span><span>⏳ Aguardando...</span></div>';
+      }).join('');
+    }
+
+    function finalizarTesteSurpresa() {
+      if (!_qteActive || _qteActive.finished) return;
+      _qteActive.finished = true;
+      if (_qteTick) { clearInterval(_qteTick); _qteTick = null; }
+      if (_qteEndTimer) { clearTimeout(_qteEndTimer); _qteEndTimer = null; }
+      const btn = document.getElementById('qte-launch-btn');
+      if (btn) { btn.disabled = false; btn.textContent = '⚡ LANÇAR TESTE SURPRESA'; }
+      renderQteLive();
+
+      const sum = (window.OlaEngine && window.OlaEngine.summarizeQte)
+        ? window.OlaEngine.summarizeQte({ participants: _qteActive.participants, responses: _qteActive.responses })
+        : { passed: [], failed: [], missed: [] };
+
+      const fmtFull = (arr) => arr.map(x => '<b>' + _esc(x.name) + '</b> (' + x.total + ')').join(', ');
+      const fmtNames = (arr) => arr.map(x => '<b>' + _esc(x.name) + '</b>').join(', ');
+      const logParts = [];
+      if (sum.passed.length) logParts.push('✅ Passaram: ' + fmtFull(sum.passed));
+      if (sum.failed.length) logParts.push('❌ Falharam: ' + fmtFull(sum.failed));
+      if (sum.missed.length) logParts.push('⏱️ Perderam a janela: ' + fmtNames(sum.missed));
+      if (!logParts.length) logParts.push('Nenhum jogador conectado participou.');
+      addBattleLog('⚡ Teste Surpresa', '<span class="log-skill-name">' + _esc(_qteActive.attrLabel) + ' (CD ' + _qteActive.cd + ')</span> — ' + logParts.join(' · '));
+
+      if (syncDb && currentSessionCode) {
+        const cRef = syncDb.ref('sessions/' + currentSessionCode + '/combatFeed');
+        cRef.child('qte_' + _qteActive.id).set({
+          type: 'qte_summary',
+          nonce: _qteActive.id,
+          attrLabel: _qteActive.attrLabel,
+          passed: sum.passed.map(x => x.name),
+          failed: sum.failed.map(x => x.name),
+          missed: sum.missed.map(x => x.name),
+          ts: Date.now()
+        });
+        pruneLog(cRef, 40);
+      }
+    }
+
+    function lancarTesteSurpresa() {
+      if (!currentSessionCode || !syncDb) {
+        alert('Conecte-se a uma sessão de mesa primeiro para lançar um Teste Surpresa!');
+        return;
+      }
+      const sel = document.getElementById('qte-attr');
+      const cdEl = document.getElementById('qte-cd');
+      const secEl = document.getElementById('qte-sec');
+      const orbsEl = document.getElementById('qte-orbs');
+      const cursedOrbsEl = document.getElementById('qte-cursed-orbs');
+      const btn = document.getElementById('qte-launch-btn');
+      if (!sel || !cdEl || !secEl) return;
+
+      const rawVal = sel.value || 'pericia:percepcao';
+      const [attrType, attrKey] = rawVal.split(':');
+      const attrLabel = sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].textContent.trim() : attrKey;
+      const cd = Math.max(1, Math.min(40, parseInt(cdEl.value, 10) || 12));
+      const sec = Math.max(2, Math.min(30, parseFloat(secEl.value) || 5));
+      const orbsCount = Math.max(0, Math.min(10, parseInt(orbsEl ? orbsEl.value : '0', 10) || 0));
+      const cursedOrbsCount = Math.max(0, Math.min(10, parseInt(cursedOrbsEl ? cursedOrbsEl.value : '0', 10) || 0));
+      const durationMs = Math.round(sec * 1000);
+      const now = Date.now();
+      const qteId = 'qte_' + now.toString(36) + '_' + Math.random().toString(36).slice(2, 6);
+
+      const participants = {};
+      Object.entries(sessionPlayers || {}).forEach(([id, p]) => {
+        if (!p) return;
+        if (_qteSelectedIds === null || _qteSelectedIds.has(id)) {
+          participants[id] = { name: p.name || 'Jogador' };
+        }
+      });
+      const targetIds = Object.keys(participants);
+      if (!targetIds.length) {
+        alert('Selecione pelo menos um jogador conectado para o Teste Surpresa!');
+        return;
+      }
+
+      if (_qteRespRef) { _qteRespRef.off(); _qteRespRef = null; }
+      if (_qteTick) { clearInterval(_qteTick); _qteTick = null; }
+      if (_qteEndTimer) { clearTimeout(_qteEndTimer); _qteEndTimer = null; }
+
+      _qteActive = {
+        id: qteId,
+        attr: attrKey,
+        attrType: attrType,
+        attrLabel: attrLabel,
+        cd: cd,
+        durationMs: durationMs,
+        startedAt: now,
+        expiresAt: now + durationMs,
+        participants: participants,
+        responses: {},
+        finished: false
+      };
+
+      const qteRef = syncDb.ref('sessions/' + currentSessionCode + '/qte');
+      qteRef.set({
+        id: qteId,
+        attr: attrKey,
+        attrType: attrType,
+        attrLabel: attrLabel,
+        cd: cd,
+        durationMs: durationMs,
+        orbsCount: orbsCount,
+        cursedOrbsCount: cursedOrbsCount,
+        startedAt: now,
+        expiresAt: now + durationMs,
+        targetIds: targetIds,
+        participants: participants
+      }).catch(e => console.error('Erro ao lançar QTE:', e));
+
+      tocarSomAlertaQte();
+      if (btn) { btn.disabled = true; btn.textContent = '⏳ TESTE EM ANDAMENTO...'; }
+
+      _qteRespRef = qteRef.child('responses');
+      _qteRespRef.on('value', snap => {
+        if (!_qteActive) return;
+        _qteActive.responses = snap.val() || {};
+        renderQteLive();
+        const totalP = Object.keys(_qteActive.participants || {}).length;
+        const totalR = Object.keys(_qteActive.responses || {}).length;
+        if (totalP > 0 && totalR >= totalP && !_qteActive.finished) {
+          setTimeout(finalizarTesteSurpresa, 450);
+        }
+      });
+
+      renderQteLive();
+      _qteTick = setInterval(renderQteLive, 100);
+      _qteEndTimer = setTimeout(finalizarTesteSurpresa, durationMs + 700);
+    }
+
+    /* ══════════════ QUADRO DE EVENTOS (BARRA DE LAVA) ══════════════ */
+    const EVT_STORAGE_KEY = 'rpg-event-bar-v1';
+    let _evtSign = 1; // 1 = somar, -1 = subtrair
+    let _evtState = {
+      active: false,
+      name: 'Domar o Dragão',
+      current: 0,
+      target: 40,
+      completed: false,
+      actions: []
+    };
+
+    function _evtLoadLocal() {
+      try {
+        const raw = localStorage.getItem(EVT_STORAGE_KEY);
+        if (raw) {
+          const p = JSON.parse(raw);
+          if (p && typeof p === 'object') {
+            _evtState = Object.assign(_evtState, p);
+            if (!Array.isArray(_evtState.actions)) _evtState.actions = [];
+          }
+        }
+      } catch (_) { }
+    }
+
+    function _evtSaveAndPush() {
+      try { localStorage.setItem(EVT_STORAGE_KEY, JSON.stringify(_evtState)); } catch (_) { }
+      if (syncDb && currentSessionCode) {
+        syncDb.ref('sessions/' + currentSessionCode + '/eventBar').set({
+          active: !!_evtState.active,
+          name: _evtState.name || 'Evento em Andamento',
+          current: _evtState.current || 0,
+          target: Math.max(1, _evtState.target || 40),
+          completed: !!_evtState.completed,
+          actions: _evtState.actions || [],
+          updatedAt: Date.now()
+        }).catch(e => console.error('Erro ao sincronizar evento:', e));
+      }
+    }
+
+    function toggleEvtDrawer(force) {
+      const dr = document.getElementById('evt-drawer');
+      if (!dr) return;
+      const open = force !== undefined ? !!force : !dr.classList.contains('open');
+      dr.classList.toggle('open', open);
+      if (open) renderEvtPanel();
+    }
+
+    function setEvtSign(sign) {
+      _evtSign = sign < 0 ? -1 : 1;
+      const bAdd = document.getElementById('evt-mode-add');
+      const bSub = document.getElementById('evt-mode-sub');
+      if (bAdd) bAdd.classList.toggle('active', _evtSign > 0);
+      if (bSub) bSub.classList.toggle('active', _evtSign < 0);
+    }
+
+    function renderEvtPanel() {
+      const nameEl = document.getElementById('evt-name');
+      const tgtEl = document.getElementById('evt-target');
+      const numsEl = document.getElementById('evt-dm-nums');
+      const statusEl = document.getElementById('evt-dm-status');
+      const fillEl = document.getElementById('evt-dm-fill');
+      const listEl = document.getElementById('evt-actions-list');
+      const toggleBtn = document.getElementById('evt-toggle-btn');
+
+      if (nameEl && document.activeElement !== nameEl) nameEl.value = _evtState.name || '';
+      if (tgtEl && document.activeElement !== tgtEl) tgtEl.value = _evtState.target || 40;
+      const target = Math.max(1, parseInt(_evtState.target, 10) || 40);
+      const cur = Math.max(0, Math.min(target, parseInt(_evtState.current, 10) || 0));
+      const pct = Math.round((cur / target) * 1000) / 10;
+      if (numsEl) numsEl.textContent = cur + ' / ' + target + ' (' + Math.round(pct) + '%)';
+      if (statusEl) statusEl.textContent = _evtState.completed ? '✨ CONCLUÍDO!' : (_evtState.active ? '🔥 ATIVO NA MESA' : '⏸️ OCULTO');
+      if (fillEl) fillEl.style.width = pct + '%';
+      if (toggleBtn) {
+        toggleBtn.classList.toggle('live', !!_evtState.active);
+        toggleBtn.textContent = _evtState.active ? '🛑 OCULTAR EVENTO DA MESA' : '🔥 EXIBIR EVENTO PARA A MESA';
+      }
+      if (listEl) {
+        const acts = _evtState.actions || [];
+        if (!acts.length) {
+          listEl.innerHTML = '<div style="font-size:12px;color:#8c7e6a;font-style:italic;padding:4px;">Nenhuma ação de evento adicionada.</div>';
+        } else {
+          listEl.innerHTML = acts.map((a, idx) =>
+            '<div class="evt-act-item"><div><strong>' + _esc(a.name) + '</strong><span>' + _esc(a.desc) + '</span></div>' +
+            '<button type="button" class="evt-act-del" onclick="removerAcaoEvento(' + idx + ')" title="Remover ação">✕</button></div>'
+          ).join('');
+        }
+      }
+    }
+
+    function onEvtMetaChange() {
+      const nameEl = document.getElementById('evt-name');
+      const tgtEl = document.getElementById('evt-target');
+      if (nameEl) _evtState.name = nameEl.value.trim() || 'Evento em Andamento';
+      if (tgtEl) {
+        const t = Math.max(1, parseInt(tgtEl.value, 10) || 40);
+        _evtState.target = t;
+        _evtState.current = Math.min(_evtState.current || 0, t);
+        _evtState.completed = _evtState.current >= t;
+      }
+      renderEvtPanel();
+      _evtSaveAndPush();
+    }
+
+    function aplicarDeltaEvento(delta, origemTxt) {
+      delta = parseInt(delta, 10) || 0;
+      if (!delta) return;
+      const wasDone = !!_evtState.completed;
+      const res = (window.OlaEngine && window.OlaEngine.applyEventDelta)
+        ? window.OlaEngine.applyEventDelta({ current: _evtState.current, target: _evtState.target, delta: delta })
+        : { current: Math.max(0, Math.min(_evtState.target, (_evtState.current || 0) + delta)), target: _evtState.target, completed: false };
+      _evtState.current = res.current;
+      _evtState.completed = res.completed;
+      renderEvtPanel();
+      _evtSaveAndPush();
+      const lastEl = document.getElementById('evt-last-roll');
+      const signStr = (delta > 0 ? '+' : '−') + Math.abs(delta);
+      if (lastEl) lastEl.textContent = (origemTxt ? origemTxt + ' → ' : '') + signStr + ' (Total: ' + _evtState.current + '/' + _evtState.target + ')';
+      addBattleLog('🔥 Evento', '<span class="log-skill-name">' + _esc(_evtState.name) + '</span>: ' + (origemTxt ? _esc(origemTxt) + ' ' : '') + '<b>' + signStr + '</b> → <b>' + _evtState.current + '/' + _evtState.target + '</b>' + (!wasDone && _evtState.completed ? ' · <b>✨ EVENTO CONCLUÍDO!</b>' : ''));
+    }
+
+    function aplicarManualEvento(sign) {
+      const el = document.getElementById('evt-manual-val');
+      const v = Math.abs(parseInt(el ? el.value : '0', 10) || 0);
+      if (!v) return;
+      aplicarDeltaEvento(sign * v, 'Ajuste manual');
+    }
+
+    function rolarDadoEvento(sides) {
+      const r = 1 + Math.floor(Math.random() * sides);
+      const delta = _evtSign * r;
+      aplicarDeltaEvento(delta, (_evtSign > 0 ? '+' : '−') + '1d' + sides + ' (' + r + ')');
+    }
+
+    function zerarProgressoEvento() {
+      _evtState.current = 0;
+      _evtState.completed = false;
+      renderEvtPanel();
+      _evtSaveAndPush();
+      const lastEl = document.getElementById('evt-last-roll');
+      if (lastEl) lastEl.textContent = 'Progresso zerado (0/' + _evtState.target + ')';
+    }
+
+    function toggleEventoAtivoMesa() {
+      onEvtMetaChange();
+      _evtState.active = !_evtState.active;
+      renderEvtPanel();
+      _evtSaveAndPush();
+      addBattleLog('🔥 Evento', _evtState.active
+        ? 'iniciou o evento <span class="log-skill-name">' + _esc(_evtState.name) + '</span> (Meta: ' + _evtState.target + ').'
+        : 'encerrou/ocultou o evento <span class="log-skill-name">' + _esc(_evtState.name) + '</span>.');
+    }
+
+    function adicionarAcaoEvento() {
+      const nEl = document.getElementById('evt-act-name');
+      const dEl = document.getElementById('evt-act-desc');
+      const name = (nEl ? nEl.value : '').trim();
+      const desc = (dEl ? dEl.value : '').trim();
+      if (!name) return;
+      if (!Array.isArray(_evtState.actions)) _evtState.actions = [];
+      _evtState.actions.push({ name: name, desc: desc || 'Ação narrativa de evento.' });
+      if (nEl) nEl.value = '';
+      if (dEl) dEl.value = '';
+      renderEvtPanel();
+      _evtSaveAndPush();
+    }
+
+    function removerAcaoEvento(idx) {
+      if (!Array.isArray(_evtState.actions)) return;
+      _evtState.actions.splice(idx, 1);
+      renderEvtPanel();
+      _evtSaveAndPush();
+    }
+
+    function carregarPresetDragao() {
+      _evtState.name = 'Domar o Dragão';
+      _evtState.target = 40;
+      _evtState.current = 0;
+      _evtState.completed = false;
+      _evtState.actions = [
+        { name: 'Proteger', desc: 'Toma o próximo golpe direcionado a Logan, impedindo perda de pontos.' },
+        { name: 'Pressão de Combate', desc: 'Ataque feroz; -3 no acerto da onda contra qualquer um.' },
+        { name: 'Flanquear', desc: 'Ajuda no teste do dragão (+1d4 para Logan).' },
+        { name: 'Abandonar', desc: 'Onda ganha +3 para acertar os demais, mas você não pode ser alvo nesta rodada.' },
+        { name: 'Trair ou Sacrificar', desc: 'Joga um aliado ou a si mesmo no meio da onda; todos os ataques da rodada vão nesse alvo, mas Logan joga 2 vezes seguidas.' },
+        { name: 'Amparar Sera', desc: 'Mantém Sera protegida/estabilizada no fogo cruzado.' }
+      ];
+      renderEvtPanel();
+      _evtSaveAndPush();
+    }
+
+    _evtLoadLocal();
+
     /* ── ORDEM DE TURNO: avançar / reiniciar ── */
     let currentTurnKey = null;
     let roundNumber = 1;
@@ -11650,6 +12483,191 @@
       name: function () { return 'Mestre'; }
     };
   </script>
+  <!-- ══════════════ JANELA DE TESTE SURPRESA (QTE) ══════════════ -->
+  <div class="qte-drawer" id="qte-drawer">
+    <button type="button" class="qte-handle" id="qte-handle" onclick="toggleQteDrawer()" title="Abrir/fechar Janela de Teste Surpresa (QTE)">
+      <span class="qte-ico">⚡</span>
+      <span>TESTE</span>
+    </button>
+    <div class="qte-panel">
+      <div class="qte-head">
+        <span class="qte-title">⚡ Teste Surpresa (QTE)</span>
+        <button type="button" class="qte-close" onclick="toggleQteDrawer(false)" title="Fechar">✕</button>
+      </div>
+      <div class="qte-field">
+        <label for="qte-attr">Atributo ou Perícia</label>
+        <select id="qte-attr">
+          <optgroup label="Perícias">
+            <option value="pericia:percepcao" selected>Percepção (SAB)</option>
+            <option value="pericia:intuicao">Intuição (SAB)</option>
+            <option value="pericia:acrobacia">Acrobacia (DES)</option>
+            <option value="pericia:atletismo">Atletismo (FOR)</option>
+            <option value="pericia:furtividade">Furtividade (DES)</option>
+            <option value="pericia:investigacao">Investigação (INT)</option>
+            <option value="pericia:determinacao">Determinação (SAB)</option>
+            <option value="pericia:arcanismo">Arcanismo (INT)</option>
+            <option value="pericia:sobrevivencia">Sobrevivência (SAB)</option>
+            <option value="pericia:medicina">Medicina (INT)</option>
+            <option value="pericia:enganacao">Enganação (CAR)</option>
+            <option value="pericia:persuasao">Persuasão (CAR)</option>
+            <option value="pericia:intimidacao">Intimidação (CAR)</option>
+            <option value="pericia:conhecimento">Conhecimento (INT/SAB)</option>
+            <option value="pericia:religiao">Religião (SAB)</option>
+            <option value="pericia:manipresto">Manipresto (DES)</option>
+            <option value="pericia:apresentacao">Apresentação (CAR)</option>
+            <option value="pericia:tecnologia">Tecnologia (INT)</option>
+          </optgroup>
+          <optgroup label="Atributos Puros">
+            <option value="attr:for">Força (FOR)</option>
+            <option value="attr:des">Destreza (DES)</option>
+            <option value="attr:con">Constituição (CON)</option>
+            <option value="attr:int">Inteligência (INT)</option>
+            <option value="attr:sab">Sabedoria (SAB)</option>
+            <option value="attr:car">Carisma (CAR)</option>
+          </optgroup>
+        </select>
+      </div>
+      <div class="qte-row2">
+        <div class="qte-field">
+          <label for="qte-cd">CD do Teste</label>
+          <input type="number" id="qte-cd" min="1" max="40" value="12">
+          <div class="qte-presets">
+            <button type="button" class="qte-pre-btn" onclick="setQteCd(10)">10</button>
+            <button type="button" class="qte-pre-btn" onclick="setQteCd(12)">12</button>
+            <button type="button" class="qte-pre-btn" onclick="setQteCd(15)">15</button>
+            <button type="button" class="qte-pre-btn" onclick="setQteCd(18)">18</button>
+          </div>
+        </div>
+        <div class="qte-field">
+          <label for="qte-sec">Tempo (seg)</label>
+          <input type="number" id="qte-sec" min="2" max="30" value="5">
+          <div class="qte-presets">
+            <button type="button" class="qte-pre-btn" onclick="setQteSec(3)">3s</button>
+            <button type="button" class="qte-pre-btn" onclick="setQteSec(5)">5s</button>
+            <button type="button" class="qte-pre-btn" onclick="setQteSec(8)">8s</button>
+            <button type="button" class="qte-pre-btn" onclick="setQteSec(10)">10s</button>
+          </div>
+        </div>
+      </div>
+      <div class="qte-field">
+        <label for="qte-orbs">✨ Focos de Luz (+1 cada)</label>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <input type="number" id="qte-orbs" min="0" max="10" value="3" style="width:72px;flex-shrink:0;">
+          <div class="qte-presets" style="flex:1;">
+            <button type="button" class="qte-pre-btn" onclick="setQteOrbs(0)">0</button>
+            <button type="button" class="qte-pre-btn" onclick="setQteOrbs(2)">2</button>
+            <button type="button" class="qte-pre-btn" onclick="setQteOrbs(3)">3</button>
+            <button type="button" class="qte-pre-btn" onclick="setQteOrbs(5)">5</button>
+          </div>
+        </div>
+      </div>
+      <div class="qte-field">
+        <label for="qte-cursed-orbs" style="color:#d49eff;">😈 Focos Malignos (−1 cada)</label>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <input type="number" id="qte-cursed-orbs" min="0" max="10" value="0" style="width:72px;flex-shrink:0;">
+          <div class="qte-presets" style="flex:1;">
+            <button type="button" class="qte-pre-btn" onclick="setQteCursedOrbs(0)">0</button>
+            <button type="button" class="qte-pre-btn" onclick="setQteCursedOrbs(1)">1</button>
+            <button type="button" class="qte-pre-btn" onclick="setQteCursedOrbs(2)">2</button>
+            <button type="button" class="qte-pre-btn" onclick="setQteCursedOrbs(3)">3</button>
+          </div>
+        </div>
+      </div>
+      <div class="qte-field">
+        <div class="qte-targets-head">
+          <label style="margin:0;">Jogadores Alvo <span id="qte-targets-count" style="color:#f3c358;">(0)</span></label>
+          <div class="qte-targets-actions">
+            <button type="button" class="qte-pre-btn" onclick="selectAllQteTargets(true)">Todos</button>
+            <button type="button" class="qte-pre-btn" onclick="selectAllQteTargets(false)">Limpar</button>
+          </div>
+        </div>
+        <div class="qte-targets-list" id="qte-targets-list">
+          <span class="qte-tgt-empty">Nenhum jogador conectado na mesa.</span>
+        </div>
+      </div>
+      <button type="button" class="qte-launch-btn" id="qte-launch-btn" onclick="lancarTesteSurpresa()">⚡ LANÇAR TESTE SURPRESA</button>
+      <div class="qte-live" id="qte-live">
+        <div class="qte-live-top">
+          <span id="qte-live-status">Percepção · CD 12</span>
+          <span id="qte-live-timer">5.0s</span>
+        </div>
+        <div class="qte-bar-track"><div class="qte-bar-fill" id="qte-bar-fill"></div></div>
+        <div class="qte-res-list" id="qte-res-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════ QUADRO DE EVENTOS (BARRA DE LAVA) ══════════════ -->
+  <div class="evt-drawer" id="evt-drawer">
+    <button type="button" class="evt-handle" id="evt-handle" onclick="toggleEvtDrawer()" title="Abrir/fechar Quadro de Eventos">
+      <span class="evt-ico">🔥</span>
+      <span>EVENTO</span>
+    </button>
+    <div class="evt-panel">
+      <div class="qte-head" style="border-bottom-color:rgba(255,110,40,0.35);">
+        <span class="qte-title" style="color:#ff9c54;">🔥 Quadro de Eventos</span>
+        <button type="button" class="qte-close" onclick="toggleEvtDrawer(false)" title="Fechar">✕</button>
+      </div>
+      <div class="qte-row2" style="grid-template-columns:1.6fr 1fr;">
+        <div class="qte-field">
+          <label for="evt-name">Nome do Evento</label>
+          <input type="text" id="evt-name" value="Domar o Dragão" placeholder="Ex.: Domar o Dragão" onchange="onEvtMetaChange()">
+        </div>
+        <div class="qte-field">
+          <label for="evt-target">Meta Total</label>
+          <input type="number" id="evt-target" min="1" max="999" value="40" onchange="onEvtMetaChange()">
+        </div>
+      </div>
+      <div class="evt-dm-bar-box">
+        <div class="evt-dm-bar-top">
+          <span id="evt-dm-status">⏸️ OCULTO</span>
+          <strong id="evt-dm-nums">0 / 40 (0%)</strong>
+        </div>
+        <div class="evt-lava-track"><div class="evt-lava-fill" id="evt-dm-fill"></div></div>
+      </div>
+      <div class="qte-field">
+        <label>Somar / Subtrair Progresso</label>
+        <div style="display:flex;gap:6px;">
+          <input type="number" id="evt-manual-val" min="1" max="500" value="5" style="width:74px;flex-shrink:0;">
+          <button type="button" class="qte-pre-btn" style="border-color:rgba(74,226,144,0.5);color:#b8ffd6;" onclick="aplicarManualEvento(1)">＋ Somar</button>
+          <button type="button" class="qte-pre-btn" style="border-color:rgba(255,92,92,0.5);color:#ffd0d0;" onclick="aplicarManualEvento(-1)">− Subtrair</button>
+          <button type="button" class="qte-pre-btn" style="flex:0 0 auto;padding:3px 8px;" onclick="zerarProgressoEvento()" title="Zerar barra">↺</button>
+        </div>
+      </div>
+      <div class="qte-field">
+        <label>Atalhos de Dados (Barra do Evento)</label>
+        <div class="evt-mode-row">
+          <button type="button" class="evt-mode-btn add active" id="evt-mode-add" onclick="setEvtSign(1)">＋ Somar Dado</button>
+          <button type="button" class="evt-mode-btn sub" id="evt-mode-sub" onclick="setEvtSign(-1)">− Subtrair Dado</button>
+        </div>
+        <div class="evt-dice-row">
+          <button type="button" class="evt-die-btn" onclick="rolarDadoEvento(4)">d4</button>
+          <button type="button" class="evt-die-btn" onclick="rolarDadoEvento(6)">d6</button>
+          <button type="button" class="evt-die-btn" onclick="rolarDadoEvento(8)">d8</button>
+          <button type="button" class="evt-die-btn" onclick="rolarDadoEvento(10)">d10</button>
+          <button type="button" class="evt-die-btn" onclick="rolarDadoEvento(12)">d12</button>
+          <button type="button" class="evt-die-btn" onclick="rolarDadoEvento(20)">d20</button>
+        </div>
+        <div class="evt-last-roll" id="evt-last-roll"></div>
+      </div>
+      <div class="qte-field">
+        <div class="qte-targets-head">
+          <label style="margin:0;">Ações de Evento (Hover nos Players)</label>
+          <button type="button" class="qte-pre-btn" style="flex:0 0 auto;padding:2px 7px;" onclick="carregarPresetDragao()" title="Carregar exemplo de ações do Dragão">🐉 Preset</button>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:5px;">
+          <input type="text" id="evt-act-name" placeholder="Nome (ex.: Proteger)">
+          <div style="display:flex;gap:5px;">
+            <input type="text" id="evt-act-desc" placeholder="Descrição exibida ao passar o mouse..." style="flex:1;">
+            <button type="button" class="qte-pre-btn" style="flex:0 0 auto;padding:4px 10px;" onclick="adicionarAcaoEvento()">＋ Add</button>
+          </div>
+        </div>
+        <div class="evt-actions-list" id="evt-actions-list"></div>
+      </div>
+      <button type="button" class="evt-toggle-btn" id="evt-toggle-btn" onclick="toggleEventoAtivoMesa()">🔥 EXIBIR EVENTO PARA A MESA</button>
+    </div>
+  </div>
+
   <!-- ══════════════ GAVETA DE DADOS + 20 NATURAL ══════════════ -->
   <div class="dx-toasts" id="dx-toasts" aria-live="polite"></div>
   <div class="dx-drawer" id="dx-drawer">

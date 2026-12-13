@@ -6000,6 +6000,408 @@
       box-shadow: 0 0 14px rgba(243, 195, 88, 0.22);
     }
 
+    /* ══════════════ TESTE SURPRESA (QTE) — OVERLAY DE FOCO NO JOGADOR ══════════════ */
+    #qte-player-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 10075;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(ellipse at center, rgba(16, 4, 8, 0.52) 0%, rgba(120, 8, 16, 0.62) 68%, rgba(55, 0, 6, 0.92) 100%);
+      backdrop-filter: blur(4px);
+    }
+    #qte-player-overlay.active {
+      display: flex;
+      animation: qteBgPulse 0.95s ease-in-out infinite alternate;
+    }
+    @keyframes qteBgPulse {
+      from { box-shadow: inset 0 0 60px rgba(255, 35, 35, 0.35); }
+      to   { box-shadow: inset 0 0 135px rgba(255, 35, 35, 0.72); }
+    }
+    .qte-modal-box {
+      width: min(460px, 94vw);
+      padding: 26px 28px 22px;
+      border-radius: 14px;
+      border: 2px solid rgba(255, 72, 72, 0.85);
+      background: linear-gradient(180deg, rgba(28, 9, 14, 0.97) 0%, rgba(12, 7, 13, 0.99) 100%);
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.92), 0 0 42px rgba(255, 45, 45, 0.42);
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      animation: qteSlamIn 0.36s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+    @keyframes qteSlamIn {
+      0% { opacity: 0; transform: scale(1.65); filter: blur(6px); }
+      70% { opacity: 1; transform: scale(0.96); filter: blur(0); }
+      100% { opacity: 1; transform: scale(1); filter: blur(0); }
+    }
+    .qte-alert-kicker {
+      font-family: 'Cinzel Decorative', 'Cinzel', serif;
+      font-size: clamp(22px, 4.5vw, 32px);
+      font-weight: 900;
+      letter-spacing: 0.16em;
+      color: #ff4040;
+      text-shadow: 0 0 22px rgba(255, 40, 40, 0.85), 0 2px 0 #3a0004;
+      text-transform: uppercase;
+      animation: qteTextBlink 0.6s ease-in-out infinite alternate;
+    }
+    @keyframes qteTextBlink {
+      from { transform: scale(1); text-shadow: 0 0 16px rgba(255, 40, 40, 0.75), 0 2px 0 #3a0004; }
+      to   { transform: scale(1.04); text-shadow: 0 0 28px rgba(255, 90, 90, 1), 0 2px 0 #3a0004; }
+    }
+    .qte-attr-sub {
+      font-family: 'Cinzel', serif;
+      font-size: 13px;
+      letter-spacing: 0.12em;
+      color: #f3d7a6;
+      text-transform: uppercase;
+    }
+    .qte-action-btn {
+      width: 100%;
+      padding: 16px 22px;
+      border-radius: 10px;
+      border: 2px solid #ffd37a;
+      background: linear-gradient(135deg, #c92026 0%, #8e1118 55%, #b82525 100%);
+      color: #fffaf0;
+      font-family: 'Cinzel', serif;
+      font-size: 18px;
+      font-weight: 900;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 8px 28px rgba(220, 35, 40, 0.6), 0 0 22px rgba(255, 200, 90, 0.35);
+      transition: transform 0.12s, filter 0.12s;
+    }
+    .qte-action-btn:hover:not(:disabled) {
+      transform: scale(1.03);
+      filter: brightness(1.16);
+    }
+    .qte-action-btn:active:not(:disabled) { transform: scale(0.97); }
+    .qte-action-btn:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+      border-color: #66585c;
+      background: #2b1d20;
+      box-shadow: none;
+    }
+    .qte-timer-wrap {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .qte-timer-bar {
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+      border: 1px solid rgba(255, 90, 90, 0.35);
+    }
+    .qte-timer-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #ff2e2e, #f3c358);
+      transition: width 0.08s linear;
+    }
+    .qte-timer-txt {
+      font-family: 'Cinzel', serif;
+      font-size: 12px;
+      letter-spacing: 0.14em;
+      color: #ffb8b8;
+    }
+    .lx-card-combat.combat-qte {
+      border-left: 3px solid #ff5c5c;
+      background: rgba(120, 18, 28, 0.16);
+    }
+    .qte-orbs-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10076;
+      overflow: hidden;
+    }
+    .qte-modal-box { position: relative; z-index: 10077; }
+    .qte-orb-badge {
+      display: none;
+      font-family: 'Cinzel', serif;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      padding: 4px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 214, 102, 0.55);
+      background: rgba(255, 200, 60, 0.14);
+      color: #ffe28a;
+      text-shadow: 0 0 10px rgba(255, 200, 70, 0.55);
+    }
+    .qte-orb-badge.show { display: inline-block; }
+    .qte-orb {
+      position: fixed;
+      pointer-events: auto;
+      width: 54px;
+      height: 54px;
+      margin-left: -27px;
+      margin-top: -27px;
+      border: none;
+      border-radius: 50%;
+      cursor: pointer;
+      background: radial-gradient(circle at 38% 35%, #ffffff 0%, #fff4c2 24%, #f8c444 54%, rgba(243, 175, 34, 0.25) 78%, transparent 100%);
+      box-shadow: 0 0 22px rgba(255, 215, 95, 0.95), 0 0 46px rgba(243, 180, 40, 0.65), inset 0 0 12px #ffffff;
+      animation: qteOrbFloat 1.8s ease-in-out infinite alternate, qteOrbPopIn 0.28s cubic-bezier(0.18, 1.3, 0.35, 1) both;
+      transition: transform 0.12s;
+    }
+    .qte-orb:hover { transform: scale(1.18); filter: brightness(1.18); }
+    .qte-orb.cursed {
+      background: radial-gradient(circle at 38% 35%, #f3d6ff 0%, #a528ff 28%, #4d086b 60%, rgba(28, 4, 42, 0.45) 82%, transparent 100%);
+      box-shadow: 0 0 22px rgba(178, 44, 255, 0.92), 0 0 44px rgba(105, 10, 145, 0.7), inset 0 0 12px #e6a8ff;
+    }
+    .qte-orb-badge.cursed {
+      border-color: rgba(190, 72, 255, 0.72);
+      background: rgba(120, 18, 175, 0.28);
+      color: #eac4ff;
+      text-shadow: 0 0 10px rgba(185, 65, 255, 0.7);
+    }
+    .qte-evil-smile {
+      position: fixed;
+      pointer-events: none;
+      width: 118px;
+      height: 86px;
+      margin-left: -59px;
+      margin-top: -43px;
+      filter: drop-shadow(0 0 14px rgba(185, 45, 255, 0.95)) drop-shadow(0 0 26px rgba(40, 0, 60, 0.95));
+      animation: qteEvilSmileRise 1.05s cubic-bezier(0.16, 0.82, 0.25, 1) forwards;
+    }
+    @keyframes qteEvilSmileRise {
+      0%   { opacity: 0; transform: scale(0.35) translateY(8px); filter: blur(4px) drop-shadow(0 0 16px rgba(190, 45, 255, 1)); }
+      22%  { opacity: 1; transform: scale(1.15) translateY(-6px); filter: blur(0px) drop-shadow(0 0 18px rgba(190, 45, 255, 0.95)); }
+      65%  { opacity: 0.92; transform: scale(1.26) translateY(-28px); filter: blur(0.6px) drop-shadow(0 0 22px rgba(155, 25, 225, 0.8)); }
+      100% { opacity: 0; transform: scale(1.62) translateY(-58px); filter: blur(8px) drop-shadow(0 0 28px rgba(80, 0, 120, 0)); }
+    }
+    .qte-smoke-puff {
+      position: fixed;
+      pointer-events: none;
+      width: 24px;
+      height: 24px;
+      margin-left: -12px;
+      margin-top: -12px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(168, 52, 235, 0.72) 0%, rgba(56, 8, 86, 0.52) 55%, rgba(12, 2, 18, 0) 100%);
+      filter: blur(3px);
+      animation: qteSmokeDrift 0.95s ease-out forwards;
+    }
+    @keyframes qteSmokeDrift {
+      0%   { opacity: 0.9; transform: translate(0, 0) scale(0.6); }
+      100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(2.4); }
+    }
+    @keyframes qteOrbPopIn {
+      from { opacity: 0; transform: scale(0.2); }
+      to   { opacity: 1; transform: scale(1); }
+    }
+    @keyframes qteOrbFloat {
+      from { transform: translateY(-5px) scale(0.96); }
+      to   { transform: translateY(6px) scale(1.06); }
+    }
+    .qte-spark {
+      position: fixed;
+      pointer-events: none;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #ffffff 0%, #ffe078 55%, #e59712 100%);
+      box-shadow: 0 0 10px rgba(255, 215, 90, 0.95);
+      animation: qteSparkFly 0.52s cubic-bezier(0.12, 0.72, 0.25, 1) forwards;
+    }
+    @keyframes qteSparkFly {
+      0% { opacity: 1; transform: translate(0, 0) scale(1.25); }
+      100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0.15); }
+    }
+
+    /* ══════════════ BARRA DE EVENTO EM LAVA (RODAPÉ DA FICHA) ══════════════ */
+    #event-bar-dock {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 960;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      padding: 12px 24px 14px;
+      background: linear-gradient(180deg, rgba(24, 6, 6, 0.94) 0%, rgba(12, 4, 6, 0.98) 100%);
+      border-top: 2px solid rgba(255, 86, 28, 0.78);
+      box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.85), 0 -2px 28px rgba(255, 68, 20, 0.35);
+      backdrop-filter: blur(8px);
+    }
+    #event-bar-dock.active { display: flex; }
+    #event-bar-dock.collapsed .evtd-body { display: none; }
+    .evtd-inner {
+      width: min(1180px, 100%);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .evtd-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .evtd-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .evtd-kicker {
+      font-family: 'Cinzel', serif;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 118, 42, 0.65);
+      background: rgba(255, 78, 20, 0.2);
+      color: #ffb87a;
+    }
+    .evtd-title {
+      font-family: 'Cinzel Decorative', 'Cinzel', serif;
+      font-size: clamp(14px, 2vw, 19px);
+      font-weight: 900;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #ffe6c4;
+      text-shadow: 0 0 14px rgba(255, 92, 28, 0.72), 0 2px 0 #3a0804;
+    }
+    .evtd-done-badge {
+      display: none;
+      font-family: 'Cinzel', serif;
+      font-size: 12px;
+      font-weight: 900;
+      letter-spacing: 0.14em;
+      padding: 3px 12px;
+      border-radius: 999px;
+      border: 1px solid #ffe078;
+      background: linear-gradient(90deg, rgba(255, 160, 30, 0.35), rgba(255, 90, 20, 0.35));
+      color: #fff6c8;
+      box-shadow: 0 0 18px rgba(255, 195, 65, 0.75);
+      animation: qteTextBlink 0.75s ease-in-out infinite alternate;
+    }
+    #event-bar-dock.completed .evtd-done-badge { display: inline-block; }
+    .evtd-collapse-btn {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 120, 48, 0.42);
+      color: #ffcaa0;
+      border-radius: 6px;
+      padding: 3px 10px;
+      font-family: 'Cinzel', serif;
+      font-size: 10px;
+      cursor: pointer;
+    }
+    .evtd-collapse-btn:hover { background: rgba(255, 95, 32, 0.25); color: #fff; }
+    .evtd-body { display: flex; flex-direction: column; gap: 10px; }
+    .evtd-lava-track {
+      position: relative;
+      width: 100%;
+      height: 24px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #160506 0%, #240808 100%);
+      border: 2px solid rgba(255, 98, 34, 0.65);
+      box-shadow: inset 0 3px 12px rgba(0, 0, 0, 0.92), 0 0 22px rgba(255, 66, 18, 0.32);
+      overflow: hidden;
+    }
+    .evtd-lava-fill {
+      position: relative;
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg,
+        #6e0707 0%,
+        #c81e12 22%,
+        #ff4d14 48%,
+        #ff9a24 68%,
+        #ff3e10 86%,
+        #ffbe42 100%);
+      background-size: 220% 100%;
+      box-shadow: 0 0 24px rgba(255, 86, 22, 0.95), 0 0 42px rgba(255, 140, 32, 0.6), inset 0 2px 6px rgba(255, 240, 180, 0.55);
+      transition: width 0.55s cubic-bezier(0.22, 0.9, 0.3, 1);
+      animation: evtdLavaFlow 3.2s linear infinite;
+    }
+    @keyframes evtdLavaFlow {
+      0% { background-position: 0% 50%; }
+      100% { background-position: 220% 50%; }
+    }
+    .evtd-actions-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .evtd-actions-row:empty { display: none; }
+    .evtd-act-chip {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      padding: 6px 13px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 118, 46, 0.52);
+      background: linear-gradient(135deg, rgba(110, 22, 12, 0.62), rgba(32, 10, 12, 0.92));
+      color: #ffe2be;
+      font-family: 'Cinzel', serif;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      cursor: help;
+      transition: all 0.16s;
+    }
+    .evtd-act-chip:hover {
+      border-color: #ffb85c;
+      background: linear-gradient(135deg, rgba(168, 42, 16, 0.8), rgba(52, 14, 14, 0.96));
+      color: #fff8eb;
+      transform: translateY(-1px);
+      box-shadow: 0 0 14px rgba(255, 105, 34, 0.45);
+    }
+    .evtd-act-tip {
+      position: absolute;
+      bottom: calc(100% + 10px);
+      left: 50%;
+      transform: translateX(-50%) translateY(4px);
+      width: max-content;
+      max-width: min(320px, 84vw);
+      padding: 9px 13px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 142, 62, 0.72);
+      background: rgba(16, 7, 10, 0.98);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.9), 0 0 18px rgba(255, 86, 26, 0.28);
+      color: #f4e6cf;
+      font-family: 'Crimson Pro', serif;
+      font-size: 14px;
+      font-weight: 400;
+      letter-spacing: normal;
+      line-height: 1.4;
+      text-align: left;
+      white-space: normal;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.16s, transform 0.16s;
+      z-index: 10050;
+    }
+    .evtd-act-chip:hover .evtd-act-tip {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+    .rel-fab-wrap {
+      transition: bottom 0.22s ease;
+    }
+    body.event-bar-active .rel-fab-wrap {
+      bottom: calc(var(--evtd-h, 132px) + 12px);
+    }
+
     #btn-combat-descs {
       display: none;
     }
@@ -14287,6 +14689,9 @@
       if (broadcastEffectRef) { broadcastEffectRef.off(); broadcastEffectRef = null; }
       if (skillFeedRef) { skillFeedRef.off(); skillFeedRef = null; }
       if (combatFeedRef) { combatFeedRef.off(); combatFeedRef = null; }
+      if (qteRef) { qteRef.off(); qteRef = null; }
+      if (eventBarRef) { eventBarRef.off(); eventBarRef = null; }
+      if (typeof renderPlayerEventBar === 'function') renderPlayerEventBar(null);
       if (incomingBuffRef) { incomingBuffRef.off(); incomingBuffRef = null; }
       if (incomingCuraRef) { incomingCuraRef.off(); incomingCuraRef = null; }
       if (incomingRelacaoRef) { incomingRelacaoRef.off(); incomingRelacaoRef = null; }
@@ -14534,11 +14939,13 @@
       // Escuta Pontos de Relação enviados pelo Mestre
       if (incomingRelacaoRef) incomingRelacaoRef.off();
       incomingRelacaoRef = syncRef.child('incomingRelacao');
+      const capturedRelRef = incomingRelacaoRef;
       incomingRelacaoRef.on('value', (snapshot) => {
         const rVal = snapshot.val();
         const rel = _ensureRelacoes();
         if (rVal && rVal.ts && rVal.ts !== rel.lastTs) {
           rel.lastTs = rVal.ts;
+          capturedRelRef.remove().catch(() => { });
           const delta = parseInt(rVal.delta, 10) || 0;
           if (delta !== 0) {
             rel.pontosLivres = Math.max(0, rel.pontosLivres + delta);
@@ -14591,6 +14998,21 @@
         }
       });
 
+      // Escuta Janela de Teste Surpresa (Quick Time Event do Mestre)
+      if (qteRef) qteRef.off();
+      qteRef = db.ref('sessions/' + code + '/qte');
+      qteRef.on('value', (snapshot) => {
+        const q = snapshot.val();
+        if (q && q.id) receberTesteSurpresaQte(q);
+      });
+
+      // Escuta Quadro de Eventos (Barra de Lava no rodapé)
+      if (eventBarRef) eventBarRef.off();
+      eventBarRef = db.ref('sessions/' + code + '/eventBar');
+      eventBarRef.on('value', (snapshot) => {
+        renderPlayerEventBar(snapshot.val());
+      });
+
       syncSetStatus('online', '🟢 sincronizado: ' + code);
       syncPushState(true); // envia o estado atual assim que conecta
     }
@@ -14600,7 +15022,462 @@
     let syncLastEffectSeen = null;
     let syncLastBroadcastEffectSeen = null;
     let broadcastEffectRef = null;
-    let skillFeedRef = null, combatFeedRef = null;
+    let skillFeedRef = null, combatFeedRef = null, qteRef = null, eventBarRef = null;
+
+    function _ensureEventBarDock() {
+      let dock = document.getElementById('event-bar-dock');
+      if (dock) return dock;
+      dock = document.createElement('div');
+      dock.id = 'event-bar-dock';
+      dock.innerHTML =
+        '<div class="evtd-inner">' +
+          '<div class="evtd-head">' +
+            '<div class="evtd-title-wrap">' +
+              '<span class="evtd-kicker">🔥 EVENTO</span>' +
+              '<span class="evtd-title" id="evtd-title">EVENTO EM ANDAMENTO</span>' +
+              '<span class="evtd-done-badge" id="evtd-done-badge">✨ EVENTO CONCLUÍDO!</span>' +
+            '</div>' +
+            '<button type="button" class="evtd-collapse-btn" id="evtd-collapse-btn" onclick="togglePlayerEventBar()">▾ Recolher</button>' +
+          '</div>' +
+          '<div class="evtd-body">' +
+            '<div class="evtd-lava-track"><div class="evtd-lava-fill" id="evtd-lava-fill"></div></div>' +
+            '<div class="evtd-actions-row" id="evtd-actions-row"></div>' +
+          '</div>' +
+        '</div>';
+      document.body.appendChild(dock);
+      return dock;
+    }
+
+    function _syncEventBarBodyOffset() {
+      const dock = document.getElementById('event-bar-dock');
+      const active = !!(dock && dock.classList.contains('active'));
+      document.body.classList.toggle('event-bar-active', active);
+      if (active) {
+        requestAnimationFrame(() => {
+          const h = dock.offsetHeight || 132;
+          document.documentElement.style.setProperty('--evtd-h', h + 'px');
+        });
+      }
+    }
+
+    function togglePlayerEventBar() {
+      const dock = document.getElementById('event-bar-dock');
+      const btn = document.getElementById('evtd-collapse-btn');
+      if (!dock) return;
+      const col = dock.classList.toggle('collapsed');
+      if (btn) btn.textContent = col ? '▴ Expandir' : '▾ Recolher';
+      _syncEventBarBodyOffset();
+    }
+
+    function renderPlayerEventBar(ev) {
+      const dock = _ensureEventBarDock();
+      if (!ev || !ev.active) {
+        dock.classList.remove('active', 'completed');
+        _syncEventBarBodyOffset();
+        return;
+      }
+      const target = Math.max(1, parseInt(ev.target, 10) || 40);
+      const cur = Math.max(0, Math.min(target, parseInt(ev.current, 10) || 0));
+      const pct = Math.max(0, Math.min(100, (cur / target) * 100));
+      const done = !!ev.completed || cur >= target;
+
+      const titleEl = document.getElementById('evtd-title');
+      const fillEl = document.getElementById('evtd-lava-fill');
+      const actsEl = document.getElementById('evtd-actions-row');
+      if (titleEl) titleEl.textContent = ev.name || 'Evento em Andamento';
+      if (fillEl) fillEl.style.width = pct.toFixed(1) + '%';
+      dock.classList.toggle('completed', done);
+      dock.classList.add('active');
+
+      if (actsEl) {
+        const list = Array.isArray(ev.actions) ? ev.actions : [];
+        actsEl.innerHTML = list.map(a =>
+          '<div class="evtd-act-chip">' + _lxEscape(a.name || 'Ação') +
+            '<span class="evtd-act-tip">' + _lxEscape(a.desc || '') + '</span>' +
+          '</div>'
+        ).join('');
+      }
+      _syncEventBarBodyOffset();
+    }
+    let _qteCur = null, _qteLastId = null, _qteRaf = null, _qteCloseTimer = null;
+
+    function _qteGetMod(attrType, attrKey) {
+      if (attrType === 'pericia') {
+        const p = (typeof PERICIAS_LIST !== 'undefined' ? PERICIAS_LIST : []).find(x => x.id === attrKey);
+        if (p) {
+          const isProf = !!(state.pericias && state.pericias[p.id]);
+          const base = getModValue(p.attr);
+          const prof = isProf ? getProfBonus(state.level || 1) : 0;
+          return { mod: base + prof, base: base, prof: prof, attrName: p.attr.toUpperCase(), nome: p.nome };
+        }
+      }
+      const base = getModValue(attrKey || 'sab');
+      return { mod: base, base: base, prof: 0, attrName: String(attrKey || 'sab').toUpperCase(), nome: String(attrKey || 'sab').toUpperCase() };
+    }
+
+    function _qteEnsureModal() {
+      let ov = document.getElementById('qte-player-overlay');
+      if (ov) return ov;
+      ov = document.createElement('div');
+      ov.id = 'qte-player-overlay';
+      ov.setAttribute('role', 'dialog');
+      ov.setAttribute('aria-modal', 'true');
+      ov.innerHTML =
+        '<div class="qte-orbs-layer" id="qte-orbs-layer"></div>' +
+        '<div class="qte-modal-box">' +
+          '<div class="qte-alert-kicker">⚠️ TESTE SURPRESA!</div>' +
+          '<div class="qte-attr-sub" id="qte-p-sub">PERCEPÇÃO</div>' +
+          '<div class="qte-orb-badge" id="qte-p-orbs-badge">✨ Focos coletados: 0 / 0 (+0)</div>' +
+          '<button type="button" class="qte-action-btn" id="qte-p-btn" onclick="participarTesteSurpresa()">⚡ REALIZAR TESTE</button>' +
+          '<div class="qte-timer-wrap">' +
+            '<div class="qte-timer-bar"><div class="qte-timer-fill" id="qte-p-fill"></div></div>' +
+            '<div class="qte-timer-txt" id="qte-p-timer">5.0s restantes</div>' +
+          '</div>' +
+        '</div>';
+      document.body.appendChild(ov);
+      return ov;
+    }
+
+    function _qtePlayOrbChime(idx) {
+      try {
+        const vol = (typeof window.getMasterVolume === 'function') ? window.getMasterVolume() : 0.4;
+        if (vol <= 0) return;
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        if (!window._qteChimeCtx) window._qteChimeCtx = new AC();
+        const ctx = window._qteChimeCtx;
+        if (ctx.state === 'suspended') ctx.resume();
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = 'sine';
+        const baseFreq = 680 + (idx * 115);
+        osc.frequency.setValueAtTime(baseFreq, now);
+        osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.45, now + 0.16);
+        g.gain.setValueAtTime(Math.min(0.32, 0.25 * vol), now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+        osc.connect(g); g.connect(ctx.destination);
+        osc.start(now); osc.stop(now + 0.24);
+      } catch (_) { }
+    }
+
+    function _qteBurstGoldSparks(layer, x, y) {
+      if (!layer) return;
+      const count = 14;
+      for (let i = 0; i < count; i++) {
+        const sp = document.createElement('div');
+        sp.className = 'qte-spark';
+        const ang = (Math.PI * 2 * i / count) + (Math.random() - 0.5) * 0.45;
+        const dist = 34 + Math.random() * 58;
+        sp.style.left = x + 'px';
+        sp.style.top = y + 'px';
+        sp.style.setProperty('--dx', (Math.cos(ang) * dist).toFixed(1) + 'px');
+        sp.style.setProperty('--dy', (Math.sin(ang) * dist + 14).toFixed(1) + 'px');
+        layer.appendChild(sp);
+        setTimeout(() => { if (sp.parentElement) sp.remove(); }, 560);
+      }
+    }
+
+    function _qtePlayCursedSound() {
+      try {
+        const vol = (typeof window.getMasterVolume === 'function') ? window.getMasterVolume() : 0.4;
+        if (vol <= 0) return;
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        if (!window._qteChimeCtx) window._qteChimeCtx = new AC();
+        const ctx = window._qteChimeCtx;
+        if (ctx.state === 'suspended') ctx.resume();
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(260, now);
+        osc.frequency.exponentialRampToValueAtTime(92, now + 0.32);
+        const flt = ctx.createBiquadFilter();
+        flt.type = 'lowpass';
+        flt.frequency.setValueAtTime(620, now);
+        g.gain.setValueAtTime(Math.min(0.22, 0.18 * vol), now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+        osc.connect(flt); flt.connect(g); g.connect(ctx.destination);
+        osc.start(now); osc.stop(now + 0.38);
+      } catch (_) { }
+    }
+
+    function _qteBurstEvilSmile(layer, x, y) {
+      if (!layer) return;
+      // Nuvens de fumaça roxa/negra se dissipando
+      for (let i = 0; i < 10; i++) {
+        const puff = document.createElement('div');
+        puff.className = 'qte-smoke-puff';
+        const ang = (Math.PI * 2 * i / 10) + (Math.random() - 0.5) * 0.5;
+        const dist = 28 + Math.random() * 52;
+        puff.style.left = x + 'px';
+        puff.style.top = y + 'px';
+        puff.style.setProperty('--dx', (Math.cos(ang) * dist).toFixed(1) + 'px');
+        puff.style.setProperty('--dy', (Math.sin(ang) * dist - 26).toFixed(1) + 'px');
+        layer.appendChild(puff);
+        setTimeout(() => { if (puff.parentElement) puff.remove(); }, 1000);
+      }
+      // Sorriso maligno de fumaça subindo
+      const sm = document.createElement('div');
+      sm.className = 'qte-evil-smile';
+      sm.style.left = x + 'px';
+      sm.style.top = y + 'px';
+      sm.innerHTML =
+        '<svg viewBox="0 0 120 88" width="118" height="86" aria-hidden="true">' +
+          '<defs><linearGradient id="qteSmkG" x1="0" y1="0" x2="0" y2="1">' +
+            '<stop offset="0%" stop-color="#f0c8ff"/><stop offset="55%" stop-color="#b23cff"/><stop offset="100%" stop-color="#3a0652"/>' +
+          '</linearGradient></defs>' +
+          '<path d="M24 24 Q36 16 46 28 Q34 30 24 24 Z" fill="#f3c6ff" opacity="0.92"/>' +
+          '<path d="M96 24 Q84 16 74 28 Q86 30 96 24 Z" fill="#f3c6ff" opacity="0.92"/>' +
+          '<path d="M12 42 Q60 92 108 42 Q60 66 12 42 Z" fill="url(#qteSmkG)" stroke="#f6dcff" stroke-width="1.6"/>' +
+          '<path d="M32 52 L35 61 M46 58 L47 68 M60 60 L60 70 M74 58 L73 68 M88 52 L85 61" stroke="#1b0326" stroke-width="2.2" stroke-linecap="round"/>' +
+          '<text x="60" y="16" text-anchor="middle" font-family="Cinzel,serif" font-size="13" font-weight="900" fill="#ffb8ff">−1</text>' +
+        '</svg>';
+      layer.appendChild(sm);
+      setTimeout(() => { if (sm.parentElement) sm.remove(); }, 1100);
+    }
+
+    function _qteUpdateOrbHud() {
+      const badge = document.getElementById('qte-p-orbs-badge');
+      const sub = document.getElementById('qte-p-sub');
+      if (!_qteCur) return;
+      const g = _qteCur.goodCollected || 0;
+      const c = _qteCur.cursedCollected || 0;
+      const net = g - c;
+      if (badge) {
+        const netStr = (net >= 0 ? '+' : '−') + Math.abs(net);
+        badge.classList.toggle('cursed', net < 0);
+        badge.textContent = (net < 0 ? '😈 ' : '✨ ') + 'Bônus de Focos: ' + netStr + ' no teste';
+      }
+      if (sub && _qteCur.modInfo) {
+        const mTot = _qteCur.modInfo.mod + net;
+        const tag = net !== 0 ? (' (' + (net > 0 ? '✨ +' + net : '😈 −' + Math.abs(net)) + ')') : '';
+        sub.textContent = _qteCur.attrLabel + ' · Modificador atual: ' + (mTot >= 0 ? '+' : '') + mTot + tag;
+      }
+    }
+
+    function _qteSpawnOrbs(goodCount, cursedCount) {
+      const layer = document.getElementById('qte-orbs-layer');
+      const badge = document.getElementById('qte-p-orbs-badge');
+      if (!layer) return;
+      layer.innerHTML = '';
+      const totalOrbs = (goodCount || 0) + (cursedCount || 0);
+      if (!(totalOrbs > 0)) {
+        if (badge) badge.classList.remove('show', 'cursed');
+        return;
+      }
+      if (badge) {
+        badge.classList.remove('cursed');
+        badge.textContent = cursedCount > 0
+          ? '✨ Dourado (+1) · 😈 Sombrio (−1) — Atenção à cor!'
+          : '✨ Focos de Luz: +0 no teste';
+        badge.classList.add('show');
+      }
+      const W = window.innerWidth || 1280;
+      const H = window.innerHeight || 800;
+      const placed = [];
+      const types = [];
+      for (let i = 0; i < (goodCount || 0); i++) types.push('good');
+      for (let i = 0; i < (cursedCount || 0); i++) types.push('cursed');
+      // Embaralha posições entre bons e malignos
+      for (let i = types.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const tmp = types[i]; types[i] = types[j]; types[j] = tmp;
+      }
+      types.forEach((kind, i) => {
+        let px = 80, py = 80;
+        for (let tries = 0; tries < 35; tries++) {
+          const x = 64 + Math.random() * Math.max(120, W - 128);
+          const y = 70 + Math.random() * Math.max(120, H - 140);
+          const inCenter = Math.abs(x - W / 2) < Math.min(285, W * 0.34) && Math.abs(y - H / 2) < Math.min(205, H * 0.32);
+          const tooClose = placed.some(p => Math.hypot(p.x - x, p.y - y) < 76);
+          if (!inCenter && !tooClose) { px = x; py = y; break; }
+          px = x; py = y;
+        }
+        placed.push({ x: px, y: py });
+        const orb = document.createElement('button');
+        orb.type = 'button';
+        orb.className = 'qte-orb' + (kind === 'cursed' ? ' cursed' : '');
+        orb.title = kind === 'cursed' ? 'Foco Amaldiçoado (−1 no teste!)' : 'Foco de Luz (+1 no teste)';
+        orb.style.left = px.toFixed(0) + 'px';
+        orb.style.top = py.toFixed(0) + 'px';
+        orb.style.animationDelay = (i * 0.06) + 's';
+        orb.onclick = function (ev) {
+          ev.stopPropagation();
+          if (!_qteCur || _qteCur.answered || _qteCur.expired) return;
+          const rect = orb.getBoundingClientRect();
+          const cx = rect.left + rect.width / 2;
+          const cy = rect.top + rect.height / 2;
+          orb.remove();
+          if (kind === 'cursed') {
+            _qteCur.cursedCollected = (_qteCur.cursedCollected || 0) + 1;
+            _qtePlayCursedSound();
+            _qteBurstEvilSmile(layer, cx, cy);
+          } else {
+            _qteCur.goodCollected = (_qteCur.goodCollected || 0) + 1;
+            _qtePlayOrbChime(_qteCur.goodCollected);
+            _qteBurstGoldSparks(layer, cx, cy);
+          }
+          _qteCur.orbsCollected = (_qteCur.goodCollected || 0) - (_qteCur.cursedCollected || 0);
+          _qteUpdateOrbHud();
+        };
+        layer.appendChild(orb);
+      });
+    }
+
+    function _qteFecharModal() {
+      if (_qteRaf) { cancelAnimationFrame(_qteRaf); _qteRaf = null; }
+      if (_qteCloseTimer) { clearTimeout(_qteCloseTimer); _qteCloseTimer = null; }
+      const layer = document.getElementById('qte-orbs-layer');
+      if (layer) layer.innerHTML = '';
+      const ov = document.getElementById('qte-player-overlay');
+      if (ov) ov.classList.remove('active');
+    }
+
+    function receberTesteSurpresaQte(q) {
+      if (!q || !q.id || q.id === _qteLastId) return;
+      // Se o Mestre selecionou jogadores específicos, ignora se esta ficha não estiver na lista
+      if (Array.isArray(q.targetIds) && q.targetIds.length > 0) {
+        if (!state.syncId || !q.targetIds.includes(state.syncId)) {
+          _qteLastId = q.id;
+          return;
+        }
+      } else if (q.participants && typeof q.participants === 'object' && Object.keys(q.participants).length > 0) {
+        if (!state.syncId || !q.participants[state.syncId]) {
+          _qteLastId = q.id;
+          return;
+        }
+      }
+      const now = Date.now();
+      const rem = (q.expiresAt || 0) - now;
+      // Ignora QTE antigo/expirado (ex.: reconexão)
+      if (rem <= 250) { _qteLastId = q.id; return; }
+      // Se já respondi antes (ex.: recarregou), ignora
+      if (q.responses && state.syncId && q.responses[state.syncId]) { _qteLastId = q.id; return; }
+
+      _qteLastId = q.id;
+      const ov = _qteEnsureModal();
+      const btn = document.getElementById('qte-p-btn');
+      const sub = document.getElementById('qte-p-sub');
+      const fill = document.getElementById('qte-p-fill');
+      const timerTxt = document.getElementById('qte-p-timer');
+      const mInfo = _qteGetMod(q.attrType, q.attr);
+      const modStr = (mInfo.mod >= 0 ? '+' : '') + mInfo.mod;
+
+      _qteCur = {
+        id: q.id,
+        attr: q.attr,
+        attrType: q.attrType,
+        attrLabel: q.attrLabel || mInfo.nome,
+        cd: parseInt(q.cd, 10) || 12,
+        durationMs: q.durationMs || rem,
+        openedAt: now,
+        expiresAt: now + Math.min(rem, q.durationMs || rem),
+        answered: false,
+        expired: false,
+        orbsTotal: Math.max(0, parseInt(q.orbsCount, 10) || 0),
+        cursedOrbsTotal: Math.max(0, parseInt(q.cursedOrbsCount, 10) || 0),
+        goodCollected: 0,
+        cursedCollected: 0,
+        orbsCollected: 0,
+        modInfo: mInfo
+      };
+
+      if (sub) sub.textContent = _qteCur.attrLabel + ' · Seu modificador: ' + modStr;
+      if (btn) { btn.disabled = false; btn.textContent = '⚡ REALIZAR TESTE'; }
+      if (fill) fill.style.width = '100%';
+      ov.classList.add('active');
+      _qteSpawnOrbs(_qteCur.orbsTotal, _qteCur.cursedOrbsTotal);
+
+      // Toca sons/alerta.mp3 contido (32% do volume geral para não incomodar em fones de ouvido)
+      try {
+        const vol = (typeof window.getMasterVolume === 'function') ? window.getMasterVolume() : 0.45;
+        if (vol > 0) {
+          const aud = new Audio('sons/alerta.mp3');
+          aud.volume = Math.min(1, vol * 0.32);
+          aud.play().catch(() => { });
+        }
+      } catch (_) { }
+
+      if (_qteRaf) cancelAnimationFrame(_qteRaf);
+      const tick = () => {
+        if (!_qteCur || _qteCur.answered) return;
+        const left = _qteCur.expiresAt - Date.now();
+        if (left <= 0) {
+          _qteCur.expired = true;
+          if (fill) fill.style.width = '0%';
+          if (btn) { btn.disabled = true; btn.textContent = '⏱️ TEMPO ESGOTADO'; }
+          if (timerTxt) timerTxt.textContent = 'Você perdeu a janela do teste!';
+          wpnToast('⏱️ Você perdeu a janela do Teste Surpresa (' + _qteCur.attrLabel + ')!');
+          _qteCloseTimer = setTimeout(_qteFecharModal, 1100);
+          return;
+        }
+        const pct = Math.max(0, Math.min(100, (left / _qteCur.durationMs) * 100));
+        if (fill) fill.style.width = pct.toFixed(1) + '%';
+        if (timerTxt) timerTxt.textContent = (left / 1000).toFixed(1) + 's restantes';
+        _qteRaf = requestAnimationFrame(tick);
+      };
+      _qteRaf = requestAnimationFrame(tick);
+    }
+
+    function participarTesteSurpresa() {
+      if (!_qteCur || _qteCur.answered || _qteCur.expired) return;
+      if (Date.now() > _qteCur.expiresAt) return;
+      _qteCur.answered = true;
+      const q = _qteCur;
+      const reactionMs = Math.max(10, Date.now() - q.openedAt);
+      _qteFecharModal();
+
+      const mInfo = q.modInfo || _qteGetMod(q.attrType, q.attr);
+      const goodCnt = Math.max(0, parseInt(q.goodCollected, 10) || 0);
+      const cursedCnt = Math.max(0, parseInt(q.cursedCollected, 10) || 0);
+      const orbsBonus = goodCnt - cursedCnt;
+      const res = (window.OlaEngine && window.OlaEngine.resolveQteCheck)
+        ? window.OlaEngine.resolveQteCheck({ mod: mInfo.mod, orbsBonus: orbsBonus, cd: q.cd })
+        : (function () {
+          const d = 1 + Math.floor(Math.random() * 20);
+          const t = d + mInfo.mod + orbsBonus;
+          return { d20: d, mod: mInfo.mod, orbsBonus: orbsBonus, cd: q.cd, total: t, passed: d === 20 || (d !== 1 && t >= q.cd), nat20: d === 20, nat1: d === 1 };
+        })();
+
+      const parts = [{ label: 'Rolagem natural do d20', val: res.d20, isDie: true }];
+      if (mInfo.base) parts.push({ label: 'Atributo (' + mInfo.attrName + ')', val: mInfo.base });
+      if (mInfo.prof) parts.push({ label: 'Proficiência (' + mInfo.nome + ')', val: mInfo.prof });
+      if (goodCnt > 0) parts.push({ label: 'Focos de Luz coletados (' + goodCnt + ')', val: goodCnt });
+      if (cursedCnt > 0) parts.push({ label: 'Focos Malignos tocados (' + cursedCnt + ')', val: -cursedCnt });
+
+      const nome = (document.getElementById('char-name')?.value || '').trim() || 'Jogador';
+      const sendResp = () => {
+        if (state.sessionCode && state.syncId && typeof syncGetDb === 'function') {
+          try {
+            syncGetDb().ref('sessions/' + state.sessionCode + '/qte/responses/' + state.syncId).set({
+              name: nome,
+              d20: res.d20,
+              mod: res.mod,
+              orbsBonus: orbsBonus,
+              total: res.total,
+              passed: res.passed,
+              nat20: res.nat20,
+              nat1: res.nat1,
+              reactionMs: reactionMs,
+              ts: Date.now()
+            }).catch(e => console.error('Erro ao enviar resposta QTE:', e));
+          } catch (_) { }
+        }
+        const badge = res.nat20 ? '✨ 20 NATURAL! ' : res.nat1 ? '💀 1 NATURAL! ' : (res.passed ? '✅ PASSOU! ' : '❌ FALHOU! ');
+        const orbInfo = orbsBonus > 0 ? (' + ' + orbsBonus + ' (✨ Focos)') : (orbsBonus < 0 ? (' − ' + Math.abs(orbsBonus) + ' (😈 Malignos)') : '');
+        wpnToast(badge + 'Teste Surpresa (' + q.attrLabel + '): d20 (' + res.d20 + ') ' + (res.mod >= 0 ? '+' : '') + res.mod + orbInfo + ' = ' + res.total);
+      };
+
+      const lbl = 'Teste Surpresa · ' + q.attrLabel + (orbsBonus > 0 ? ' (✨+' + orbsBonus + ')' : (orbsBonus < 0 ? ' (😈' + orbsBonus + ')' : ''));
+      const totalMod = res.mod + orbsBonus;
+      if (window.dxAttackRoll) window.dxAttackRoll(res.d20, lbl, totalMod, sendResp, { parts: parts });
+      else {
+        if (window.dxPublishRoll) window.dxPublishRoll(20, res.d20, lbl, totalMod);
+        sendResp();
+      }
+    }
 
     // Toca o efeito visual de tela cheia. tipo: 'glitch' | 'estatico' | 'nevoa' | 'chamas' | 'galaxia' | 'olhos' | 'coracao' | 'morcegos' | 'vidro' | 'impacto'
     const FX_DURATIONS = { glitch: 1500, estatico: 2100, nevoa: 6500, chamas: 6500, galaxia: 7000, olhos: 7000, coracao: 7000, morcegos: 6500, vidro: 5500, impacto: 6500 };
@@ -15916,7 +16793,27 @@
       card.className = 'lx-card-combat';
       const timeStr = _lxFormatTime(item.ts || Date.now());
 
-      if (item.type === 'save_batch') {
+      if (item.type === 'qte_summary') {
+        card.classList.add('combat-qte');
+        const partsHtml = [];
+        if (Array.isArray(item.passed) && item.passed.length) {
+          partsHtml.push('<div class="lx-combat-line">✅ <strong>Passaram:</strong> ' + _lxEscape(item.passed.join(', ')) + '</div>');
+        }
+        if (Array.isArray(item.failed) && item.failed.length) {
+          partsHtml.push('<div class="lx-combat-line">❌ <strong>Falharam:</strong> ' + _lxEscape(item.failed.join(', ')) + '</div>');
+        }
+        if (Array.isArray(item.missed) && item.missed.length) {
+          partsHtml.push('<div class="lx-combat-line">⏱️ <strong>Perderam o teste:</strong> ' + _lxEscape(item.missed.join(', ')) + '</div>');
+        }
+        if (!partsHtml.length) partsHtml.push('<div class="lx-combat-line">Ninguém participou do teste.</div>');
+        card.innerHTML = `
+          <div class="lx-card-top">
+            <span class="lx-combat-title">⚡ Teste Surpresa · ${_lxEscape(item.attrLabel || 'Teste')}</span>
+            <span class="lx-time">${timeStr}</span>
+          </div>
+          ${partsHtml.join('')}
+        `;
+      } else if (item.type === 'save_batch') {
         const linhas = (item.results || []).map(r => {
           if (r.invalid) return `<div class="lx-combat-line">🛡️ <strong>${_lxEscape(r.target)}</strong>: fora de combate</div>`;
           const icon = r.passou ? '🛡️' : '💥';
@@ -16042,6 +16939,9 @@
       if (broadcastEffectRef) { broadcastEffectRef.off(); broadcastEffectRef = null; }
       if (skillFeedRef) { skillFeedRef.off(); skillFeedRef = null; }
       if (combatFeedRef) { combatFeedRef.off(); combatFeedRef = null; }
+      if (qteRef) { qteRef.off(); qteRef = null; }
+      if (eventBarRef) { eventBarRef.off(); eventBarRef = null; }
+      if (typeof renderPlayerEventBar === 'function') renderPlayerEventBar(null);
       if (incomingBuffRef) { incomingBuffRef.off(); incomingBuffRef = null; }
       if (incomingCuraRef) { incomingCuraRef.off(); incomingCuraRef = null; }
       if (incomingRelacaoRef) { incomingRelacaoRef.off(); incomingRelacaoRef = null; }
