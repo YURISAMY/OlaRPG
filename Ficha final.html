@@ -4598,7 +4598,9 @@
         grid-template-columns: 1fr;
         justify-items: center;
       }
-      .combat-hud-left, .combat-hud-right {
+
+      .combat-hud-left,
+      .combat-hud-right {
         justify-content: center;
       }
     }
@@ -4709,8 +4711,15 @@
       transform: scaleX(0);
     }
 
-    .cto-line.top { top: calc(50% - 42px); animation: ctoSlash 1.48s ease-out forwards; }
-    .cto-line.bot { top: calc(50% + 42px); animation: ctoSlash 1.48s ease-out forwards; }
+    .cto-line.top {
+      top: calc(50% - 42px);
+      animation: ctoSlash 1.48s ease-out forwards;
+    }
+
+    .cto-line.bot {
+      top: calc(50% + 42px);
+      animation: ctoSlash 1.48s ease-out forwards;
+    }
 
     .cto-banner {
       position: relative;
@@ -4739,24 +4748,66 @@
     }
 
     @keyframes combatOverlayFade {
-      0% { opacity: 0; }
-      18% { opacity: 1; }
-      72% { opacity: 1; }
-      100% { opacity: 0; }
+      0% {
+        opacity: 0;
+      }
+
+      18% {
+        opacity: 1;
+      }
+
+      72% {
+        opacity: 1;
+      }
+
+      100% {
+        opacity: 0;
+      }
     }
 
     @keyframes ctoSlash {
-      0% { transform: scaleX(0); opacity: 0; }
-      25% { transform: scaleX(1); opacity: 1; }
-      80% { transform: scaleX(1); opacity: 0.8; }
-      100% { transform: scaleX(1.1); opacity: 0; }
+      0% {
+        transform: scaleX(0);
+        opacity: 0;
+      }
+
+      25% {
+        transform: scaleX(1);
+        opacity: 1;
+      }
+
+      80% {
+        transform: scaleX(1);
+        opacity: 0.8;
+      }
+
+      100% {
+        transform: scaleX(1.1);
+        opacity: 0;
+      }
     }
 
     @keyframes ctoTitlePop {
-      0% { transform: scale(0.86); letter-spacing: 0.34em; opacity: 0; }
-      25% { transform: scale(1.03); opacity: 1; }
-      75% { transform: scale(1); opacity: 1; }
-      100% { transform: scale(1.06); opacity: 0; }
+      0% {
+        transform: scale(0.86);
+        letter-spacing: 0.34em;
+        opacity: 0;
+      }
+
+      25% {
+        transform: scale(1.03);
+        opacity: 1;
+      }
+
+      75% {
+        transform: scale(1);
+        opacity: 1;
+      }
+
+      100% {
+        transform: scale(1.06);
+        opacity: 0;
+      }
     }
 
     body.combat-entering .sheet-grid {
@@ -4764,8 +4815,15 @@
     }
 
     @keyframes combatPanelsIn {
-      0% { opacity: 0.15; transform: scale(0.97) translateY(10px); }
-      100% { opacity: 1; transform: scale(1) translateY(0); }
+      0% {
+        opacity: 0.15;
+        transform: scale(0.97) translateY(10px);
+      }
+
+      100% {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+      }
     }
 
     /* ══════════════ DESTAQUE NA ÚLTIMA NOTIFICAÇÃO DO LOG LATERAL ══════════════ */
@@ -5054,8 +5112,19 @@
       cursor: not-allowed;
     }
 
-    .rel-val-amizade { color: #6bd68b; font-weight: bold; min-width: 16px; text-align: center; }
-    .rel-val-odio { color: #ff7b72; font-weight: bold; min-width: 16px; text-align: center; }
+    .rel-val-amizade {
+      color: #6bd68b;
+      font-weight: bold;
+      min-width: 16px;
+      text-align: center;
+    }
+
+    .rel-val-odio {
+      color: #ff7b72;
+      font-weight: bold;
+      min-width: 16px;
+      text-align: center;
+    }
 
     .rel-empty {
       font-size: 12px;
@@ -5497,9 +5566,18 @@
       border-left: 3px solid #c9921a;
     }
 
-    .combat-rel-item.raro { border-left-color: #4ea1ff; }
-    .combat-rel-item.epico { border-left-color: #b588f7; }
-    .combat-rel-item.lendario { border-left-color: #ff9f43; background: rgba(255, 159, 67, 0.06); }
+    .combat-rel-item.raro {
+      border-left-color: #4ea1ff;
+    }
+
+    .combat-rel-item.epico {
+      border-left-color: #b588f7;
+    }
+
+    .combat-rel-item.lendario {
+      border-left-color: #ff9f43;
+      background: rgba(255, 159, 67, 0.06);
+    }
 
     .combat-rel-top {
       display: flex;
@@ -5648,8 +5726,15 @@
       padding: 0;
     }
 
-    .cfg-swatch:hover { transform: scale(1.12); }
-    .cfg-swatch.active { border-color: #fff; box-shadow: 0 0 10px rgba(255, 255, 255, 0.55); transform: scale(1.12); }
+    .cfg-swatch:hover {
+      transform: scale(1.12);
+    }
+
+    .cfg-swatch.active {
+      border-color: #fff;
+      box-shadow: 0 0 10px rgba(255, 255, 255, 0.55);
+      transform: scale(1.12);
+    }
 
     .cfg-color-input {
       width: 28px;
@@ -5863,6 +5948,7 @@
       body.combat-mode .sheet-grid {
         grid-template-columns: 1fr;
       }
+
       body.combat-mode .col-combat-side {
         position: static;
       }
@@ -6000,6 +6086,34 @@
       box-shadow: 0 0 14px rgba(243, 195, 88, 0.22);
     }
 
+    #weapon-skill-section .list-item.wpn-skill-item.needs-reload {
+      border-color: #ff9c42;
+      box-shadow: 0 0 18px rgba(255, 138, 42, 0.45);
+      animation: wpnReloadPulse 1.1s ease-in-out infinite alternate;
+    }
+
+    @keyframes wpnReloadPulse {
+      from {
+        box-shadow: 0 0 10px rgba(255, 138, 42, 0.35);
+      }
+
+      to {
+        box-shadow: 0 0 22px rgba(255, 178, 72, 0.78);
+      }
+    }
+
+    #wpn-atk-btn.needs-reload {
+      border-color: rgba(255, 118, 56, 0.72) !important;
+      background: repeating-linear-gradient(-45deg,
+          rgba(38, 16, 12, 0.92),
+          rgba(38, 16, 12, 0.92) 8px,
+          rgba(64, 24, 16, 0.92) 8px,
+          rgba(64, 24, 16, 0.92) 16px) !important;
+      color: #ffb88a !important;
+      cursor: not-allowed !important;
+      opacity: 0.92;
+    }
+
     /* ══════════════ TESTE SURPRESA (QTE) — OVERLAY DE FOCO NO JOGADOR ══════════════ */
     #qte-player-overlay {
       position: fixed;
@@ -6012,14 +6126,22 @@
       background: radial-gradient(ellipse at center, rgba(16, 4, 8, 0.52) 0%, rgba(120, 8, 16, 0.62) 68%, rgba(55, 0, 6, 0.92) 100%);
       backdrop-filter: blur(4px);
     }
+
     #qte-player-overlay.active {
       display: flex;
       animation: qteBgPulse 0.95s ease-in-out infinite alternate;
     }
+
     @keyframes qteBgPulse {
-      from { box-shadow: inset 0 0 60px rgba(255, 35, 35, 0.35); }
-      to   { box-shadow: inset 0 0 135px rgba(255, 35, 35, 0.72); }
+      from {
+        box-shadow: inset 0 0 60px rgba(255, 35, 35, 0.35);
+      }
+
+      to {
+        box-shadow: inset 0 0 135px rgba(255, 35, 35, 0.72);
+      }
     }
+
     .qte-modal-box {
       width: min(460px, 94vw);
       padding: 26px 28px 22px;
@@ -6034,11 +6156,27 @@
       gap: 14px;
       animation: qteSlamIn 0.36s cubic-bezier(0.16, 1, 0.3, 1) both;
     }
+
     @keyframes qteSlamIn {
-      0% { opacity: 0; transform: scale(1.65); filter: blur(6px); }
-      70% { opacity: 1; transform: scale(0.96); filter: blur(0); }
-      100% { opacity: 1; transform: scale(1); filter: blur(0); }
+      0% {
+        opacity: 0;
+        transform: scale(1.65);
+        filter: blur(6px);
+      }
+
+      70% {
+        opacity: 1;
+        transform: scale(0.96);
+        filter: blur(0);
+      }
+
+      100% {
+        opacity: 1;
+        transform: scale(1);
+        filter: blur(0);
+      }
     }
+
     .qte-alert-kicker {
       font-family: 'Cinzel Decorative', 'Cinzel', serif;
       font-size: clamp(22px, 4.5vw, 32px);
@@ -6049,10 +6187,19 @@
       text-transform: uppercase;
       animation: qteTextBlink 0.6s ease-in-out infinite alternate;
     }
+
     @keyframes qteTextBlink {
-      from { transform: scale(1); text-shadow: 0 0 16px rgba(255, 40, 40, 0.75), 0 2px 0 #3a0004; }
-      to   { transform: scale(1.04); text-shadow: 0 0 28px rgba(255, 90, 90, 1), 0 2px 0 #3a0004; }
+      from {
+        transform: scale(1);
+        text-shadow: 0 0 16px rgba(255, 40, 40, 0.75), 0 2px 0 #3a0004;
+      }
+
+      to {
+        transform: scale(1.04);
+        text-shadow: 0 0 28px rgba(255, 90, 90, 1), 0 2px 0 #3a0004;
+      }
     }
+
     .qte-attr-sub {
       font-family: 'Cinzel', serif;
       font-size: 13px;
@@ -6060,6 +6207,7 @@
       color: #f3d7a6;
       text-transform: uppercase;
     }
+
     .qte-action-btn {
       width: 100%;
       padding: 16px 22px;
@@ -6076,11 +6224,16 @@
       box-shadow: 0 8px 28px rgba(220, 35, 40, 0.6), 0 0 22px rgba(255, 200, 90, 0.35);
       transition: transform 0.12s, filter 0.12s;
     }
+
     .qte-action-btn:hover:not(:disabled) {
       transform: scale(1.03);
       filter: brightness(1.16);
     }
-    .qte-action-btn:active:not(:disabled) { transform: scale(0.97); }
+
+    .qte-action-btn:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
     .qte-action-btn:disabled {
       opacity: 0.65;
       cursor: not-allowed;
@@ -6088,12 +6241,14 @@
       background: #2b1d20;
       box-shadow: none;
     }
+
     .qte-timer-wrap {
       width: 100%;
       display: flex;
       flex-direction: column;
       gap: 6px;
     }
+
     .qte-timer-bar {
       width: 100%;
       height: 10px;
@@ -6102,22 +6257,26 @@
       overflow: hidden;
       border: 1px solid rgba(255, 90, 90, 0.35);
     }
+
     .qte-timer-fill {
       height: 100%;
       width: 100%;
       background: linear-gradient(90deg, #ff2e2e, #f3c358);
       transition: width 0.08s linear;
     }
+
     .qte-timer-txt {
       font-family: 'Cinzel', serif;
       font-size: 12px;
       letter-spacing: 0.14em;
       color: #ffb8b8;
     }
+
     .lx-card-combat.combat-qte {
       border-left: 3px solid #ff5c5c;
       background: rgba(120, 18, 28, 0.16);
     }
+
     .qte-orbs-layer {
       position: fixed;
       inset: 0;
@@ -6125,7 +6284,12 @@
       z-index: 10076;
       overflow: hidden;
     }
-    .qte-modal-box { position: relative; z-index: 10077; }
+
+    .qte-modal-box {
+      position: relative;
+      z-index: 10077;
+    }
+
     .qte-orb-badge {
       display: none;
       font-family: 'Cinzel', serif;
@@ -6139,7 +6303,11 @@
       color: #ffe28a;
       text-shadow: 0 0 10px rgba(255, 200, 70, 0.55);
     }
-    .qte-orb-badge.show { display: inline-block; }
+
+    .qte-orb-badge.show {
+      display: inline-block;
+    }
+
     .qte-orb {
       position: fixed;
       pointer-events: auto;
@@ -6155,17 +6323,24 @@
       animation: qteOrbFloat 1.8s ease-in-out infinite alternate, qteOrbPopIn 0.28s cubic-bezier(0.18, 1.3, 0.35, 1) both;
       transition: transform 0.12s;
     }
-    .qte-orb:hover { transform: scale(1.18); filter: brightness(1.18); }
+
+    .qte-orb:hover {
+      transform: scale(1.18);
+      filter: brightness(1.18);
+    }
+
     .qte-orb.cursed {
       background: radial-gradient(circle at 38% 35%, #f3d6ff 0%, #a528ff 28%, #4d086b 60%, rgba(28, 4, 42, 0.45) 82%, transparent 100%);
       box-shadow: 0 0 22px rgba(178, 44, 255, 0.92), 0 0 44px rgba(105, 10, 145, 0.7), inset 0 0 12px #e6a8ff;
     }
+
     .qte-orb-badge.cursed {
       border-color: rgba(190, 72, 255, 0.72);
       background: rgba(120, 18, 175, 0.28);
       color: #eac4ff;
       text-shadow: 0 0 10px rgba(185, 65, 255, 0.7);
     }
+
     .qte-evil-smile {
       position: fixed;
       pointer-events: none;
@@ -6176,12 +6351,33 @@
       filter: drop-shadow(0 0 14px rgba(185, 45, 255, 0.95)) drop-shadow(0 0 26px rgba(40, 0, 60, 0.95));
       animation: qteEvilSmileRise 1.05s cubic-bezier(0.16, 0.82, 0.25, 1) forwards;
     }
+
     @keyframes qteEvilSmileRise {
-      0%   { opacity: 0; transform: scale(0.35) translateY(8px); filter: blur(4px) drop-shadow(0 0 16px rgba(190, 45, 255, 1)); }
-      22%  { opacity: 1; transform: scale(1.15) translateY(-6px); filter: blur(0px) drop-shadow(0 0 18px rgba(190, 45, 255, 0.95)); }
-      65%  { opacity: 0.92; transform: scale(1.26) translateY(-28px); filter: blur(0.6px) drop-shadow(0 0 22px rgba(155, 25, 225, 0.8)); }
-      100% { opacity: 0; transform: scale(1.62) translateY(-58px); filter: blur(8px) drop-shadow(0 0 28px rgba(80, 0, 120, 0)); }
+      0% {
+        opacity: 0;
+        transform: scale(0.35) translateY(8px);
+        filter: blur(4px) drop-shadow(0 0 16px rgba(190, 45, 255, 1));
+      }
+
+      22% {
+        opacity: 1;
+        transform: scale(1.15) translateY(-6px);
+        filter: blur(0px) drop-shadow(0 0 18px rgba(190, 45, 255, 0.95));
+      }
+
+      65% {
+        opacity: 0.92;
+        transform: scale(1.26) translateY(-28px);
+        filter: blur(0.6px) drop-shadow(0 0 22px rgba(155, 25, 225, 0.8));
+      }
+
+      100% {
+        opacity: 0;
+        transform: scale(1.62) translateY(-58px);
+        filter: blur(8px) drop-shadow(0 0 28px rgba(80, 0, 120, 0));
+      }
     }
+
     .qte-smoke-puff {
       position: fixed;
       pointer-events: none;
@@ -6194,18 +6390,41 @@
       filter: blur(3px);
       animation: qteSmokeDrift 0.95s ease-out forwards;
     }
+
     @keyframes qteSmokeDrift {
-      0%   { opacity: 0.9; transform: translate(0, 0) scale(0.6); }
-      100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(2.4); }
+      0% {
+        opacity: 0.9;
+        transform: translate(0, 0) scale(0.6);
+      }
+
+      100% {
+        opacity: 0;
+        transform: translate(var(--dx), var(--dy)) scale(2.4);
+      }
     }
+
     @keyframes qteOrbPopIn {
-      from { opacity: 0; transform: scale(0.2); }
-      to   { opacity: 1; transform: scale(1); }
+      from {
+        opacity: 0;
+        transform: scale(0.2);
+      }
+
+      to {
+        opacity: 1;
+        transform: scale(1);
+      }
     }
+
     @keyframes qteOrbFloat {
-      from { transform: translateY(-5px) scale(0.96); }
-      to   { transform: translateY(6px) scale(1.06); }
+      from {
+        transform: translateY(-5px) scale(0.96);
+      }
+
+      to {
+        transform: translateY(6px) scale(1.06);
+      }
     }
+
     .qte-spark {
       position: fixed;
       pointer-events: none;
@@ -6216,9 +6435,17 @@
       box-shadow: 0 0 10px rgba(255, 215, 90, 0.95);
       animation: qteSparkFly 0.52s cubic-bezier(0.12, 0.72, 0.25, 1) forwards;
     }
+
     @keyframes qteSparkFly {
-      0% { opacity: 1; transform: translate(0, 0) scale(1.25); }
-      100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0.15); }
+      0% {
+        opacity: 1;
+        transform: translate(0, 0) scale(1.25);
+      }
+
+      100% {
+        opacity: 0;
+        transform: translate(var(--dx), var(--dy)) scale(0.15);
+      }
     }
 
     /* ══════════════ BARRA DE EVENTO EM LAVA (RODAPÉ DA FICHA) ══════════════ */
@@ -6237,25 +6464,35 @@
       box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.85), 0 -2px 28px rgba(255, 68, 20, 0.35);
       backdrop-filter: blur(8px);
     }
-    #event-bar-dock.active { display: flex; }
-    #event-bar-dock.collapsed .evtd-body { display: none; }
+
+    #event-bar-dock.active {
+      display: flex;
+    }
+
+    #event-bar-dock.collapsed .evtd-body {
+      display: none;
+    }
+
     .evtd-inner {
       width: min(1180px, 100%);
       display: flex;
       flex-direction: column;
       gap: 9px;
     }
+
     .evtd-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
     }
+
     .evtd-title-wrap {
       display: flex;
       align-items: center;
       gap: 10px;
     }
+
     .evtd-kicker {
       font-family: 'Cinzel', serif;
       font-size: 10px;
@@ -6268,6 +6505,7 @@
       background: rgba(255, 78, 20, 0.2);
       color: #ffb87a;
     }
+
     .evtd-title {
       font-family: 'Cinzel Decorative', 'Cinzel', serif;
       font-size: clamp(14px, 2vw, 19px);
@@ -6277,6 +6515,7 @@
       color: #ffe6c4;
       text-shadow: 0 0 14px rgba(255, 92, 28, 0.72), 0 2px 0 #3a0804;
     }
+
     .evtd-done-badge {
       display: none;
       font-family: 'Cinzel', serif;
@@ -6291,7 +6530,11 @@
       box-shadow: 0 0 18px rgba(255, 195, 65, 0.75);
       animation: qteTextBlink 0.75s ease-in-out infinite alternate;
     }
-    #event-bar-dock.completed .evtd-done-badge { display: inline-block; }
+
+    #event-bar-dock.completed .evtd-done-badge {
+      display: inline-block;
+    }
+
     .evtd-collapse-btn {
       background: rgba(255, 255, 255, 0.06);
       border: 1px solid rgba(255, 120, 48, 0.42);
@@ -6302,8 +6545,18 @@
       font-size: 10px;
       cursor: pointer;
     }
-    .evtd-collapse-btn:hover { background: rgba(255, 95, 32, 0.25); color: #fff; }
-    .evtd-body { display: flex; flex-direction: column; gap: 10px; }
+
+    .evtd-collapse-btn:hover {
+      background: rgba(255, 95, 32, 0.25);
+      color: #fff;
+    }
+
+    .evtd-body {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
     .evtd-lava-track {
       position: relative;
       width: 100%;
@@ -6314,27 +6567,35 @@
       box-shadow: inset 0 3px 12px rgba(0, 0, 0, 0.92), 0 0 22px rgba(255, 66, 18, 0.32);
       overflow: hidden;
     }
+
     .evtd-lava-fill {
       position: relative;
       height: 100%;
       width: 0%;
       border-radius: 999px;
       background: linear-gradient(90deg,
-        #6e0707 0%,
-        #c81e12 22%,
-        #ff4d14 48%,
-        #ff9a24 68%,
-        #ff3e10 86%,
-        #ffbe42 100%);
+          #6e0707 0%,
+          #c81e12 22%,
+          #ff4d14 48%,
+          #ff9a24 68%,
+          #ff3e10 86%,
+          #ffbe42 100%);
       background-size: 220% 100%;
       box-shadow: 0 0 24px rgba(255, 86, 22, 0.95), 0 0 42px rgba(255, 140, 32, 0.6), inset 0 2px 6px rgba(255, 240, 180, 0.55);
       transition: width 0.55s cubic-bezier(0.22, 0.9, 0.3, 1);
       animation: evtdLavaFlow 3.2s linear infinite;
     }
+
     @keyframes evtdLavaFlow {
-      0% { background-position: 0% 50%; }
-      100% { background-position: 220% 50%; }
+      0% {
+        background-position: 0% 50%;
+      }
+
+      100% {
+        background-position: 220% 50%;
+      }
     }
+
     .evtd-actions-row {
       display: flex;
       flex-wrap: wrap;
@@ -6342,7 +6603,11 @@
       justify-content: center;
       gap: 8px;
     }
-    .evtd-actions-row:empty { display: none; }
+
+    .evtd-actions-row:empty {
+      display: none;
+    }
+
     .evtd-act-chip {
       position: relative;
       display: inline-flex;
@@ -6359,6 +6624,7 @@
       cursor: help;
       transition: all 0.16s;
     }
+
     .evtd-act-chip:hover {
       border-color: #ffb85c;
       background: linear-gradient(135deg, rgba(168, 42, 16, 0.8), rgba(52, 14, 14, 0.96));
@@ -6366,6 +6632,7 @@
       transform: translateY(-1px);
       box-shadow: 0 0 14px rgba(255, 105, 34, 0.45);
     }
+
     .evtd-act-tip {
       position: absolute;
       bottom: calc(100% + 10px);
@@ -6391,13 +6658,16 @@
       transition: opacity 0.16s, transform 0.16s;
       z-index: 10050;
     }
+
     .evtd-act-chip:hover .evtd-act-tip {
       opacity: 1;
       transform: translateX(-50%) translateY(0);
     }
+
     .rel-fab-wrap {
       transition: bottom 0.22s ease;
     }
+
     body.event-bar-active .rel-fab-wrap {
       bottom: calc(var(--evtd-h, 132px) + 12px);
     }
@@ -6417,18 +6687,39 @@
       opacity: 0;
       transition: opacity 0.65s ease;
     }
+
     #stamina-zero-overlay.active {
       display: flex;
       opacity: 1;
       animation: exaustoPulse 2.3s ease-in-out both;
     }
-    #stamina-zero-overlay.fading { opacity: 0; }
-    @keyframes exaustoPulse {
-      0%   { opacity: 0; backdrop-filter: blur(0px) grayscale(0); }
-      18%  { opacity: 1; backdrop-filter: blur(4px) grayscale(0.65); }
-      72%  { opacity: 1; backdrop-filter: blur(3px) grayscale(0.55); }
-      100% { opacity: 0.92; backdrop-filter: blur(2px) grayscale(0.4); }
+
+    #stamina-zero-overlay.fading {
+      opacity: 0;
     }
+
+    @keyframes exaustoPulse {
+      0% {
+        opacity: 0;
+        backdrop-filter: blur(0px) grayscale(0);
+      }
+
+      18% {
+        opacity: 1;
+        backdrop-filter: blur(4px) grayscale(0.65);
+      }
+
+      72% {
+        opacity: 1;
+        backdrop-filter: blur(3px) grayscale(0.55);
+      }
+
+      100% {
+        opacity: 0.92;
+        backdrop-filter: blur(2px) grayscale(0.4);
+      }
+    }
+
     .exausto-card {
       padding: 28px 36px;
       border-radius: 14px;
@@ -6438,10 +6729,19 @@
       text-align: center;
       animation: exaustoSink 0.7s cubic-bezier(0.18, 0.86, 0.25, 1) both;
     }
+
     @keyframes exaustoSink {
-      0%   { opacity: 0; transform: translateY(-28px) scale(1.08); }
-      100% { opacity: 1; transform: translateY(0) scale(1); }
+      0% {
+        opacity: 0;
+        transform: translateY(-28px) scale(1.08);
+      }
+
+      100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
     }
+
     .exausto-title {
       font-family: 'Cinzel Decorative', 'Cinzel', serif;
       font-size: clamp(28px, 6vw, 48px);
@@ -6450,6 +6750,7 @@
       color: #f5b963;
       text-shadow: 0 0 24px rgba(235, 125, 35, 0.75), 0 3px 0 #2e1204;
     }
+
     .exausto-sub {
       margin-top: 10px;
       font-family: 'Cinzel', serif;
@@ -6458,6 +6759,7 @@
       color: #ffd5c2;
       text-transform: uppercase;
     }
+
     .exausto-note {
       margin-top: 6px;
       font-family: 'Crimson Pro', serif;
@@ -6484,8 +6786,15 @@
     }
 
     @keyframes fadeSlideIn {
-      from { opacity: 0; transform: translateY(-4px); }
-      to { opacity: 1; transform: translateY(0); }
+      from {
+        opacity: 0;
+        transform: translateY(-4px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
     }
 
     @media (max-width: 860px) {
@@ -8619,7 +8928,10 @@
     <div class="fichas-tabs" id="fichas-tabs"></div>
     <div class="fichas-actions">
       <button class="ficha-action-btn" onclick="novaFicha()">＋ Nova Ficha</button>
-      <button class="ficha-action-btn" style="background:rgba(138,102,219,0.22);border-color:rgba(181,136,247,0.6);color:#e4d0ff;" onclick="abrirModalGerarAleatorio()" title="Gerar um personagem ou NPC aleatório com magias, técnicas e atributos">🎲 Gerar Aleatório</button>
+      <button class="ficha-action-btn"
+        style="background:rgba(138,102,219,0.22);border-color:rgba(181,136,247,0.6);color:#e4d0ff;"
+        onclick="abrirModalGerarAleatorio()"
+        title="Gerar um personagem ou NPC aleatório com magias, técnicas e atributos">🎲 Gerar Aleatório</button>
       <button class="ficha-action-btn secondary" onclick="duplicarFicha()">⎘ Duplicar</button>
       <button class="ficha-action-btn secondary" onclick="abrirRenomear()">✎ Renomear</button>
     </div>
@@ -8628,34 +8940,43 @@
   <!-- BARRA DE COMANDO: MODO DE COMBATE (CENTRALIZADO) + TESTE RÁPIDO + CURAR POPOVER -->
   <div class="combat-hud-bar" id="combat-hud-bar">
     <div class="combat-hud-left">
-      <button type="button" class="combat-only-pill" id="hud-char-pill" onclick="toggleCombatFichas()" title="Clique para expandir ou recolher a barra de personagens">🧙 Personagem ▾</button>
+      <button type="button" class="combat-only-pill" id="hud-char-pill" onclick="toggleCombatFichas()"
+        title="Clique para expandir ou recolher a barra de personagens">🧙 Personagem ▾</button>
       <span class="combat-only-pill" id="hud-ca-pill">🛡️ CA 10</span>
       <span class="combat-only-pill" id="hud-cd-pill">🔮 CD —</span>
     </div>
     <div class="combat-hud-center">
-      <button type="button" class="combat-mode-btn" id="combat-mode-btn" onclick="toggleCombatMode()">⚔️ Entrar em Modo de Combate</button>
+      <button type="button" class="combat-mode-btn" id="combat-mode-btn" onclick="toggleCombatMode()">⚔️ Entrar em Modo
+        de Combate</button>
     </div>
     <div class="combat-hud-right" id="combat-hud-right">
-      <button type="button" class="hud-util-btn combat-only-btn" id="hud-init-btn" onclick="rolarIniciativa()" title="Rolar iniciativa (d20 + bônus)">🎲 Iniciativa</button>
+      <button type="button" class="hud-util-btn combat-only-btn" id="hud-init-btn" onclick="rolarIniciativa()"
+        title="Rolar iniciativa (d20 + bônus)">🎲 Iniciativa</button>
       <div class="heal-pop-wrap combat-only-btn" id="heal-pop-wrap">
-        <button type="button" class="hud-util-btn hud-heal-btn" id="hud-heal-toggle" onclick="toggleCombatHeal(event)" title="Abrir ou fechar o painel de Curar Rápido">💚 Curar ▾</button>
+        <button type="button" class="hud-util-btn hud-heal-btn" id="hud-heal-toggle" onclick="toggleCombatHeal(event)"
+          title="Abrir ou fechar o painel de Curar Rápido">💚 Curar ▾</button>
         <div class="heal-popover" id="heal-popover" onclick="event.stopPropagation()"></div>
       </div>
       <div class="qt-wrap" id="qt-wrap">
-        <button type="button" class="hud-util-btn" id="qt-toggle-btn" onclick="toggleQuickTestPanel(event)" title="Rolar teste rápido de Atributo ou Perícia com animações de 20/1">🎲 Teste Rápido ▾</button>
+        <button type="button" class="hud-util-btn" id="qt-toggle-btn" onclick="toggleQuickTestPanel(event)"
+          title="Rolar teste rápido de Atributo ou Perícia com animações de 20/1">🎲 Teste Rápido ▾</button>
         <div class="qt-popover" id="qt-popover" onclick="event.stopPropagation()">
           <div class="qt-head">
             <span class="qt-title">🎲 TESTE RÁPIDO</span>
             <div class="qt-modes">
-              <button type="button" class="qt-mode-btn active" data-qtm="normal" onclick="setQuickTestMode('normal')">Normal</button>
-              <button type="button" class="qt-mode-btn" data-qtm="vantagem" onclick="setQuickTestMode('vantagem')">Vant.</button>
-              <button type="button" class="qt-mode-btn" data-qtm="desvantagem" onclick="setQuickTestMode('desvantagem')">Desv.</button>
+              <button type="button" class="qt-mode-btn active" data-qtm="normal"
+                onclick="setQuickTestMode('normal')">Normal</button>
+              <button type="button" class="qt-mode-btn" data-qtm="vantagem"
+                onclick="setQuickTestMode('vantagem')">Vant.</button>
+              <button type="button" class="qt-mode-btn" data-qtm="desvantagem"
+                onclick="setQuickTestMode('desvantagem')">Desv.</button>
             </div>
           </div>
           <div class="qt-sec">Atributos</div>
           <div class="qt-attrs-grid" id="qt-attrs-grid"></div>
           <div class="qt-sec">Perícias</div>
-          <input type="text" class="qt-search" id="qt-search" placeholder="Filtrar perícia (ex: Intuição, Percepção)..." oninput="renderQuickTestPanel()">
+          <input type="text" class="qt-search" id="qt-search" placeholder="Filtrar perícia (ex: Intuição, Percepção)..."
+            oninput="renderQuickTestPanel()">
           <div class="qt-pericias-grid" id="qt-pericias-grid"></div>
         </div>
       </div>
@@ -8687,7 +9008,8 @@
       </div>
       <div id="rel-table-wrap"></div>
     </div>
-    <button type="button" class="rel-fab-btn" id="rel-fab-btn" onclick="toggleRelacoesPanel(event)" title="Abrir quadro de Pontos de Relação (Amizade e Ódio)">
+    <button type="button" class="rel-fab-btn" id="rel-fab-btn" onclick="toggleRelacoesPanel(event)"
+      title="Abrir quadro de Pontos de Relação (Amizade e Ódio)">
       <span>🤝 Relações</span>
       <span class="rel-fab-badge empty" id="rel-fab-badge">0</span>
     </button>
@@ -8759,7 +9081,8 @@
           <div class="field">
             <label>CD Física <span style="font-size:9px;color:var(--gold-dim);letter-spacing:0.05em;"
                 title="8 + prof + maior mod entre FOR/DES">auto</span></label>
-            <input type="number" id="char-cd-fisica" readonly style="cursor:default;opacity:0.85;background:rgba(0,0,0,0.25);"
+            <input type="number" id="char-cd-fisica" readonly
+              style="cursor:default;opacity:0.85;background:rgba(0,0,0,0.25);"
               title="8 + bônus de proficiência + maior mod entre FOR/DES">
           </div>
           <div class="field">
@@ -8908,16 +9231,23 @@
             id="rec-preview-fo">5</span> 🔵</div>
 
         <!-- FRAGMENTOS ELEMENTAIS (só aparece se tiver a passiva Fragmento Elemental) -->
-        <div class="fragmentos-block" id="fragmentos-block" style="display:none;margin:12px 0;background:rgba(0,0,0,0.3);padding:10px 14px;border-radius:6px;border:1px solid rgba(160,160,232,0.25);">
+        <div class="fragmentos-block" id="fragmentos-block"
+          style="display:none;margin:12px 0;background:rgba(0,0,0,0.3);padding:10px 14px;border-radius:6px;border:1px solid rgba(160,160,232,0.25);">
           <div style="display:flex;align-items:center;justify-content:space-between;">
             <div style="display:flex;flex-direction:column;gap:2px;">
-              <span style="font-family:'Cinzel',serif;font-size:12px;color:#a0a0e8;font-weight:600;">🌀 Fragmentos Elementais</span>
-              <span style="font-size:10px;color:rgba(245,234,214,0.4);" title="Reduzem em 1🔵 o custo de magias do mesmo elemento (máx 5)">−1🔵 custo por fragmento (máx 5)</span>
+              <span style="font-family:'Cinzel',serif;font-size:12px;color:#a0a0e8;font-weight:600;">🌀 Fragmentos
+                Elementais</span>
+              <span style="font-size:10px;color:rgba(245,234,214,0.4);"
+                title="Reduzem em 1🔵 o custo de magias do mesmo elemento (máx 5)">−1🔵 custo por fragmento (máx
+                5)</span>
             </div>
             <div style="display:flex;align-items:center;gap:8px;">
-              <button type="button" class="rec-btn" style="padding:2px 10px;min-width:28px;font-size:15px;margin:0;" onclick="alterarFragmentos(-1)">−</button>
-              <span id="fragmentos-val" style="font-family:'Share Tech Mono',monospace;font-size:17px;font-weight:bold;color:#a0a0e8;min-width:20px;text-align:center;">0</span>
-              <button type="button" class="rec-btn" style="padding:2px 10px;min-width:28px;font-size:15px;margin:0;" onclick="alterarFragmentos(1)">+</button>
+              <button type="button" class="rec-btn" style="padding:2px 10px;min-width:28px;font-size:15px;margin:0;"
+                onclick="alterarFragmentos(-1)">−</button>
+              <span id="fragmentos-val"
+                style="font-family:'Share Tech Mono',monospace;font-size:17px;font-weight:bold;color:#a0a0e8;min-width:20px;text-align:center;">0</span>
+              <button type="button" class="rec-btn" style="padding:2px 10px;min-width:28px;font-size:15px;margin:0;"
+                onclick="alterarFragmentos(1)">+</button>
             </div>
           </div>
         </div>
@@ -9244,8 +9574,9 @@
       <div class="panel" id="panel-arma">
         <div class="panel-title">⚔ Arma Equipada</div>
         <div class="wpn-grid">
-          <div class="field full"><label>Arma</label><input type="text" id="wpn-name" list="wpn-catalog-list" placeholder="Ex.: Espada longa"
-              oninput="wpnChanged()" onchange="onWeaponNameChanged()"><datalist id="wpn-catalog-list"></datalist></div>
+          <div class="field full"><label>Arma</label><input type="text" id="wpn-name" list="wpn-catalog-list"
+              placeholder="Ex.: Espada longa" oninput="wpnChanged()" onchange="onWeaponNameChanged()"><datalist
+              id="wpn-catalog-list"></datalist></div>
           <div class="field"><label>Dano</label><input type="text" id="wpn-dano" placeholder="1d8"
               oninput="wpnChanged()"></div>
           <div class="field"><label>Modificação da arma</label>
@@ -9292,7 +9623,8 @@
                 <stop offset="100%" stop-color="#3a3f4a" />
               </linearGradient>
               <pattern id="chainLinkPat" width="38" height="18" patternUnits="userSpaceOnUse">
-                <rect x="2" y="3" width="22" height="12" rx="6" fill="none" stroke="url(#chainMetal)" stroke-width="4.2" />
+                <rect x="2" y="3" width="22" height="12" rx="6" fill="none" stroke="url(#chainMetal)"
+                  stroke-width="4.2" />
                 <rect x="18" y="6" width="20" height="6" rx="3" fill="none" stroke="#cfd5e0" stroke-width="3" />
               </pattern>
             </defs>
@@ -9307,15 +9639,18 @@
           </svg>
           <div class="levantar-card">
             <div class="levantar-label">⛓️ VOCÊ ESTÁ DERRUBADO</div>
-            <button type="button" class="levantar-btn" id="btn-levantar-se" onclick="levantarSeDoChao()">⛓️ Levantar-se · 4🟡</button>
-            <div class="levantar-sub" id="levantar-sub">Levante-se para voltar a usar magias, habilidades e ataques.</div>
+            <button type="button" class="levantar-btn" id="btn-levantar-se" onclick="levantarSeDoChao()">⛓️ Levantar-se
+              · 4🟡</button>
+            <div class="levantar-sub" id="levantar-sub">Levante-se para voltar a usar magias, habilidades e ataques.
+            </div>
           </div>
         </div>
         <div class="panel-title"
           style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
           <span>Magias, Habilidades e Passivas</span>
           <div style="display:flex;gap:6px;align-items:center;">
-            <button type="button" class="hud-util-btn" id="btn-combat-descs" onclick="toggleCombatSkillDescs()" title="Expandir ou recolher as descrições das habilidades">📖 Descrições ▾</button>
+            <button type="button" class="hud-util-btn" id="btn-combat-descs" onclick="toggleCombatSkillDescs()"
+              title="Expandir ou recolher as descrições das habilidades">📖 Descrições ▾</button>
             <div class="skills-edit-actions" style="display:flex;gap:6px;">
               <button type="button" class="add-btn" onclick="openImportSpellModal()"
                 title="Importar magia ou técnica por código">
@@ -9960,9 +10295,9 @@
       });
       const dotDiceSources = bleedBuffs.length
         ? bleedBuffs.map(b => ({
-            texto: b.texto || b.skillName || 'Sangramento',
-            isVeneno: /venen/i.test((b.texto || '') + ' ' + (b.chave || '') + ' ' + (b.skillName || ''))
-          }))
+          texto: b.texto || b.skillName || 'Sangramento',
+          isVeneno: /venen/i.test((b.texto || '') + ' ' + (b.chave || '') + ' ' + (b.skillName || ''))
+        }))
         : (statusBleedBtn ? [{ texto: 'Sangramento (1d6)', isVeneno: false }] : []);
       if (dotDiceSources.length) {
         let totalDotDice = 0;
@@ -10402,9 +10737,9 @@
         ov.id = 'stamina-zero-overlay';
         ov.innerHTML =
           '<div class="exausto-card">' +
-            '<div class="exausto-title">EXAUSTO</div>' +
-            '<div class="exausto-sub" id="exausto-sub-txt">STAMINA ZERADA · −5 CA (MÍN. 10)</div>' +
-            '<div class="exausto-note">Suas forças se esgotaram — você não consegue se mover até recuperar stamina.</div>' +
+          '<div class="exausto-title">EXAUSTO</div>' +
+          '<div class="exausto-sub" id="exausto-sub-txt">STAMINA ZERADA · −5 CA (MÍN. 10)</div>' +
+          '<div class="exausto-note">Suas forças se esgotaram — você não consegue se mover até recuperar stamina.</div>' +
           '</div>';
         document.body.appendChild(ov);
       }
@@ -11799,17 +12134,17 @@
         return '<tr>' +
           '<td style="font-weight:600;color:#f5ead6;">' + _lxEscape(p.nome) + '</td>' +
           '<td><span class="rel-ctrl">' +
-            '<button type="button" onclick="ajustarRelacao(' + idx + ',\'amizade\',-1)"' + (am <= 0 ? ' disabled' : '') + '>−</button>' +
-            '<span class="rel-val-amizade">' + am + '</span>' +
-            '<button type="button" onclick="ajustarRelacao(' + idx + ',\'amizade\',1)"' + (rel.pontosLivres <= 0 ? ' disabled' : '') + '>+</button>' +
+          '<button type="button" onclick="ajustarRelacao(' + idx + ',\'amizade\',-1)"' + (am <= 0 ? ' disabled' : '') + '>−</button>' +
+          '<span class="rel-val-amizade">' + am + '</span>' +
+          '<button type="button" onclick="ajustarRelacao(' + idx + ',\'amizade\',1)"' + (rel.pontosLivres <= 0 ? ' disabled' : '') + '>+</button>' +
           '</span></td>' +
           '<td><span class="rel-ctrl">' +
-            '<button type="button" onclick="ajustarRelacao(' + idx + ',\'odio\',-1)"' + (od <= 0 ? ' disabled' : '') + '>−</button>' +
-            '<span class="rel-val-odio">' + od + '</span>' +
-            '<button type="button" onclick="ajustarRelacao(' + idx + ',\'odio\',1)"' + (rel.pontosLivres <= 0 ? ' disabled' : '') + '>+</button>' +
+          '<button type="button" onclick="ajustarRelacao(' + idx + ',\'odio\',-1)"' + (od <= 0 ? ' disabled' : '') + '>−</button>' +
+          '<span class="rel-val-odio">' + od + '</span>' +
+          '<button type="button" onclick="ajustarRelacao(' + idx + ',\'odio\',1)"' + (rel.pontosLivres <= 0 ? ' disabled' : '') + '>+</button>' +
           '</span></td>' +
           '<td style="text-align:right;"><button type="button" style="background:none;border:none;color:#ff8a80;cursor:pointer;font-size:12px;" onclick="removerPessoaRelacao(' + idx + ')" title="Remover pessoa (devolve pontos alocados)">✕</button></td>' +
-        '</tr>';
+          '</tr>';
       }).join('');
 
       wrap.innerHTML = '<table class="rel-table">' +
@@ -11985,56 +12320,56 @@
       bg.className = 'rnd-back';
       bg.innerHTML =
         '<div class="rnd-box" role="dialog" aria-modal="true">' +
-          '<div class="rnd-head">' +
-            '<span class="rnd-title">🎲 Gerador de Personagem / NPC</span>' +
-            '<button type="button" class="ms-x" style="background:none;border:0;color:#aaa;font-size:22px;cursor:pointer;" onclick="fecharModalGerarAleatorio()">×</button>' +
-          '</div>' +
-          '<div class="rnd-grid">' +
-            '<div class="rnd-field full">' +
-              '<label>Nome (vazio = aleatório)</label>' +
-              '<div style="display:flex;gap:6px;">' +
-                '<input type="text" id="rnd-nome" placeholder="Ex: Malakor Sombrio..." style="flex:1;">' +
-                '<button type="button" class="ficha-action-btn secondary" onclick="document.getElementById(\'rnd-nome\').value=_rndNome()" title="Sortear nome">🎲</button>' +
-              '</div>' +
-            '</div>' +
-            '<div class="rnd-field">' +
-              '<label>Arquétipo</label>' +
-              '<select id="rnd-arq">' +
-                '<option value="aleatorio">🎲 Aleatório</option>' +
-                '<option value="arcano" selected>🧙 Arcano (Mago)</option>' +
-                '<option value="marcial">⚔️ Marcial</option>' +
-                '<option value="agil">🪃 Ágil (Astuto)</option>' +
-                '<option value="semblante">✨ Bom Semblante</option>' +
-                '<option value="estranho">🎭 O Estranho</option>' +
-              '</select>' +
-            '</div>' +
-            '<div class="rnd-field">' +
-              '<label>Nível (1 a 20)</label>' +
-              '<input type="number" id="rnd-nivel" min="1" max="20" value="5">' +
-            '</div>' +
-          '</div>' +
-          '<div class="rnd-counts">' +
-            '<div class="rnd-field">' +
-              '<label>🔮 Magias (🔵)</label>' +
-              '<input type="number" id="rnd-qtd-magias" min="0" max="15" value="5">' +
-            '</div>' +
-            '<div class="rnd-field">' +
-              '<label>⚔️ Técnicas (🟡)</label>' +
-              '<input type="number" id="rnd-qtd-tecnicas" min="0" max="12" value="1">' +
-            '</div>' +
-            '<div class="rnd-field">' +
-              '<label>📜 Passivas</label>' +
-              '<input type="number" id="rnd-qtd-passivas" min="0" max="8" value="2">' +
-            '</div>' +
-          '</div>' +
-          '<label class="rnd-check">' +
-            '<input type="checkbox" id="rnd-nova-ficha" checked>' +
-            '<span>Criar como uma nova ficha (não sobrescreve a atual)</span>' +
-          '</label>' +
-          '<div class="rnd-actions">' +
-            '<button type="button" class="rnd-ok" id="rnd-go-btn">🎲 Gerar Personagem</button>' +
-            '<button type="button" class="rnd-cancel" onclick="fecharModalGerarAleatorio()">Cancelar</button>' +
-          '</div>' +
+        '<div class="rnd-head">' +
+        '<span class="rnd-title">🎲 Gerador de Personagem / NPC</span>' +
+        '<button type="button" class="ms-x" style="background:none;border:0;color:#aaa;font-size:22px;cursor:pointer;" onclick="fecharModalGerarAleatorio()">×</button>' +
+        '</div>' +
+        '<div class="rnd-grid">' +
+        '<div class="rnd-field full">' +
+        '<label>Nome (vazio = aleatório)</label>' +
+        '<div style="display:flex;gap:6px;">' +
+        '<input type="text" id="rnd-nome" placeholder="Ex: Malakor Sombrio..." style="flex:1;">' +
+        '<button type="button" class="ficha-action-btn secondary" onclick="document.getElementById(\'rnd-nome\').value=_rndNome()" title="Sortear nome">🎲</button>' +
+        '</div>' +
+        '</div>' +
+        '<div class="rnd-field">' +
+        '<label>Arquétipo</label>' +
+        '<select id="rnd-arq">' +
+        '<option value="aleatorio">🎲 Aleatório</option>' +
+        '<option value="arcano" selected>🧙 Arcano (Mago)</option>' +
+        '<option value="marcial">⚔️ Marcial</option>' +
+        '<option value="agil">🪃 Ágil (Astuto)</option>' +
+        '<option value="semblante">✨ Bom Semblante</option>' +
+        '<option value="estranho">🎭 O Estranho</option>' +
+        '</select>' +
+        '</div>' +
+        '<div class="rnd-field">' +
+        '<label>Nível (1 a 20)</label>' +
+        '<input type="number" id="rnd-nivel" min="1" max="20" value="5">' +
+        '</div>' +
+        '</div>' +
+        '<div class="rnd-counts">' +
+        '<div class="rnd-field">' +
+        '<label>🔮 Magias (🔵)</label>' +
+        '<input type="number" id="rnd-qtd-magias" min="0" max="15" value="5">' +
+        '</div>' +
+        '<div class="rnd-field">' +
+        '<label>⚔️ Técnicas (🟡)</label>' +
+        '<input type="number" id="rnd-qtd-tecnicas" min="0" max="12" value="1">' +
+        '</div>' +
+        '<div class="rnd-field">' +
+        '<label>📜 Passivas</label>' +
+        '<input type="number" id="rnd-qtd-passivas" min="0" max="8" value="2">' +
+        '</div>' +
+        '</div>' +
+        '<label class="rnd-check">' +
+        '<input type="checkbox" id="rnd-nova-ficha" checked>' +
+        '<span>Criar como uma nova ficha (não sobrescreve a atual)</span>' +
+        '</label>' +
+        '<div class="rnd-actions">' +
+        '<button type="button" class="rnd-ok" id="rnd-go-btn">🎲 Gerar Personagem</button>' +
+        '<button type="button" class="rnd-cancel" onclick="fecharModalGerarAleatorio()">Cancelar</button>' +
+        '</div>' +
         '</div>';
 
       document.body.appendChild(bg);
@@ -12428,11 +12763,11 @@
         const eff = (a.effect || '').trim();
         return '<div class="combat-rel-item ' + _lxEscape(rar) + '">' +
           '<div class="combat-rel-top">' +
-            '<span class="combat-rel-name">' + _lxEscape(nome) + '</span>' +
-            '<span class="combat-rel-rar">' + (rarLabels[rar] || rar) + '</span>' +
+          '<span class="combat-rel-name">' + _lxEscape(nome) + '</span>' +
+          '<span class="combat-rel-rar">' + (rarLabels[rar] || rar) + '</span>' +
           '</div>' +
           (eff ? '<div class="combat-rel-eff">' + _lxEscape(eff) + '</div>' : '') +
-        '</div>';
+          '</div>';
       }).join('');
     }
 
@@ -12555,17 +12890,17 @@
       bg.className = 'rnd-back';
       bg.innerHTML =
         '<div class="rnd-box" style="width:min(400px,100%);text-align:center;" role="dialog" aria-modal="true">' +
-          '<div class="rnd-head" style="justify-content:center;">' +
-            '<span class="rnd-title">🌑 Das Sombras</span>' +
-          '</div>' +
-          '<p style="font-size:15px;line-height:1.5;color:#eadbc0;margin:4px 0 16px;">' +
-            'Atacando <strong>' + _lxEscape(alvoNome) + '</strong>.<br>' +
-            'Você está <strong>fora de visão</strong> do alvo? (+<strong>' + dsDados + '</strong> de dano)' +
-          '</p>' +
-          '<div class="rnd-actions">' +
-            '<button type="button" class="rnd-ok" id="ds-sim">🌑 Sim, fora de visão (+' + dsDados + ')</button>' +
-            '<button type="button" class="rnd-cancel" id="ds-nao">Não (normal)</button>' +
-          '</div>' +
+        '<div class="rnd-head" style="justify-content:center;">' +
+        '<span class="rnd-title">🌑 Das Sombras</span>' +
+        '</div>' +
+        '<p style="font-size:15px;line-height:1.5;color:#eadbc0;margin:4px 0 16px;">' +
+        'Atacando <strong>' + _lxEscape(alvoNome) + '</strong>.<br>' +
+        'Você está <strong>fora de visão</strong> do alvo? (+<strong>' + dsDados + '</strong> de dano)' +
+        '</p>' +
+        '<div class="rnd-actions">' +
+        '<button type="button" class="rnd-ok" id="ds-sim">🌑 Sim, fora de visão (+' + dsDados + ')</button>' +
+        '<button type="button" class="rnd-cancel" id="ds-nao">Não (normal)</button>' +
+        '</div>' +
         '</div>';
 
       document.body.appendChild(bg);
@@ -12602,17 +12937,17 @@
       bg.className = 'rnd-back';
       bg.innerHTML =
         '<div class="rnd-box" style="width:min(400px,100%);text-align:center;" role="dialog" aria-modal="true">' +
-          '<div class="rnd-head" style="justify-content:center;">' +
-            '<span class="rnd-title">✨ Usar Empenho (+' + dieExpr + ')?</span>' +
-          '</div>' +
-          '<p style="font-size:15px;line-height:1.5;color:#eadbc0;margin:4px 0 16px;">' +
-            'Você está realizando <strong>' + _lxEscape(nomeTeste) + '</strong>.<br>' +
-            'Deseja consumir seu buff <strong>Empenho</strong> para somar <strong>+' + dieExpr + '</strong> neste teste?' +
-          '</p>' +
-          '<div class="rnd-actions">' +
-            '<button type="button" class="rnd-ok" id="emp-sim">✨ Sim, usar (+' + dieExpr + ')</button>' +
-            '<button type="button" class="rnd-cancel" id="emp-nao">Não, guardar</button>' +
-          '</div>' +
+        '<div class="rnd-head" style="justify-content:center;">' +
+        '<span class="rnd-title">✨ Usar Empenho (+' + dieExpr + ')?</span>' +
+        '</div>' +
+        '<p style="font-size:15px;line-height:1.5;color:#eadbc0;margin:4px 0 16px;">' +
+        'Você está realizando <strong>' + _lxEscape(nomeTeste) + '</strong>.<br>' +
+        'Deseja consumir seu buff <strong>Empenho</strong> para somar <strong>+' + dieExpr + '</strong> neste teste?' +
+        '</p>' +
+        '<div class="rnd-actions">' +
+        '<button type="button" class="rnd-ok" id="emp-sim">✨ Sim, usar (+' + dieExpr + ')</button>' +
+        '<button type="button" class="rnd-cancel" id="emp-nao">Não, guardar</button>' +
+        '</div>' +
         '</div>';
 
       document.body.appendChild(bg);
@@ -12792,6 +13127,8 @@
         bDano: 0,
         addAttr: true
       });
+      if (state) state.weaponNeedsReload = false;
+      atualizarEstadoRecargaArma();
       save();
       if (!silent) {
         if (typeof playAudio === 'function') playAudio('stone.mp3', 0.45);
@@ -12808,6 +13145,16 @@
       } else {
         renderWeaponSkillSection();
       }
+    }
+
+    function precisaRecarregarArma() {
+      const def = getEquippedWeaponDef();
+      return !!(def && def.needsReload && state && state.weaponNeedsReload);
+    }
+
+    function atualizarEstadoRecargaArma() {
+      wpnSetBtn();
+      renderWeaponSkillSection();
     }
 
     function renderWeaponSkillSection() {
@@ -12828,6 +13175,7 @@
         const is2m = w.dano.trim().toLowerCase() === def.dano2m.toLowerCase();
         skName = is2m ? ('Usar com 1 Mão (' + def.dano + ')') : ('Empunhar com 2 Mãos (' + def.dano2m + ')');
       }
+      const precisaRec = sk.action === 'reload' && precisaRecarregarArma();
       const tipoLabel = sk.tipo === 'padrao' ? 'PADRÃO' : sk.tipo === 'rapida' ? 'RÁPIDA' : 'ESPECIAL';
       const tipoCls = sk.tipo === 'rapida' ? 'tag-rapida' : 'tag-padrao';
       const curRec = sk.recurso ? getCurAndMaxByResource(sk.recurso).cur : 999;
@@ -12835,18 +13183,18 @@
       if (orig) orig.textContent = def.name;
       sec.classList.add('has-skill');
       list.innerHTML =
-        '<div class="list-item wpn-skill-item">' +
-          '<div class="list-item-content">' +
-            '<div class="list-item-name">' + _lxEscape(skName) + '</div>' +
-            '<div class="list-item-detail">' + _lxEscape(sk.desc) + '</div>' +
-            '<div class="list-item-tags">' +
-              '<span class="tag ' + tipoCls + '">' + tipoLabel + '</span>' +
-              '<span class="tag tag-custo">' + _lxEscape(sk.custoText || 'Livre') + '</span>' +
-            '</div>' +
-          '</div>' +
-          '<div class="list-item-actions">' +
-            '<button type="button" class="list-use-btn' + (insuf ? ' insufficient' : '') + '" ' + (insuf ? 'disabled ' : '') + 'onclick="usarSkillDeArma()" title="Usar skill da arma equipada">USAR</button>' +
-          '</div>' +
+        '<div class="list-item wpn-skill-item' + (precisaRec ? ' needs-reload' : '') + '">' +
+        '<div class="list-item-content">' +
+        '<div class="list-item-name">' + (precisaRec ? '🏹 ' : '') + _lxEscape(skName) + (precisaRec ? ' (OBRIGATÓRIO)' : '') + '</div>' +
+        '<div class="list-item-detail">' + _lxEscape(sk.desc) + '</div>' +
+        '<div class="list-item-tags">' +
+        '<span class="tag ' + tipoCls + '">' + tipoLabel + '</span>' +
+        '<span class="tag tag-custo">' + _lxEscape(sk.custoText || 'Livre') + '</span>' +
+        '</div>' +
+        '</div>' +
+        '<div class="list-item-actions">' +
+        '<button type="button" class="list-use-btn' + (insuf ? ' insufficient' : '') + '" ' + (insuf ? 'disabled ' : '') + 'onclick="usarSkillDeArma()" title="Usar skill da arma equipada">' + (sk.action === 'reload' ? 'RECARREGAR' : 'USAR') + '</button>' +
+        '</div>' +
         '</div>';
     }
 
@@ -12859,14 +13207,14 @@
       bg.className = 'rnd-back';
       bg.innerHTML =
         '<div class="rnd-box" style="width:min(420px,100%);text-align:center;" role="dialog" aria-modal="true">' +
-          '<div class="rnd-head" style="justify-content:center;"><span class="rnd-title">' + promptCfg.title + '</span></div>' +
-          '<p style="font-size:15px;line-height:1.5;color:#eadbc0;margin:4px 0 16px;">' +
-            'Atacando <strong>' + _lxEscape(alvoNome) + '</strong>.<br>' + promptCfg.question +
-          '</p>' +
-          '<div class="rnd-actions">' +
-            '<button type="button" class="rnd-ok" id="wpnp-sim">' + promptCfg.yesLabel + '</button>' +
-            '<button type="button" class="rnd-cancel" id="wpnp-nao">' + promptCfg.noLabel + '</button>' +
-          '</div>' +
+        '<div class="rnd-head" style="justify-content:center;"><span class="rnd-title">' + promptCfg.title + '</span></div>' +
+        '<p style="font-size:15px;line-height:1.5;color:#eadbc0;margin:4px 0 16px;">' +
+        'Atacando <strong>' + _lxEscape(alvoNome) + '</strong>.<br>' + promptCfg.question +
+        '</p>' +
+        '<div class="rnd-actions">' +
+        '<button type="button" class="rnd-ok" id="wpnp-sim">' + promptCfg.yesLabel + '</button>' +
+        '<button type="button" class="rnd-cancel" id="wpnp-nao">' + promptCfg.noLabel + '</button>' +
+        '</div>' +
         '</div>';
       document.body.appendChild(bg);
       const fechar = () => { if (bg.parentElement) bg.remove(); };
@@ -12969,6 +13317,17 @@
         return;
       }
 
+      if (sk.action === 'reload') {
+        if (state) state.weaponNeedsReload = false;
+        save();
+        atualizarEstadoRecargaArma();
+        refreshUseButtons();
+        syncPushState(true);
+        syncLogAction('skill', sk.name + ' (' + def.name + ')', sk.custoText, sk.desc);
+        wpnToast(sk.toastMsg || ('🏹 ' + def.name + ' recarregada!'));
+        return;
+      }
+
       // utility
       refreshUseButtons(); syncPushState(true);
       syncLogAction('skill', sk.name + ' (' + def.name + ')', sk.custoText, sk.desc);
@@ -12990,6 +13349,15 @@
     function wpnToast(msg) { if (window.dxToast) window.dxToast(msg); }
     function wpnSetBtn() {
       const b = document.getElementById('wpn-atk-btn'); if (!b) return;
+      const needReload = typeof precisaRecarregarArma === 'function' && precisaRecarregarArma();
+      b.classList.toggle('needs-reload', needReload);
+      if (needReload) {
+        const def = getEquippedWeaponDef();
+        const custoRec = (def && def.reloadCostSt) ? (def.reloadCostSt + '🟡') : 'stamina';
+        b.classList.remove('wpn-armed');
+        b.textContent = '🔒 RECARREGUE A ARMA (' + custoRec + ')';
+        return;
+      }
       b.classList.toggle('wpn-armed', wpnArmed);
       const inCombat = document.body.classList.contains('combat-mode');
       if (wpnArmed && wpnCustomAtk) {
@@ -13024,6 +13392,11 @@
     function wpnAtacar() {
       if (wpnArmed) { wpnDisarm(); return; }
       if (typeof estaDerrubado === 'function' && estaDerrubado()) { wpnToast('⛓️ Você está Derrubado! Clique em "Levantar-se (4🟡)" primeiro.'); return; }
+      if (typeof precisaRecarregarArma === 'function' && precisaRecarregarArma()) {
+        const def = getEquippedWeaponDef();
+        wpnToast('🔒 ' + (def ? def.name : 'Arma') + ' descarregada! Clique em "Recarregar" na seção Skill de Arma antes de atirar novamente.');
+        return;
+      }
       if (!state.sessionCode || !syncRef) { wpnToast('Conecte-se à mesa pra atacar.'); return; }
       if (!_alvosEmCombate().length) { wpnToast('Nenhum alvo em combate ainda.'); return; }
       if (!wpnRead().dano.trim()) { wpnToast('Defina o dano da arma primeiro.'); return; }
@@ -13090,6 +13463,10 @@
           perguntarUsarEmpenho('Ataque com ' + (w.name || 'Arma'), (emp) => {
             if (stCost > 0) spendResource('st', stCost);
             if (foCost > 0) spendResource('fo', foCost);
+            if (wDef && wDef.needsReload && state) {
+              state.weaponNeedsReload = true;
+              atualizarEstadoRecargaArma();
+            }
             refreshUseButtons();
             syncPushState(true);
             if (foCost > 0) playSkillAudio('fo', foCost);
@@ -14264,6 +14641,11 @@
     function wpnFabToggle() {
       if (wpnFabOpen) { wpnFabOpen = false; if (wpnArmed) wpnDisarm(); else renderTurnOrderMini(lastTurnOrderData); return; }
       if (typeof estaDerrubado === 'function' && estaDerrubado()) { wpnToast('⛓️ Você está Derrubado! Clique em "Levantar-se (4🟡)" primeiro.'); return; }
+      if (typeof precisaRecarregarArma === 'function' && precisaRecarregarArma()) {
+        const def = getEquippedWeaponDef();
+        wpnToast('🔒 ' + (def ? def.name : 'Arma') + ' descarregada! Clique em "Recarregar" na seção Skill de Arma.');
+        return;
+      }
       if (!state.sessionCode || !syncRef) { wpnToast('Conecte-se à mesa pra atacar.'); return; }
       if (!wpnRead().dano.trim()) { wpnToast('Defina o dano da arma primeiro.'); return; }
       if (getCurAndMaxByResource('st').cur < CUSTO_ACAO_PADRAO_ST) { wpnToast('⚠️ Stamina insuficiente para atacar (precisa de ' + CUSTO_ACAO_PADRAO_ST + '🟡).'); return; }
@@ -14274,76 +14656,77 @@
     function applyState() {
       _applyingSheetState = true;
       try {
-      enrichSpellsWithCatalog();
-      wpnApply(state.weapon);
-      if (typeof renderRelacoes === 'function') renderRelacoes();
-      if (typeof renderReliquiasCombate === 'function') renderReliquiasCombate();
-      const codeInput = document.getElementById('session-code-input');
-      if (codeInput) codeInput.value = state.sessionCode || '';
-      atualizarDisplayIniciativa();
-      if (state.char) {
-        Object.entries(state.char).forEach(([k, v]) => {
-          const el = document.getElementById('char-' + k);
-          if (el) el.value = v;
+        enrichSpellsWithCatalog();
+        wpnApply(state.weapon);
+        if (typeof renderRelacoes === 'function') renderRelacoes();
+        if (typeof renderReliquiasCombate === 'function') renderReliquiasCombate();
+        const codeInput = document.getElementById('session-code-input');
+        if (codeInput) codeInput.value = state.sessionCode || '';
+        atualizarDisplayIniciativa();
+        if (state.char) {
+          Object.entries(state.char).forEach(([k, v]) => {
+            const el = document.getElementById('char-' + k);
+            if (el) el.value = v;
+          });
+        }
+        document.getElementById('level-display').textContent = state.level;
+        updateLevelTrack();
+        updateArtefatoLocks();
+        onArquetipoChange();
+
+        ['for', 'des', 'con', 'int', 'car', 'sab'].forEach(a => {
+          document.getElementById('attr-' + a).value = state.attrs[a] || 10;
+          updateMod(a);
         });
-      }
-      document.getElementById('level-display').textContent = state.level;
-      updateLevelTrack();
-      updateArtefatoLocks();
-      onArquetipoChange();
 
-      ['for', 'des', 'con', 'int', 'car', 'sab'].forEach(a => {
-        document.getElementById('attr-' + a).value = state.attrs[a] || 10;
-        updateMod(a);
-      });
+        const r = state.resources;
+        if (r) {
+          ['hp', 'st', 'fo'].forEach(t => {
+            document.getElementById(t + '-cur').value = r[t + 'Cur'] || 0;
+            document.getElementById(t + '-max').value = r[t + 'Max'] || 0;
+            updateBar(t);
+          });
+          document.getElementById('rec-st').value = r.recSt || 2;
+          document.getElementById('rec-fo').value = r.recFo || 2;
+        }
 
-      const r = state.resources;
-      if (r) {
-        ['hp', 'st', 'fo'].forEach(t => {
-          document.getElementById(t + '-cur').value = r[t + 'Cur'] || 0;
-          document.getElementById(t + '-max').value = r[t + 'Max'] || 0;
-          updateBar(t);
+        if (state.artefatos) {
+          // Fichas antigas tinham 3 slots (I, III, IV). O slot II entra no índice 1.
+          if (state.artefatos.length === 3) state.artefatos.splice(1, 0, { name: '', effect: '', raridade: 'comum' });
+          [1, 2, 3, 4].forEach(i => {
+            const a = state.artefatos[i - 1] || {};
+            document.getElementById('art' + i + '-name').value = a.name || '';
+            document.getElementById('art' + i + '-effect').value = a.effect || '';
+            if (a.raridade) {
+              const slot = document.getElementById('artefato-' + i);
+              slot.querySelectorAll('.raridade-btn').forEach(b => {
+                b.classList.toggle('active', b.classList.contains(a.raridade));
+              });
+            }
+          });
+        }
+
+        document.querySelectorAll('.status-btn').forEach(btn => {
+          btn.classList.toggle('active', (state.statuses || []).includes(btn.textContent));
         });
-        document.getElementById('rec-st').value = r.recSt || 2;
-        document.getElementById('rec-fo').value = r.recFo || 2;
-      }
 
-      if (state.artefatos) {
-        // Fichas antigas tinham 3 slots (I, III, IV). O slot II entra no índice 1.
-        if (state.artefatos.length === 3) state.artefatos.splice(1, 0, { name: '', effect: '', raridade: 'comum' });
-        [1, 2, 3, 4].forEach(i => {
-          const a = state.artefatos[i - 1] || {};
-          document.getElementById('art' + i + '-name').value = a.name || '';
-          document.getElementById('art' + i + '-effect').value = a.effect || '';
-          if (a.raridade) {
-            const slot = document.getElementById('artefato-' + i);
-            slot.querySelectorAll('.raridade-btn').forEach(b => {
-              b.classList.toggle('active', b.classList.contains(a.raridade));
-            });
-          }
-        });
-      }
+        document.getElementById('char-notes').value = state.notes || '';
+        document.getElementById('char-historia').value = state.historia || '';
 
-      document.querySelectorAll('.status-btn').forEach(btn => {
-        btn.classList.toggle('active', (state.statuses || []).includes(btn.textContent));
-      });
-
-      document.getElementById('char-notes').value = state.notes || '';
-      document.getElementById('char-historia').value = state.historia || '';
-
-      migrarEstruturaHabilidades(state);
-      renderMagias();
-      renderTecnicas();
-      renderPassivas();
-      renderItens();
-      updateProfBonus();
-      updateCD();
-      if (!state.combos) state.combos = [];
-      renderCombos();
-      applyProfAttrs();
-      renderPericias();
-      renderBuffs();
-      atualizarEstadoDerrubado();
+        migrarEstruturaHabilidades(state);
+        renderMagias();
+        renderTecnicas();
+        renderPassivas();
+        renderItens();
+        updateProfBonus();
+        updateCD();
+        if (!state.combos) state.combos = [];
+        renderCombos();
+        applyProfAttrs();
+        renderPericias();
+        renderBuffs();
+        atualizarEstadoDerrubado();
+        if (typeof atualizarEstadoRecargaArma === 'function') atualizarEstadoRecargaArma();
       } finally {
         _applyingSheetState = false;
       }
@@ -15288,18 +15671,18 @@
       dock.id = 'event-bar-dock';
       dock.innerHTML =
         '<div class="evtd-inner">' +
-          '<div class="evtd-head">' +
-            '<div class="evtd-title-wrap">' +
-              '<span class="evtd-kicker">🔥 EVENTO</span>' +
-              '<span class="evtd-title" id="evtd-title">EVENTO EM ANDAMENTO</span>' +
-              '<span class="evtd-done-badge" id="evtd-done-badge">✨ EVENTO CONCLUÍDO!</span>' +
-            '</div>' +
-            '<button type="button" class="evtd-collapse-btn" id="evtd-collapse-btn" onclick="togglePlayerEventBar()">▾ Recolher</button>' +
-          '</div>' +
-          '<div class="evtd-body">' +
-            '<div class="evtd-lava-track"><div class="evtd-lava-fill" id="evtd-lava-fill"></div></div>' +
-            '<div class="evtd-actions-row" id="evtd-actions-row"></div>' +
-          '</div>' +
+        '<div class="evtd-head">' +
+        '<div class="evtd-title-wrap">' +
+        '<span class="evtd-kicker">🔥 EVENTO</span>' +
+        '<span class="evtd-title" id="evtd-title">EVENTO EM ANDAMENTO</span>' +
+        '<span class="evtd-done-badge" id="evtd-done-badge">✨ EVENTO CONCLUÍDO!</span>' +
+        '</div>' +
+        '<button type="button" class="evtd-collapse-btn" id="evtd-collapse-btn" onclick="togglePlayerEventBar()">▾ Recolher</button>' +
+        '</div>' +
+        '<div class="evtd-body">' +
+        '<div class="evtd-lava-track"><div class="evtd-lava-fill" id="evtd-lava-fill"></div></div>' +
+        '<div class="evtd-actions-row" id="evtd-actions-row"></div>' +
+        '</div>' +
         '</div>';
       document.body.appendChild(dock);
       return dock;
@@ -15350,7 +15733,7 @@
         const list = Array.isArray(ev.actions) ? ev.actions : [];
         actsEl.innerHTML = list.map(a =>
           '<div class="evtd-act-chip">' + _lxEscape(a.name || 'Ação') +
-            '<span class="evtd-act-tip">' + _lxEscape(a.desc || '') + '</span>' +
+          '<span class="evtd-act-tip">' + _lxEscape(a.desc || '') + '</span>' +
           '</div>'
         ).join('');
       }
@@ -15382,14 +15765,14 @@
       ov.innerHTML =
         '<div class="qte-orbs-layer" id="qte-orbs-layer"></div>' +
         '<div class="qte-modal-box">' +
-          '<div class="qte-alert-kicker">⚠️ TESTE SURPRESA!</div>' +
-          '<div class="qte-attr-sub" id="qte-p-sub">PERCEPÇÃO</div>' +
-          '<div class="qte-orb-badge" id="qte-p-orbs-badge">✨ Focos coletados: 0 / 0 (+0)</div>' +
-          '<button type="button" class="qte-action-btn" id="qte-p-btn" onclick="participarTesteSurpresa()">⚡ REALIZAR TESTE</button>' +
-          '<div class="qte-timer-wrap">' +
-            '<div class="qte-timer-bar"><div class="qte-timer-fill" id="qte-p-fill"></div></div>' +
-            '<div class="qte-timer-txt" id="qte-p-timer">5.0s restantes</div>' +
-          '</div>' +
+        '<div class="qte-alert-kicker">⚠️ TESTE SURPRESA!</div>' +
+        '<div class="qte-attr-sub" id="qte-p-sub">PERCEPÇÃO</div>' +
+        '<div class="qte-orb-badge" id="qte-p-orbs-badge">✨ Focos coletados: 0 / 0 (+0)</div>' +
+        '<button type="button" class="qte-action-btn" id="qte-p-btn" onclick="participarTesteSurpresa()">⚡ REALIZAR TESTE</button>' +
+        '<div class="qte-timer-wrap">' +
+        '<div class="qte-timer-bar"><div class="qte-timer-fill" id="qte-p-fill"></div></div>' +
+        '<div class="qte-timer-txt" id="qte-p-timer">5.0s restantes</div>' +
+        '</div>' +
         '</div>';
       document.body.appendChild(ov);
       return ov;
@@ -15482,14 +15865,14 @@
       sm.style.top = y + 'px';
       sm.innerHTML =
         '<svg viewBox="0 0 120 88" width="118" height="86" aria-hidden="true">' +
-          '<defs><linearGradient id="qteSmkG" x1="0" y1="0" x2="0" y2="1">' +
-            '<stop offset="0%" stop-color="#f0c8ff"/><stop offset="55%" stop-color="#b23cff"/><stop offset="100%" stop-color="#3a0652"/>' +
-          '</linearGradient></defs>' +
-          '<path d="M24 24 Q36 16 46 28 Q34 30 24 24 Z" fill="#f3c6ff" opacity="0.92"/>' +
-          '<path d="M96 24 Q84 16 74 28 Q86 30 96 24 Z" fill="#f3c6ff" opacity="0.92"/>' +
-          '<path d="M12 42 Q60 92 108 42 Q60 66 12 42 Z" fill="url(#qteSmkG)" stroke="#f6dcff" stroke-width="1.6"/>' +
-          '<path d="M32 52 L35 61 M46 58 L47 68 M60 60 L60 70 M74 58 L73 68 M88 52 L85 61" stroke="#1b0326" stroke-width="2.2" stroke-linecap="round"/>' +
-          '<text x="60" y="16" text-anchor="middle" font-family="Cinzel,serif" font-size="13" font-weight="900" fill="#ffb8ff">−1</text>' +
+        '<defs><linearGradient id="qteSmkG" x1="0" y1="0" x2="0" y2="1">' +
+        '<stop offset="0%" stop-color="#f0c8ff"/><stop offset="55%" stop-color="#b23cff"/><stop offset="100%" stop-color="#3a0652"/>' +
+        '</linearGradient></defs>' +
+        '<path d="M24 24 Q36 16 46 28 Q34 30 24 24 Z" fill="#f3c6ff" opacity="0.92"/>' +
+        '<path d="M96 24 Q84 16 74 28 Q86 30 96 24 Z" fill="#f3c6ff" opacity="0.92"/>' +
+        '<path d="M12 42 Q60 92 108 42 Q60 66 12 42 Z" fill="url(#qteSmkG)" stroke="#f6dcff" stroke-width="1.6"/>' +
+        '<path d="M32 52 L35 61 M46 58 L47 68 M60 60 L60 70 M74 58 L73 68 M88 52 L85 61" stroke="#1b0326" stroke-width="2.2" stroke-linecap="round"/>' +
+        '<text x="60" y="16" text-anchor="middle" font-family="Cinzel,serif" font-size="13" font-weight="900" fill="#ffb8ff">−1</text>' +
         '</svg>';
       layer.appendChild(sm);
       setTimeout(() => { if (sm.parentElement) sm.remove(); }, 1100);
@@ -18574,7 +18957,7 @@
       var ALT_T = { A: 0.38, B: 0.64, HIT: 1.25, BOOM: 3.875, FADE: 4.95, END: 5.7 };
       var ALT_PEAKS = [2.6, 3.05, 3.35, 3.7];     // picos menores do sustain: o dado solta um pulso de escudo
       var ALT_STEP = 0.025;
-      var ALT_ENV = [2,0,0,0,0,0,1,1,2,4,5,9,17,19,24,40,49,82,76,68,75,99,93,61,58,54,64,79,88,89,59,66,87,59,75,63,47,79,81,51,72,64,70,65,64,60,51,66,38,48,46,75,91,88,63,86,70,85,57,62,65,46,68,72,59,57,77,63,42,51,55,57,57,56,59,62,61,62,63,68,69,72,67,67,58,61,52,43,50,54,43,33,34,43,53,52,38,35,36,42,40,36,39,31,43,71,41,43,31,28,40,39,33,41,31,35,38,41,37,32,33,38,46,56,50,47,41,38,29,29,31,34,32,37,45,54,42,34,32,32,29,31,38,30,28,28,34,52,44,50,37,34,32,28,22,34,59,51,45,46,43,39,37,25,25,26,23,25,22,18,18,16,15,14,13,11,8,7,8,9,7,6,5,4,5,4,5,4,4,3,3,2,2,2,2,2,2,2,1,1,1,1,0,0,0,0,0,1];
+      var ALT_ENV = [2, 0, 0, 0, 0, 0, 1, 1, 2, 4, 5, 9, 17, 19, 24, 40, 49, 82, 76, 68, 75, 99, 93, 61, 58, 54, 64, 79, 88, 89, 59, 66, 87, 59, 75, 63, 47, 79, 81, 51, 72, 64, 70, 65, 64, 60, 51, 66, 38, 48, 46, 75, 91, 88, 63, 86, 70, 85, 57, 62, 65, 46, 68, 72, 59, 57, 77, 63, 42, 51, 55, 57, 57, 56, 59, 62, 61, 62, 63, 68, 69, 72, 67, 67, 58, 61, 52, 43, 50, 54, 43, 33, 34, 43, 53, 52, 38, 35, 36, 42, 40, 36, 39, 31, 43, 71, 41, 43, 31, 28, 40, 39, 33, 41, 31, 35, 38, 41, 37, 32, 33, 38, 46, 56, 50, 47, 41, 38, 29, 29, 31, 34, 32, 37, 45, 54, 42, 34, 32, 32, 29, 31, 38, 30, 28, 28, 34, 52, 44, 50, 37, 34, 32, 28, 22, 34, 59, 51, 45, 46, 43, 39, 37, 25, 25, 26, 23, 25, 22, 18, 18, 16, 15, 14, 13, 11, 8, 7, 8, 9, 7, 6, 5, 4, 5, 4, 5, 4, 4, 3, 3, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 0, 0, 0, 0, 0, 1];
       var altEl = null, altCv = null, altCtx = null, altAud = null, altRef = {}, altSprite = null;
       var altOn = false, altSkipping = false, altSkipT0 = 0, altRaf = 0, altClock0 = 0, altLast = 0, altAnchored = false;
       var ivW = 0, ivH = 0, ivDPR = 1, ivS = 300, ivCx = 0, ivCy = 0;
@@ -18666,8 +19049,10 @@
           '<div class="vn-text"><div class="vn-title">INVENCÍVEL</div><div class="vn-tag">nada me atinge</div></div>';
         document.body.appendChild(altEl);
         var q = function (s) { return altEl.querySelector(s); };
-        altRef = { light: q('.vn-light'), rays: q('.vn-rays'), shake: q('.vn-shake'), glass: q('.vn-glass'), cells: q('.vn-cells'), corona: q('.vn-corona'),
-          stage: q('.vn-stage'), die: q('.vn-die'), flash: q('.vn-flash'), who: q('.vn-who') };
+        altRef = {
+          light: q('.vn-light'), rays: q('.vn-rays'), shake: q('.vn-shake'), glass: q('.vn-glass'), cells: q('.vn-cells'), corona: q('.vn-corona'),
+          stage: q('.vn-stage'), die: q('.vn-die'), flash: q('.vn-flash'), who: q('.vn-who')
+        };
         altCv = q('.vn-cv'); altCtx = altCv.getContext('2d');
         var s = 64, h = 32, c = document.createElement('canvas'); c.width = c.height = s;
         var g = c.getContext('2d'), gr = g.createRadialGradient(h, h, 0, h, h, h);
@@ -18703,8 +19088,10 @@
             altRef.cells.appendChild(el);
             var dx = cx - ivCx, dy = cy - ivCy, dl = Math.hypot(dx, dy);
             if (dl < 1) { dx = rand(-1, 1); dy = rand(-1, 1); dl = Math.hypot(dx, dy); }
-            altCells.push({ el: el, cx: cx, cy: cy, rad: Math.max(rad, 8), ring: i, openT: ALT_T.A + i * 0.06 + rand(0, 0.1),
-              dx: dx / dl, dy: dy / dl, spd: rand(500, 1300), rot: rand(-220, 220), delay: i * 0.04 + rand(0, 0.08), dead: false, burst: false });
+            altCells.push({
+              el: el, cx: cx, cy: cy, rad: Math.max(rad, 8), ring: i, openT: ALT_T.A + i * 0.06 + rand(0, 0.1),
+              dx: dx / dl, dy: dy / dl, spd: rand(500, 1300), rot: rand(-220, 220), delay: i * 0.04 + rand(0, 0.08), dead: false, burst: false
+            });
           }
         }
       }

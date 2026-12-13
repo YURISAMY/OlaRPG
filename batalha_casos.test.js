@@ -939,6 +939,21 @@ testCase('Efeitos', '8.10 Sangramento rola dado automaticamente no início do tu
   assert.ok(fichaHtml.includes('rollBleedDamage(src.texto'), 'Ficha deve rolar Sangramento e Veneno no turno do jogador');
 });
 
+testCase('Efeitos', '8.11 Armas de recarga (Besta Leve/Pesada) bloqueiam ataque após disparo até clicar em Recarregar', () => {
+  const fs = require('fs');
+  const vm = require('vm');
+  const path = require('path');
+  const wCtx = { window: {} };
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'olarpg-weapons.js'), 'utf8'), wCtx);
+  const bl = wCtx.window.OlaWeapons.find('Besta Leve');
+  const bp = wCtx.window.OlaWeapons.find('Besta Pesada');
+  assert.ok(bl && bl.needsReload && bl.skill.action === 'reload' && bl.reloadCostSt === 1, 'Besta Leve deve exigir recarga de 1 ST');
+  assert.ok(bp && bp.needsReload && bp.skill.action === 'reload' && bp.reloadCostSt === 2, 'Besta Pesada deve exigir recarga de 2 ST');
+
+  const fichaHtml = fs.readFileSync(path.join(__dirname, 'Ficha final.html'), 'utf8');
+  assert.ok(fichaHtml.includes('function precisaRecarregarArma') && fichaHtml.includes('state.weaponNeedsReload = true'), 'Ficha deve travar ataque após disparo e liberar ao recarregar');
+});
+
 // ─────────────────────────────────────────────────────────────────────────────
 // 9. ANIMAÇÃO DE DADOS (OlaDiceFX — DANO EM VERMELHO, ERROU E RACE CONDITION)
 // ─────────────────────────────────────────────────────────────────────────────

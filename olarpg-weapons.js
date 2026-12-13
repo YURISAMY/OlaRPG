@@ -414,6 +414,8 @@
       dano: '1d8',
       attr: 'des',
       bAtk: 0,
+      needsReload: true,
+      reloadCostSt: 1,
       skillLabel: 'Alcance 12b · Recarregar custa 1🟡',
       skill: {
         name: 'Recarregar Besta Leve',
@@ -421,9 +423,9 @@
         custoVal: 1,
         recurso: 'st',
         tipo: 'rapida',
-        desc: 'Gasta 1🟡 de stamina para recarregar a Besta Leve.',
-        action: 'utility',
-        toastMsg: '🏹 Besta Leve recarregada (-1🟡)!'
+        desc: 'Gasta 1🟡 de stamina para recarregar a Besta Leve e liberar o próximo disparo.',
+        action: 'reload',
+        toastMsg: '🏹 Besta Leve recarregada (−1🟡)! Pronta para atirar.'
       }
     },
     {
@@ -432,6 +434,8 @@
       dano: '2d10+3',
       attr: 'des',
       bAtk: 0,
+      needsReload: true,
+      reloadCostSt: 2,
       skillLabel: 'Pesado · Alcance 20b · Recarregar custa 2🟡',
       skill: {
         name: 'Recarregar Besta Pesada',
@@ -439,9 +443,9 @@
         custoVal: 2,
         recurso: 'st',
         tipo: 'rapida',
-        desc: 'Gasta 2🟡 de stamina para recarregar a Besta Pesada.',
-        action: 'utility',
-        toastMsg: '🏹 Besta Pesada recarregada (-2🟡)!'
+        desc: 'Gasta 2🟡 de stamina para recarregar a Besta Pesada e liberar o próximo disparo.',
+        action: 'reload',
+        toastMsg: '🏹 Besta Pesada recarregada (−2🟡)! Pronta para atirar.'
       }
     },
     {
