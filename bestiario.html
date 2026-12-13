@@ -13531,10 +13531,22 @@
           var dTxt = '[' + e.dice.join(', ') + ']' + (e.flat ? (e.flat > 0 ? ' +' + e.flat : ' ' + e.flat) : '');
           window.OlaDiceFX.setDamage({ total: e.total, text: dTxt, crit: /cr[ií]tico/i.test(e.label) });
         }
+        var logRollToBattle = function () {
+          if (typeof addBattleLog !== 'function') return;
+          var lbl = e.label || (e.attr ? ('Teste de ' + e.attr) : ('Rolagem ' + e.dice.length + 'd' + e.die));
+          if (/^(Ataque\s*·|Dano\b|Dano cr[íi]tico\b)/i.test(lbl)) return;
+          var modTot = (e.mod || 0) + (e.flat || 0);
+          var diceStr = e.dice.length === 1 ? ('d' + e.die + ' ' + e.dice[0]) : (e.dice.length + 'd' + e.die + ' [' + e.dice.join(', ') + ']');
+          var modStr = modTot ? (modTot > 0 ? (' + ' + modTot) : (' − ' + Math.abs(modTot))) : '';
+          var natBadge = isNat(e) ? ' <span style="color:#ffd978;font-weight:700;">✨ 20 NAT!</span>' : (isFail(e) ? ' <span style="color:#ff6b6b;font-weight:700;">💀 1 NAT!</span>' : '');
+          var escFn = typeof _esc === 'function' ? _esc : function (s) { return String(s || ''); };
+          addBattleLog('🎲 ' + escFn(e.name || 'Jogador'), 'rolou <span class="log-skill-name">' + escFn(lbl) + '</span> — ' + diceStr + modStr + ' = <strong>' + e.total + '</strong>' + natBadge);
+        };
         var canPlayPeer = !!(e.die === 20 && e.dice.length === 1 && window.OlaDiceFX && window.OlaDiceFX.isEnabled() && window.OlaDiceFX.isPeersEnabled());
         if (canPlayPeer) {
           var isSp = isNat(e) || isFail(e);
           if (isSp) { e.spoil = true; renderFeed(); }
+          else logRollToBattle();
           window.OlaDiceFX.play({
             value: e.dice[0],
             actor: e.name,
@@ -13544,13 +13556,15 @@
             color: v.color || null,
             isSpecial: isSp,
             onFinish: function () {
-              if (isSp) cinePlay(isNat(e) ? 'nat20' : 'crit', e.name, e.label, e);
-              else toast(e);
+              if (isSp) {
+                cinePlay(isNat(e) ? 'nat20' : 'crit', e.name, e.label, e);
+                logRollToBattle();
+              } else toast(e);
             }
           });
         } else {
-          if (isNat(e) || isFail(e)) { e.spoil = true; renderFeed(); cinePlay(isNat(e) ? 'nat20' : 'crit', e.name, e.label, e); }
-          else toast(e);
+          if (isNat(e) || isFail(e)) { e.spoil = true; renderFeed(); cinePlay(isNat(e) ? 'nat20' : 'crit', e.name, e.label, e); setTimeout(logRollToBattle, 4200); }
+          else { logRollToBattle(); toast(e); }
         }
         if (!drawer.classList.contains('open')) handle.classList.add('has-new');
       }
