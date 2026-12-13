@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -7,15 +8,18 @@
   <link rel="icon" type="image/png" href="jacaroa.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@400;600;700;900&family=Crimson+Pro:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@400;600;700;900&family=Crimson+Pro:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Share+Tech+Mono&display=swap"
+    rel="stylesheet">
   <style>
     :root {
       --bg-dark: #07080a;
       --bg-deep: #0d0f14;
       --surface: #12141c;
+
       --surface-card: rgba(18, 20, 28, 0.78);
       --surface-card-hover: rgba(26, 29, 41, 0.95);
-      
+
       --gold: #c9921a;
       --gold-bright: #f3c358;
       --gold-dim: #7a5510;
@@ -45,7 +49,7 @@
 
     body {
       background-color: var(--bg-dark);
-      background-image: 
+      background-image:
         radial-gradient(circle at 50% -20%, rgba(201, 146, 26, 0.12) 0%, transparent 60%),
         radial-gradient(ellipse at 10% 40%, rgba(184, 50, 50, 0.06) 0%, transparent 50%),
         radial-gradient(ellipse at 90% 60%, rgba(61, 104, 209, 0.06) 0%, transparent 50%),
@@ -64,7 +68,10 @@
     body::before {
       content: '';
       position: fixed;
-      top: 0; left: 0; right: 0; bottom: 0;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
       box-shadow: inset 0 0 140px rgba(0, 0, 0, 0.95), inset 0 0 70px rgba(0, 0, 0, 0.8);
       pointer-events: none;
       z-index: 99;
@@ -73,12 +80,15 @@
     /* Cinzas / brasas sutis em background */
     .ember-layer {
       position: fixed;
-      top: 0; left: 0; width: 100%; height: 100%;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
       pointer-events: none;
-      background: radial-gradient(1px 1px at 20px 30px, rgba(232, 184, 75, 0.45), rgba(0,0,0,0)),
-                  radial-gradient(1px 1px at 70px 180px, rgba(223, 100, 24, 0.35), rgba(0,0,0,0)),
-                  radial-gradient(1.5px 1.5px at 150px 80px, rgba(201, 146, 26, 0.4), rgba(0,0,0,0)),
-                  radial-gradient(1px 1px at 280px 240px, rgba(245, 234, 214, 0.25), rgba(0,0,0,0));
+      background: radial-gradient(1px 1px at 20px 30px, rgba(232, 184, 75, 0.45), rgba(0, 0, 0, 0)),
+        radial-gradient(1px 1px at 70px 180px, rgba(223, 100, 24, 0.35), rgba(0, 0, 0, 0)),
+        radial-gradient(1.5px 1.5px at 150px 80px, rgba(201, 146, 26, 0.4), rgba(0, 0, 0, 0)),
+        radial-gradient(1px 1px at 280px 240px, rgba(245, 234, 214, 0.25), rgba(0, 0, 0, 0));
       background-repeat: repeat;
       background-size: 320px 320px;
       opacity: 0.35;
@@ -87,8 +97,13 @@
     }
 
     @keyframes floatParticles {
-      0% { transform: translateY(0); }
-      100% { transform: translateY(-320px); }
+      0% {
+        transform: translateY(0);
+      }
+
+      100% {
+        transform: translateY(-320px);
+      }
     }
 
     .container {
@@ -120,7 +135,7 @@
       padding: 6px;
       background: radial-gradient(circle, #201a14 0%, #0d0e12 100%);
       border: 2px solid var(--gold);
-      box-shadow: 
+      box-shadow:
         0 0 25px rgba(201, 146, 26, 0.35),
         inset 0 0 15px rgba(0, 0, 0, 0.8);
       display: flex;
@@ -143,16 +158,38 @@
     }
 
     @keyframes dinoWobble {
-      0% { transform: scale(1); }
-      35% { transform: scale(1.15) rotate(10deg); }
-      70% { transform: scale(1.1) rotate(-10deg); }
-      100% { transform: scale(1) rotate(0deg); }
+      0% {
+        transform: scale(1);
+      }
+
+      35% {
+        transform: scale(1.15) rotate(10deg);
+      }
+
+      70% {
+        transform: scale(1.1) rotate(-10deg);
+      }
+
+      100% {
+        transform: scale(1) rotate(0deg);
+      }
     }
 
     @keyframes easterEggRune {
-      0% { filter: hue-rotate(0deg) drop-shadow(0 0 15px #ffd700); transform: scale(1.15); }
-      50% { filter: hue-rotate(120deg) drop-shadow(0 0 25px #ff3b30); transform: scale(1.25); }
-      100% { filter: hue-rotate(240deg) drop-shadow(0 0 20px #70a0ff); transform: scale(1.15); }
+      0% {
+        filter: hue-rotate(0deg) drop-shadow(0 0 15px #ffd700);
+        transform: scale(1.15);
+      }
+
+      50% {
+        filter: hue-rotate(120deg) drop-shadow(0 0 25px #ff3b30);
+        transform: scale(1.25);
+      }
+
+      100% {
+        filter: hue-rotate(240deg) drop-shadow(0 0 20px #70a0ff);
+        transform: scale(1.15);
+      }
     }
 
     .crest-frame::after {
@@ -166,15 +203,20 @@
     }
 
     @keyframes rotateRune {
-      from { transform: rotate(0deg); }
-      to { transform: rotate(360deg); }
+      from {
+        transform: rotate(0deg);
+      }
+
+      to {
+        transform: rotate(360deg);
+      }
     }
 
     .crest-frame img {
       width: 72px;
       height: 72px;
       object-fit: contain;
-      filter: drop-shadow(0 2px 5px rgba(0,0,0,0.8));
+      filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.8));
       transition: transform 0.4s ease;
     }
 
@@ -182,6 +224,7 @@
       border-color: var(--gold-bright);
       box-shadow: 0 0 35px rgba(243, 195, 88, 0.5), inset 0 0 18px rgba(0, 0, 0, 0.9);
     }
+
     .crest-container:hover .crest-frame img {
       transform: scale(1.08);
     }
@@ -259,6 +302,7 @@
       backdrop-filter: blur(8px);
       transition: all 0.3s ease;
     }
+
     .triad-pill:hover {
       border-color: rgba(201, 146, 26, 0.35);
       transform: translateY(-2px);
@@ -271,9 +315,21 @@
       display: inline-block;
       box-shadow: 0 0 10px currentColor;
     }
-    .dot-hp { background: #c94040; color: #c94040; }
-    .dot-st { background: #c9921a; color: #c9921a; }
-    .dot-fo { background: #4060c9; color: #4060c9; }
+
+    .dot-hp {
+      background: #c94040;
+      color: #c94040;
+    }
+
+    .dot-st {
+      background: #c9921a;
+      color: #c9921a;
+    }
+
+    .dot-fo {
+      background: #4060c9;
+      color: #4060c9;
+    }
 
     .triad-label {
       font-family: 'Share Tech Mono', monospace;
@@ -282,6 +338,7 @@
       color: var(--parchment-dim);
       text-transform: uppercase;
     }
+
     .triad-label strong {
       color: var(--parchment);
       font-weight: 700;
@@ -322,7 +379,9 @@
     .portal-card::before {
       content: '';
       position: absolute;
-      top: 0; left: 0; right: 0;
+      top: 0;
+      left: 0;
+      right: 0;
       height: 2px;
       background: linear-gradient(90deg, transparent, var(--card-accent, var(--gold)), transparent);
       opacity: 0.4;
@@ -337,10 +396,34 @@
       transition: all 0.3s ease;
       opacity: 0.5;
     }
-    .corner-tl { top: 4px; left: 4px; border-top: 2px solid var(--card-accent, var(--gold)); border-left: 2px solid var(--card-accent, var(--gold)); }
-    .corner-tr { top: 4px; right: 4px; border-top: 2px solid var(--card-accent, var(--gold)); border-right: 2px solid var(--card-accent, var(--gold)); }
-    .corner-bl { bottom: 4px; left: 4px; border-bottom: 2px solid var(--card-accent, var(--gold)); border-left: 2px solid var(--card-accent, var(--gold)); }
-    .corner-br { bottom: 4px; right: 4px; border-bottom: 2px solid var(--card-accent, var(--gold)); border-right: 2px solid var(--card-accent, var(--gold)); }
+
+    .corner-tl {
+      top: 4px;
+      left: 4px;
+      border-top: 2px solid var(--card-accent, var(--gold));
+      border-left: 2px solid var(--card-accent, var(--gold));
+    }
+
+    .corner-tr {
+      top: 4px;
+      right: 4px;
+      border-top: 2px solid var(--card-accent, var(--gold));
+      border-right: 2px solid var(--card-accent, var(--gold));
+    }
+
+    .corner-bl {
+      bottom: 4px;
+      left: 4px;
+      border-bottom: 2px solid var(--card-accent, var(--gold));
+      border-left: 2px solid var(--card-accent, var(--gold));
+    }
+
+    .corner-br {
+      bottom: 4px;
+      right: 4px;
+      border-bottom: 2px solid var(--card-accent, var(--gold));
+      border-right: 2px solid var(--card-accent, var(--gold));
+    }
 
     /* Efeito de iluminação suave de fundo ao passar o mouse */
     .card-glow {
@@ -349,7 +432,7 @@
       left: -20%;
       width: 140%;
       height: 140%;
-      background: radial-gradient(circle, var(--card-glow, rgba(201,146,26,0.15)) 0%, transparent 65%);
+      background: radial-gradient(circle, var(--card-glow, rgba(201, 146, 26, 0.15)) 0%, transparent 65%);
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.4s ease;
@@ -360,7 +443,7 @@
       background: var(--surface-card-hover);
       border-color: var(--card-accent, var(--gold));
       transform: translateY(-4px);
-      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.7), 0 0 25px var(--card-glow, rgba(201,146,26,0.15));
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.7), 0 0 25px var(--card-glow, rgba(201, 146, 26, 0.15));
     }
 
     .portal-card:hover::before {
@@ -470,14 +553,17 @@
       --card-accent: #d84545;
       --card-glow: var(--color-char-glow);
     }
+
     .theme-rules {
       --card-accent: #5a8be8;
       --card-glow: var(--color-rules-glow);
     }
+
     .theme-bestiary {
       --card-accent: #b45be8;
       --card-glow: var(--color-bestiary-glow);
     }
+
     .theme-forge {
       --card-accent: #f07428;
       --card-glow: var(--color-forge-glow);
@@ -545,10 +631,12 @@
       user-select: none;
       transition: border-color 0.2s, box-shadow 0.2s;
     }
+
     .rpg-volume-widget:hover {
       border-color: rgba(201, 146, 26, 0.65);
       box-shadow: 0 0 12px rgba(201, 146, 26, 0.3);
     }
+
     .rpg-volume-btn {
       background: none;
       border: none;
@@ -562,9 +650,11 @@
       line-height: 1;
       transition: transform 0.15s;
     }
+
     .rpg-volume-btn:hover {
       transform: scale(1.15);
     }
+
     .rpg-volume-slider {
       -webkit-appearance: none;
       appearance: none;
@@ -576,9 +666,11 @@
       cursor: pointer;
       vertical-align: middle;
     }
+
     .rpg-volume-slider:hover {
       background: rgba(255, 255, 255, 0.3);
     }
+
     .rpg-volume-slider::-webkit-slider-thumb {
       -webkit-appearance: none;
       appearance: none;
@@ -591,10 +683,12 @@
       cursor: pointer;
       transition: transform 0.15s;
     }
+
     .rpg-volume-slider::-webkit-slider-thumb:hover {
       transform: scale(1.25);
       background: #ffaa33;
     }
+
     .rpg-volume-slider::-moz-range-thumb {
       width: 13px;
       height: 13px;
@@ -604,6 +698,7 @@
       box-shadow: 0 0 6px rgba(201, 146, 26, 0.7);
       cursor: pointer;
     }
+
     .rpg-volume-pct {
       font-family: 'Share Tech Mono', monospace;
       font-size: 11px;
@@ -613,13 +708,14 @@
     }
   </style>
 </head>
+
 <body>
 
   <!-- Camada de partículas / cinzas no ar -->
   <div class="ember-layer"></div>
 
   <div class="container">
-    
+
     <!-- CABEÇALHO HERO -->
     <header class="header">
       <div class="crest-container">
@@ -638,7 +734,8 @@
 
       <div class="subtitle">Sistema Homebrew de Alta Fantasia Sombria</div>
       <p class="lore-quote">
-        "Onde a carne cede ao aço e os deuses silenciam, apenas a disciplina marcial e o fogo arcano mantêm a escuridão afastada."
+        "Onde a carne cede ao aço e os deuses silenciam, apenas a disciplina marcial e o fogo arcano mantêm a escuridão
+        afastada."
       </p>
     </header>
 
@@ -671,14 +768,15 @@
         <div class="corner corner-tr"></div>
         <div class="corner corner-bl"></div>
         <div class="corner corner-br"></div>
-        
+
         <div class="card-content">
           <div class="card-tag">
             <span class="symbol">🩸</span> Heróis & Progressão
           </div>
           <h2>FICHA DE PERSONAGEM</h2>
           <p>
-            Crie, personalize e gerencie seu combatente. Rastreamento completo de HP, ST e FO, árvore de perícias, artes marciais, grimório pessoal e inventário.
+            Crie, personalize e gerencie seu combatente. Rastreamento completo de HP, ST e FO, árvore de perícias, artes
+            marciais, grimório pessoal e inventário.
           </p>
         </div>
 
@@ -702,7 +800,8 @@
           </div>
           <h2>LIVRO DE REGRAS</h2>
           <p>
-            O compêndio sagrado do sistema: escolas arcanas de Destruição e Proteção, técnicas marciais avançadas (Ofensivo, Defensivo, Controle) e relíquias lendárias.
+            O compêndio sagrado do sistema: escolas arcanas de Destruição e Proteção, técnicas marciais avançadas
+            (Ofensivo, Defensivo, Controle) e relíquias lendárias.
           </p>
         </div>
 
@@ -726,7 +825,8 @@
           </div>
           <h2>BESTIÁRIO</h2>
           <p>
-            Catálogo impiedoso de monstros, abominações e criaturas corrompidas. Estatísticas táticas de combate, resistências e habilidades prontas para suas sessões.
+            Catálogo impiedoso de monstros, abominações e criaturas corrompidas. Estatísticas táticas de combate,
+            resistências e habilidades prontas para suas sessões.
           </p>
         </div>
 
@@ -750,7 +850,8 @@
           </div>
           <h2>A FORJA</h2>
           <p>
-            Oficina de armaria ancestral. Forje armas sob medida, role modificadores de raridade, descubra efeitos elementais e monte arsenais dignos de lendas.
+            Oficina de armaria ancestral. Forje armas sob medida, role modificadores de raridade, descubra efeitos
+            elementais e monte arsenais dignos de lendas.
           </p>
         </div>
 
@@ -771,7 +872,8 @@
           <button type="button" class="rpg-volume-btn" id="rpgVolumeBtn" aria-label="Mutar/Desmutar som">
             <span id="rpgVolumeIcon">🔊</span>
           </button>
-          <input type="range" class="rpg-volume-slider" id="rpgVolumeSlider" min="0" max="100" value="35" title="Ajustar volume geral">
+          <input type="range" class="rpg-volume-slider" id="rpgVolumeSlider" min="0" max="100" value="35"
+            title="Ajustar volume geral">
           <span class="rpg-volume-pct" id="rpgVolumePct">35%</span>
         </div>
       </div>
@@ -801,14 +903,14 @@
         if (savedMuted === 'true') {
           isMuted = true;
         }
-      } catch (e) {}
+      } catch (e) { }
 
-      window.getMasterVolume = function() {
+      window.getMasterVolume = function () {
         if (isMuted) return 0;
         return currentVolume;
       };
 
-      window.setMasterVolume = function(val, playPreview = false) {
+      window.setMasterVolume = function (val, playPreview = false) {
         const num = Math.max(0, Math.min(1, parseFloat(val) || 0));
         currentVolume = num;
         if (currentVolume > 0) {
@@ -817,23 +919,23 @@
         try {
           localStorage.setItem(STORAGE_KEY, currentVolume.toString());
           localStorage.setItem(MUTED_KEY, isMuted ? 'true' : 'false');
-        } catch (e) {}
+        } catch (e) { }
         updateVolumeUI();
 
         if (playPreview && currentVolume > 0) {
           try {
             const preview = new Audio('stone.mp3');
             preview.volume = Math.max(0, Math.min(1, 0.25 * currentVolume));
-            preview.play().catch(() => {});
-          } catch (e) {}
+            preview.play().catch(() => { });
+          } catch (e) { }
         }
       };
 
-      window.toggleMasterMute = function() {
+      window.toggleMasterMute = function () {
         isMuted = !isMuted;
         try {
           localStorage.setItem(MUTED_KEY, isMuted ? 'true' : 'false');
-        } catch (e) {}
+        } catch (e) { }
         updateVolumeUI();
       };
 
@@ -874,17 +976,17 @@
         const btn = document.getElementById('rpgVolumeBtn');
 
         if (slider) {
-          slider.addEventListener('input', function() {
+          slider.addEventListener('input', function () {
             isMuted = false;
             window.setMasterVolume(this.value / 100, false);
           });
-          slider.addEventListener('change', function() {
+          slider.addEventListener('change', function () {
             window.setMasterVolume(this.value / 100, true);
           });
         }
 
         if (btn) {
-          btn.addEventListener('click', function(e) {
+          btn.addEventListener('click', function (e) {
             e.preventDefault();
             window.toggleMasterMute();
           });
@@ -898,7 +1000,7 @@
       }
     })();
 
-    (function() {
+    (function () {
       let stoneAudio = null;
 
       try {
@@ -913,14 +1015,14 @@
         try {
           stoneAudio.currentTime = 0;
           stoneAudio.volume = Math.max(0, Math.min(1, 0.22 * master));
-          stoneAudio.play().catch(function() {});
-        } catch (err) {}
+          stoneAudio.play().catch(function () { });
+        } catch (err) { }
       }
 
       // Efeito de som nos cards ao passar o mouse
       const cards = document.querySelectorAll('.portal-card, .crest-frame');
-      cards.forEach(function(card) {
-        card.addEventListener('mouseenter', function() {
+      cards.forEach(function (card) {
+        card.addEventListener('mouseenter', function () {
           playTactileSound();
         });
       });
@@ -947,7 +1049,7 @@
               if (!played) {
                 const fb = new Audio('easter_egg.mp3');
                 fb.volume = Math.max(0, Math.min(1, 0.85 * master));
-                fb.play().catch(() => {});
+                fb.play().catch(() => { });
               }
             });
             break;
@@ -956,7 +1058,7 @@
       }
 
       if (crest) {
-        crest.addEventListener('click', function(e) {
+        crest.addEventListener('click', function (e) {
           dinoClicks++;
 
           // Feedback visual imediato de impacto no dinossauro
@@ -966,7 +1068,7 @@
 
           // Reinicia contagem se ficar 3.5 segundos sem clicar
           clearTimeout(dinoResetTimer);
-          dinoResetTimer = setTimeout(function() {
+          dinoResetTimer = setTimeout(function () {
             dinoClicks = 0;
           }, 3500);
 
@@ -978,7 +1080,7 @@
             crest.classList.add('easter-egg-active');
             playEasterEggSound();
 
-            setTimeout(function() {
+            setTimeout(function () {
               crest.classList.remove('easter-egg-active');
             }, 5000);
           }
@@ -987,4 +1089,5 @@
     })();
   </script>
 </body>
+
 </html>
