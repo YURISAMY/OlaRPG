@@ -6402,6 +6402,70 @@
       bottom: calc(var(--evtd-h, 132px) + 12px);
     }
 
+    /* ══════════════ ANIMAÇÃO DE EXAUSTÃO (STAMINA ZERADA) ══════════════ */
+    #stamina-zero-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 10070;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      pointer-events: auto;
+      cursor: pointer;
+      background: radial-gradient(ellipse at center, rgba(14, 10, 8, 0.25) 0%, rgba(45, 22, 10, 0.72) 60%, rgba(10, 6, 6, 0.96) 100%);
+      backdrop-filter: blur(3px) grayscale(0.55);
+      opacity: 0;
+      transition: opacity 0.65s ease;
+    }
+    #stamina-zero-overlay.active {
+      display: flex;
+      opacity: 1;
+      animation: exaustoPulse 2.3s ease-in-out both;
+    }
+    #stamina-zero-overlay.fading { opacity: 0; }
+    @keyframes exaustoPulse {
+      0%   { opacity: 0; backdrop-filter: blur(0px) grayscale(0); }
+      18%  { opacity: 1; backdrop-filter: blur(4px) grayscale(0.65); }
+      72%  { opacity: 1; backdrop-filter: blur(3px) grayscale(0.55); }
+      100% { opacity: 0.92; backdrop-filter: blur(2px) grayscale(0.4); }
+    }
+    .exausto-card {
+      padding: 28px 36px;
+      border-radius: 14px;
+      border: 1px solid rgba(235, 160, 62, 0.55);
+      background: linear-gradient(180deg, rgba(28, 16, 12, 0.95) 0%, rgba(12, 9, 10, 0.98) 100%);
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.92), 0 0 42px rgba(215, 120, 35, 0.32);
+      text-align: center;
+      animation: exaustoSink 0.7s cubic-bezier(0.18, 0.86, 0.25, 1) both;
+    }
+    @keyframes exaustoSink {
+      0%   { opacity: 0; transform: translateY(-28px) scale(1.08); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .exausto-title {
+      font-family: 'Cinzel Decorative', 'Cinzel', serif;
+      font-size: clamp(28px, 6vw, 48px);
+      font-weight: 900;
+      letter-spacing: 0.18em;
+      color: #f5b963;
+      text-shadow: 0 0 24px rgba(235, 125, 35, 0.75), 0 3px 0 #2e1204;
+    }
+    .exausto-sub {
+      margin-top: 10px;
+      font-family: 'Cinzel', serif;
+      font-size: 13px;
+      letter-spacing: 0.14em;
+      color: #ffd5c2;
+      text-transform: uppercase;
+    }
+    .exausto-note {
+      margin-top: 6px;
+      font-family: 'Crimson Pro', serif;
+      font-style: italic;
+      font-size: 15px;
+      color: #cbb8a2;
+    }
+
     #btn-combat-descs {
       display: none;
     }
@@ -9887,6 +9951,45 @@
       resourceFx('st', newSt - stCur, _pct(stCur, stMax), _pct(newSt, stMax));
       resourceFx('fo', newFo - foCur, _pct(foCur, foMax), _pct(newFo, foMax));
 
+      // ─── 0. SANGRAMENTO & VENENO NO INÍCIO DO TURNO (ROLA DADO CONTRA HP ANTES DE EXPIRAR) ───
+      const bleedBuffs = (state.buffs || []).filter(b => b && /sangr|venen/i.test((b.texto || '') + ' ' + (b.chave || '') + ' ' + (b.skillName || '')));
+      const statusBleedBtn = [...document.querySelectorAll('#panel-status .status-btn.active')].find(btn => {
+        const txt = (btn.childNodes[0] ? btn.childNodes[0].textContent : btn.textContent || '')
+          .toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+        return txt.includes('sangr') || txt.includes('venen');
+      });
+      const dotDiceSources = bleedBuffs.length
+        ? bleedBuffs.map(b => ({
+            texto: b.texto || b.skillName || 'Sangramento',
+            isVeneno: /venen/i.test((b.texto || '') + ' ' + (b.chave || '') + ' ' + (b.skillName || ''))
+          }))
+        : (statusBleedBtn ? [{ texto: 'Sangramento (1d6)', isVeneno: false }] : []);
+      if (dotDiceSources.length) {
+        let totalDotDice = 0;
+        const dotParts = [];
+        dotDiceSources.forEach(src => {
+          const defExpr = src.isVeneno ? '1d4' : '1d6';
+          const labelNome = src.isVeneno ? 'Veneno' : 'Sangramento';
+          const br = (window.OlaEngine && window.OlaEngine.rollBleedDamage)
+            ? window.OlaEngine.rollBleedDamage(src.texto, defExpr)
+            : { expr: defExpr, total: 1 + Math.floor(Math.random() * (src.isVeneno ? 4 : 6)), text: '', groups: [], flat: 0 };
+          totalDotDice += br.total;
+          dotParts.push((src.isVeneno ? '☠️ ' : '🩸 ') + labelNome + ' (' + br.expr + (br.text ? ' ' + br.text : '') + ' = ' + br.total + ')');
+          if (window.dxPublishDamage && br.groups && br.groups.length) {
+            window.dxPublishDamage(br.groups, br.flat, labelNome + ' (' + br.expr + ')');
+          }
+        });
+        if (totalDotDice > 0) {
+          const hpCurB = parseFloat(document.getElementById('hp-cur').value) || 0;
+          const hpMaxB = parseFloat(document.getElementById('hp-max').value) || 1;
+          const newHpB = Math.max(0, hpCurB - totalDotDice);
+          document.getElementById('hp-cur').value = newHpB;
+          updateBar('hp');
+          resourceFx('hp', newHpB - hpCurB, _pct(hpCurB, hpMaxB), _pct(newHpB, hpMaxB));
+          wpnToast('🩸 Dano no início do turno: −' + totalDotDice + ' HP · ' + dotParts.join(' · '));
+        }
+      }
+
       // ─── 1. TICK DE BUFFS & EXPIRAÇÃO ───
       if (window.OlaEngine && state.buffs && state.buffs.length) {
         const expirados = window.OlaEngine.tickTurn(state.buffs);
@@ -10267,12 +10370,140 @@
     }
     updateDyingState();
 
+    let _exaustoTimer = null, _exaustoFadeTimer = null, _applyingSheetState = false;
+
+    function _playExaustoAudio() {
+      try {
+        const vol = (typeof window.getMasterVolume === 'function') ? window.getMasterVolume() : 0.4;
+        if (vol <= 0) return;
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        if (!window._exaustoAC) window._exaustoAC = new AC();
+        const ctx = window._exaustoAC;
+        if (ctx.state === 'suspended') ctx.resume();
+        const now = ctx.currentTime;
+        // Batida grave descendente (perda de fôlego)
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(118, now);
+        osc.frequency.exponentialRampToValueAtTime(42, now + 0.55);
+        g.gain.setValueAtTime(Math.min(0.32, 0.28 * vol), now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
+        osc.connect(g); g.connect(ctx.destination);
+        osc.start(now); osc.stop(now + 0.62);
+      } catch (_) { }
+    }
+
+    function playStaminaZeroAnimation(caAntes, caDepois) {
+      let ov = document.getElementById('stamina-zero-overlay');
+      if (!ov) {
+        ov = document.createElement('div');
+        ov.id = 'stamina-zero-overlay';
+        ov.innerHTML =
+          '<div class="exausto-card">' +
+            '<div class="exausto-title">EXAUSTO</div>' +
+            '<div class="exausto-sub" id="exausto-sub-txt">STAMINA ZERADA · −5 CA (MÍN. 10)</div>' +
+            '<div class="exausto-note">Suas forças se esgotaram — você não consegue se mover até recuperar stamina.</div>' +
+          '</div>';
+        document.body.appendChild(ov);
+      }
+      const subEl = document.getElementById('exausto-sub-txt');
+      if (subEl) {
+        subEl.textContent = caAntes !== caDepois
+          ? ('STAMINA ZERADA · CA ' + caAntes + ' → ' + caDepois + ' (−5 CA, MÍN. 10)')
+          : ('STAMINA ZERADA · CA ' + caDepois + ' (MÍNIMO 10)');
+      }
+      if (_exaustoTimer) clearTimeout(_exaustoTimer);
+      if (_exaustoFadeTimer) clearTimeout(_exaustoFadeTimer);
+      const fechar = () => {
+        if (_exaustoTimer) clearTimeout(_exaustoTimer);
+        if (_exaustoFadeTimer) clearTimeout(_exaustoFadeTimer);
+        ov.classList.remove('active', 'fading');
+        ov.onclick = null;
+      };
+      ov.onclick = fechar;
+      ov.classList.remove('fading', 'active');
+      void ov.offsetWidth;
+      ov.classList.add('active');
+      _playExaustoAudio();
+      _exaustoTimer = setTimeout(() => {
+        ov.classList.add('fading');
+        _exaustoFadeTimer = setTimeout(fechar, 650);
+      }, 2100);
+    }
+
+    function _setExaustoStatusButton(active) {
+      document.querySelectorAll('#panel-status .status-btn').forEach(btn => {
+        const txt = (btn.childNodes[0] ? btn.childNodes[0].textContent : btn.textContent || '')
+          .toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+        if (txt === 'exausto') btn.classList.toggle('active', !!active);
+      });
+    }
+
+    function updateExaustoStaminaState(stCur, stMax) {
+      if (_applyingSheetState || !state || !_fichaCarregada) return;
+      const caEl = document.getElementById('char-ca');
+      if (!caEl) return;
+
+      if (stCur <= 0 && stMax > 0) {
+        if (!state.exaustoPorStamina) {
+          const caOrig = parseInt(caEl.value, 10) || 10;
+          const caNova = (window.OlaEngine && window.OlaEngine.calcExaustoCA)
+            ? window.OlaEngine.calcExaustoCA(caOrig)
+            : (caOrig <= 10 ? caOrig : Math.max(10, caOrig - 5));
+          state.exaustoPorStamina = true;
+          state.caAntesExausto = caOrig;
+          caEl.value = caNova;
+          if (!state.char) state.char = {};
+          state.char.ca = String(caNova);
+          _setExaustoStatusButton(true);
+          if (!Array.isArray(state.buffs)) state.buffs = [];
+          const exBuff = {
+            id: 'exausto-stamina-zero',
+            tipo: 'status',
+            chave: 'status:exausto-stamina',
+            persistente: true,
+            restante: null,
+            texto: 'Exausto (Stamina 0): −5 CA (mín. 10) · Sem movimento'
+          };
+          const idx = state.buffs.findIndex(b => b && b.id === exBuff.id);
+          if (idx >= 0) state.buffs[idx] = exBuff; else state.buffs.push(exBuff);
+          if (typeof renderBuffs === 'function') renderBuffs();
+          if (typeof atualizarCombatHud === 'function') atualizarCombatHud();
+          save();
+          if (typeof syncPushState === 'function') syncPushState(true);
+          playStaminaZeroAnimation(caOrig, caNova);
+          wpnToast('😮‍💨 EXAUSTO! Stamina zerada: CA ' + caOrig + ' → ' + caNova + ' (sem movimento).');
+        }
+      } else if (stCur > 0 && state.exaustoPorStamina) {
+        const caRest = parseInt(state.caAntesExausto, 10);
+        if (!isNaN(caRest)) {
+          caEl.value = caRest;
+          if (!state.char) state.char = {};
+          state.char.ca = String(caRest);
+        }
+        state.exaustoPorStamina = false;
+        state.caAntesExausto = null;
+        _setExaustoStatusButton(false);
+        if (Array.isArray(state.buffs)) {
+          state.buffs = state.buffs.filter(b => !(b && b.id === 'exausto-stamina-zero'));
+        }
+        if (typeof renderBuffs === 'function') renderBuffs();
+        if (typeof atualizarCombatHud === 'function') atualizarCombatHud();
+        save();
+        if (typeof syncPushState === 'function') syncPushState(true);
+        wpnToast('⚡ Fôlego recuperado! Exaustão removida (CA restaurada para ' + caEl.value + ').');
+      }
+    }
+
     function updateBar(type) {
       const cur = parseFloat(document.getElementById(type + '-cur').value) || 0;
       const max = parseFloat(document.getElementById(type + '-max').value) || 1;
       const pct = Math.min(100, Math.max(0, (cur / max) * 100));
       document.getElementById(type + '-bar').style.width = pct + '%';
       if (type === 'hp') updateDyingState();
+      if (type === 'st') updateExaustoStaminaState(cur, max);
     }
 
     // ─── ARQUETIPO ────────────────────────────────────────────────────────
@@ -14020,6 +14251,8 @@
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && (wpnArmed || wpnFabOpen)) { wpnFabOpen = false; wpnDisarm(); } });
 
     function applyState() {
+      _applyingSheetState = true;
+      try {
       enrichSpellsWithCatalog();
       wpnApply(state.weapon);
       if (typeof renderRelacoes === 'function') renderRelacoes();
@@ -14090,6 +14323,9 @@
       renderPericias();
       renderBuffs();
       atualizarEstadoDerrubado();
+      } finally {
+        _applyingSheetState = false;
+      }
     }
 
     // ─── SISTEMA DE MÚLTIPLAS FICHAS ─────────────────────────────────────
@@ -15467,7 +15703,12 @@
         }
         const badge = res.nat20 ? '✨ 20 NATURAL! ' : res.nat1 ? '💀 1 NATURAL! ' : (res.passed ? '✅ PASSOU! ' : '❌ FALHOU! ');
         const orbInfo = orbsBonus > 0 ? (' + ' + orbsBonus + ' (✨ Focos)') : (orbsBonus < 0 ? (' − ' + Math.abs(orbsBonus) + ' (😈 Malignos)') : '');
-        wpnToast(badge + 'Teste Surpresa (' + q.attrLabel + '): d20 (' + res.d20 + ') ' + (res.mod >= 0 ? '+' : '') + res.mod + orbInfo + ' = ' + res.total);
+        const msgQte = badge + 'Teste Surpresa (' + q.attrLabel + '): d20 (' + res.d20 + ') ' + (res.mod >= 0 ? '+' : '') + res.mod + orbInfo + ' = ' + res.total;
+        if (res.nat20 || res.nat1) {
+          setTimeout(() => wpnWhenIdle(() => wpnToast(msgQte)), 900);
+        } else {
+          wpnToast(msgQte);
+        }
       };
 
       const lbl = 'Teste Surpresa · ' + q.attrLabel + (orbsBonus > 0 ? ' (✨+' + orbsBonus + ')' : (orbsBonus < 0 ? ' (😈' + orbsBonus + ')' : ''));

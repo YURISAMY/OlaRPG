@@ -648,11 +648,28 @@
     return { current: next, target: target, delta: delta, pct: pct, completed: next >= target };
   }
 
+  /* ───────── Exaustão por Stamina Zerada (−5 CA, mínimo 10) ───────── */
+  function calcExaustoCA(caBase) {
+    var ca = parseInt(caBase, 10);
+    if (isNaN(ca)) ca = 10;
+    if (ca <= 10) return ca;
+    return Math.max(10, ca - 5);
+  }
+
+  /* ───────── Dano de Sangramento / DoT por dado no início do turno ───────── */
+  function rollBleedDamage(texto, defaultExpr, rng) {
+    var m = String(texto || '').match(/(\d*d\d+(?:\s*[+-]\s*\d+)?)/i);
+    var exprStr = m ? m[1].replace(/\s+/g, '') : (defaultExpr || '1d6');
+    var parsed = parseExpr(exprStr);
+    var r = roll(parsed, rng);
+    return { expr: exprStr, total: Math.max(1, r.total), text: r.text, groups: r.groups || [], flat: r.flat || 0 };
+  }
+
   return { ELEMENTOS: ELEMENTOS, DURACAO_PADRAO: DURACAO_PADRAO, ALCANCE_PADRAO: ALCANCE_PADRAO, TETO_DADOS: TETO_DADOS, MIN_DADOS: MIN_DADOS,
     parseExpr: parseExpr, fmt: fmt, applyModifiers: applyModifiers, roll: roll, temDados: temDados,
     diceDelta: diceDelta, addBuff: addBuff, tickTurn: tickTurn, removeBuffs: removeBuffs, damageRoll: damageRoll,
     cdMagica: cdMagica, cdFisica: cdFisica, resolveCD: resolveCD, rollSave: rollSave, applySave: applySave,
     taxaSt: taxaSt, scaleSpell: scaleSpell, danoExpr: danoExpr, composeDano: composeDano, resolveSaveAlvo: resolveSaveAlvo, efeitosAlvo: efeitosAlvo, validateMec: validateMec,
     rollD20: rollD20, resolveMonsterAttack: resolveMonsterAttack, parseMonsterSkill: parseMonsterSkill, resolveQuickCheck: resolveQuickCheck,
-    resolveQteCheck: resolveQteCheck, summarizeQte: summarizeQte, applyEventDelta: applyEventDelta };
+    resolveQteCheck: resolveQteCheck, summarizeQte: summarizeQte, applyEventDelta: applyEventDelta, calcExaustoCA: calcExaustoCA, rollBleedDamage: rollBleedDamage };
 });

@@ -907,6 +907,38 @@ testCase('Efeitos', '8.8 Buff Empenho não acumula e permanece ativo até o joga
   assert.strictEqual(buffs.length, 1);
 });
 
+testCase('Efeitos', '8.9 Stamina zerada aplica Exausto (-5 CA, mínimo 10) com animação e restaura ao recuperar', () => {
+  assert.strictEqual(E.calcExaustoCA(17), 12, 'CA 17 deve cair para 12');
+  assert.strictEqual(E.calcExaustoCA(13), 10, 'CA 13 deve respeitar mínimo 10');
+  assert.strictEqual(E.calcExaustoCA(10), 10, 'CA 10 permanece 10');
+  assert.strictEqual(E.calcExaustoCA(8), 8, 'CA já abaixo de 10 não aumenta');
+
+  const fs = require('fs');
+  const fichaHtml = fs.readFileSync(require('path').join(__dirname, 'Ficha final.html'), 'utf8');
+  assert.ok(fichaHtml.includes('playStaminaZeroAnimation') && fichaHtml.includes('updateExaustoStaminaState'), 'Ficha deve animar e aplicar/restaurar Exausto ao zerar stamina');
+});
+
+testCase('Efeitos', '8.10 Sangramento rola dado automaticamente no início do turno contra o HP (Monstros e Jogadores)', () => {
+  const b1 = E.rollBleedDamage('Sangramento 1d4 (Espada Longa)', '1d6', () => 0.99);
+  assert.strictEqual(b1.expr, '1d4');
+  assert.strictEqual(b1.total, 4);
+
+  const b2 = E.rollBleedDamage('Sangramento (Perde 1d6 HP/turno)', '1d6', () => 0.5);
+  assert.strictEqual(b2.expr, '1d6');
+  assert.strictEqual(b2.total, 4);
+
+  const b3 = E.rollBleedDamage('Sangramento', '1d6', () => 0.0);
+  assert.strictEqual(b3.expr, '1d6');
+  assert.strictEqual(b3.total, 1);
+
+  const fs = require('fs');
+  const path = require('path');
+  const bestHtml = fs.readFileSync(path.join(__dirname, 'bestiario.html'), 'utf8');
+  const fichaHtml = fs.readFileSync(path.join(__dirname, 'Ficha final.html'), 'utf8');
+  assert.ok(bestHtml.includes('rollBleedDamage(ef.texto'), 'Bestiário deve rolar Sangramento no turno do monstro');
+  assert.ok(fichaHtml.includes('rollBleedDamage(src.texto'), 'Ficha deve rolar Sangramento e Veneno no turno do jogador');
+});
+
 // ─────────────────────────────────────────────────────────────────────────────
 // 9. ANIMAÇÃO DE DADOS (OlaDiceFX — DANO EM VERMELHO, ERROU E RACE CONDITION)
 // ─────────────────────────────────────────────────────────────────────────────
