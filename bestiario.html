@@ -3247,8 +3247,8 @@
   <!-- Firebase (sincronização em tempo real com os jogadores) -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-  <script src="olarpg-engine.js?v=20261213c"></script>
-  <script src="olarpg-dice-fx.js?v=20261213c"></script>
+  <script src="olarpg-engine.js?v=20261213d"></script>
+  <script src="olarpg-dice-fx.js?v=20261213d"></script>
   <style>
     /* ══════════════ GAVETA DE DADOS + 20 NATURAL ══════════════ */
     .dx-drawer {
@@ -11078,10 +11078,22 @@
               if (c.regra === 'automatico') {
                 const danoAlvo = Math.max(0, (t.dmg != null ? parseInt(t.dmg) : dano) || 0);
                 const novoHp = Math.max(0, (tgtP.hpCur || 0) - danoAlvo);
-                const upd = { hpCur: novoHp, lastEvent: { stat: 'hp', amount: -danoAlvo, source: nome, ts: tsP } };
-                playersRef.child(t.id).update(upd);
-                addBattleLog(nome, 'atingiu <span class="log-skill-name">' + _esc(c.nome) + '</span> em ' + _esc(alvoP) + ' (PvP) — <b>acerto automático</b>: ' + danoAlvo + ' de dano · HP ' + novoHp + '/' + (tgtP.hpMax || 0));
-                results.push({ target: alvoP, total: null, passou: false, dmg: danoAlvo, killed: danoAlvo > 0 && novoHp === 0, efs: [] });
+                if (danoAlvo > 0) {
+                  const upd = { hpCur: novoHp, lastEvent: { stat: 'hp', amount: -danoAlvo, source: nome, ts: tsP } };
+                  playersRef.child(t.id).update(upd);
+                }
+                const rawEfs = Array.isArray(c.efeitos) ? c.efeitos : [];
+                if (rawEfs.length) {
+                  playersRef.child(t.id).child('incomingBuff').set({
+                    ts: tsP, origem: nome, skillName: c.nome,
+                    list: rawEfs.map(f => ({ tipo: f.tipo || 'status', valor: f.valor || 0, duracao: f.duracao != null ? f.duracao : 1, texto: f.texto || f.tipo }))
+                  });
+                }
+                const efs = rawEfs.map(f => (f.texto || f.tipo) + (f.duracao ? ' (' + f.duracao + ' turno' + (f.duracao > 1 ? 's' : '') + ')' : ''));
+                addBattleLog(nome, 'usou <span class="log-skill-name">' + _esc(c.nome) + '</span> em ' + _esc(alvoP) + ' (PvP) — <b>efeito automático</b>' +
+                  (danoAlvo > 0 ? (': ' + danoAlvo + ' de dano · HP ' + novoHp + '/' + (tgtP.hpMax || 0)) : '') +
+                  (efs.length ? ' · <i>' + efs.map(_esc).join('; ') + '</i>' : ''));
+                results.push({ target: alvoP, total: null, passou: false, dmg: danoAlvo, killed: danoAlvo > 0 && novoHp === 0, efs: efs });
                 return;
               }
               const attrKeyLower = String(c.save || 'con').toLowerCase();
@@ -11122,10 +11134,20 @@
             }
             if (c.regra === 'automatico') {
               const danoAlvo = Math.max(0, (t.dmg != null ? parseInt(t.dmg) : dano) || 0);
-              m.hp = Math.max(0, m.hp - danoAlvo);
+              if (danoAlvo > 0) m.hp = Math.max(0, m.hp - danoAlvo);
+              const rawEfs = Array.isArray(c.efeitos) ? c.efeitos : [];
+              if (rawEfs.length) {
+                if (!m.effects) m.effects = [];
+                rawEfs.forEach(f => {
+                  m.effects.push({ tipo: f.tipo || 'status', valor: f.valor || 0, duracao: f.duracao != null ? f.duracao : 1, texto: f.texto || f.tipo });
+                });
+              }
+              const efs = rawEfs.map(f => (f.texto || f.tipo) + (f.duracao ? ' (' + f.duracao + ' turno' + (f.duracao > 1 ? 's' : '') + ')' : ''));
               const dardosInfo = t.dardos ? ' (' + t.dardos + ' ' + (t.dardos > 1 ? 'mísseis' : 'míssil') + ')' : '';
-              addBattleLog(nome, 'atingiu <span class="log-skill-name">' + _esc(c.nome) + '</span> em ' + _esc(alvo) + dardosInfo + ' — <b>acerto automático</b>: ' + danoAlvo + ' de dano · HP ' + m.hp + '/' + m.maxHp);
-              results.push({ target: alvo, total: null, passou: false, dmg: danoAlvo, killed: danoAlvo > 0 && m.hp === 0, efs: [] });
+              addBattleLog(nome, 'usou <span class="log-skill-name">' + _esc(c.nome) + '</span> em ' + _esc(alvo) + dardosInfo + ' — <b>efeito automático</b>' +
+                (danoAlvo > 0 ? (': ' + danoAlvo + ' de dano · HP ' + m.hp + '/' + m.maxHp) : '') +
+                (efs.length ? ' · <i>' + efs.map(_esc).join('; ') + '</i>' : ''));
+              results.push({ target: alvo, total: null, passou: false, dmg: danoAlvo, killed: danoAlvo > 0 && m.hp === 0, efs: efs });
               return;
             }
             const mod = (m.attributes && m.attributes[chave]) || 0;
@@ -11665,6 +11687,8 @@
             html += '<button type="button" class="ms-mini-btn" onclick="darPontoRelacaoJogador(\'' + id + '\',-1)" title="Remover 1 Ponto de Relação livre">−1</button>';
             html += '</div></div>';
             if (relLista.length) {
+              html += '<div style="display:flex;flex-direction:column;gap:4px;">';
+              relLista.forEach(item => {
                 html += '<div style="display:flex;align-items:center;justify-content:space-between;font-size:11.5px;padding:3px 6px;background:rgba(255,255,255,0.03);border-radius:4px;">' +
                   '<span style="color:#f5ead6;">' + _esc(item.nome || '?') + '</span>' +
                   '<span style="font-family:\'Share Tech Mono\',monospace;font-size:11px;">' +

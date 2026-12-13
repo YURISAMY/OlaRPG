@@ -6700,10 +6700,10 @@
   <!-- Firebase (sincronização em tempo real com o Mestre) -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-  <script src="olarpg-engine.js?v=20261213c"></script>
+  <script src="olarpg-engine.js?v=20261213d"></script>
   <script src="olarpg-catalog.js"></script>
-  <script src="olarpg-dice-fx.js?v=20261213c"></script>
-  <script src="olarpg-weapons.js?v=20261213c"></script>
+  <script src="olarpg-dice-fx.js?v=20261213d"></script>
+  <script src="olarpg-weapons.js?v=20261213d"></script>
   <style>
     /* ══════════════ GAVETA DE DADOS + 20 NATURAL ══════════════ */
     .dx-drawer {
@@ -13694,6 +13694,7 @@
     function castAbrirJanela(cat, i, ctx) {
       castFecharPainel(); wpnDisarm();
       const E = window.OlaEngine, item = state[cat][i], isAtk = ctx.tipo === 'ataque', isAut = ctx.tipo === 'automatico', isSup = ctx.tipo === 'suporte', isDisp = ctx.tipo === 'disputa', info = isAtk ? ctx.a : isAut ? ctx.aut : isSup ? ctx.sup : isDisp ? ctx.disp : ctx.s, mec = info.mec, w = wpnRead();
+      const isAutDardos = isAut && !!(mec.dano && (mec.dano.dardos || mec.dano.dados || mec.dano.fixo));
       const esc = t => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
       if (!document.getElementById('cast-style')) { const st = document.createElement('style'); st.id = 'cast-style'; st.textContent = CAST_CSS; document.head.appendChild(st); }
       const c = _custoDe(item, cat), icone = c.recurso === 'fo' ? '🔵' : '🟡';
@@ -13790,7 +13791,7 @@
           listaAliados.map((al, alIdx) => '<label class="cm-alvo"><input type="checkbox" class="cast-alvo" data-id="' + esc(al.id) + '" data-name="' + esc(al.name) + '" data-self="' + (al.isSelf ? '1' : '0') + '"' + (alIdx === 0 ? ' checked' : '') + '><span>' + (al.isSelf ? '👤 ' : '🧑‍🤝‍🧑 ') + esc(al.name) + '</span></label>').join('');
       } else if (!mons.length) {
         alvosHtml = '<div class="cm-note">Nenhum alvo em combate.</div>';
-      } else if (isAut) {
+      } else if (isAutDardos) {
         alvosHtml = '<div class="cm-dardos-status"><span>Mísseis atribuídos: <b id="cm-dardos-dist">0</b> de <b id="cm-dardos-max">3</b></span> <button type="button" class="cm-btn-auto-dist" id="cm-auto-dist">Distribuir igualmente</button></div>' +
           '<div class="cm-dardos-box">' +
           mons.map(m => '<div class="cm-alvo-dardos"><span class="cm-alvo-nome">' + (m.type === 'player' ? '🧑 ' : '👹 ') + esc(m.name) + (m.type === 'player' ? ' (Jogador)' : '') + '</span><div class="cm-dardos-ctrl"><button type="button" class="cm-dardo-btn cm-dardo-minus" data-id="' + esc(m.id) + '">−</button><span class="cm-dardo-qtd" data-id="' + esc(m.id) + '">0</span><button type="button" class="cm-dardo-btn cm-dardo-plus" data-id="' + esc(m.id) + '">+</button></div></div>').join('') +
@@ -13893,7 +13894,7 @@
       document.body.appendChild(bg);
       const boxes = () => Array.from(bg.querySelectorAll('.cast-alvo')), ok = bg.querySelector('.cm-ok');
       let atualizarDardos = null;
-      if (isAut) {
+      if (isAutDardos) {
         const getQtdMax = () => (optEscalaEscolhida && optEscalaEscolhida.dardos) ? optEscalaEscolhida.dardos : (mec.dano && mec.dano.dardos ? mec.dano.dardos : 3);
         const getQtds = () => Array.from(bg.querySelectorAll('.cm-dardo-qtd'));
         const getTotalDist = () => getQtds().reduce((sum, el) => sum + (parseInt(el.textContent) || 0), 0);
@@ -13967,7 +13968,7 @@
       }));
       if (isSup && boxes().some(o => o.checked)) {
         ok.disabled = false;
-      } else if (!isAut && !isSup && mons.length === 1 && boxes().length) {
+      } else if (!isAutDardos && !isSup && mons.length === 1 && boxes().length) {
         boxes()[0].checked = true;
         ok.disabled = false;
       }
@@ -14115,7 +14116,7 @@
           extraEfeitos: extraEfeitosPerg
         };
 
-        if (isAut) {
+        if (isAutDardos) {
           // Coletar alvos com dardos atribuídos
           const alvosDardos = [];
           bg.querySelectorAll('.cm-dardo-qtd').forEach(el => {
@@ -14151,6 +14152,10 @@
           }));
           if (!alvosSup.length) return;
           castConfirmarSuporte(cat, i, ctx.sup, alvosSup, escOpt);
+          return;
+        }
+        if (isAut) {
+          castConfirmarAutomatico(cat, i, ctx.aut, alvos, escOpt);
           return;
         }
         if (isDisp) {
@@ -14374,6 +14379,7 @@
       registrarUsoSkill(item);
       playSkillAudio(c.recurso, costReal);
       const m = aut.mec;
+      const efs = (m.efeitos || []).filter(e => ['alvo', 'zona', 'todos'].includes(e.em)).map(e => ({ quando: e.quando || 'sempre', tipo: e.tipo || 'status', texto: e.texto || '', valor: e.valor || 0, duracao: e.duracao || 1 }));
       const nonce = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
       castPending = { nonce: nonce, groups: [], flat: 0, label: item.name };
       syncRef.child('cast').set({
@@ -14385,7 +14391,7 @@
         dmg: 0,
         tipo: (m.dano && m.dano.tipo) || '',
         targets: alvos,
-        efeitos: [],
+        efeitos: efs,
         ts: Date.now()
       }).catch(e => { console.error('Erro ao enviar cast:', e); wpnToast('Erro de conexão ao conjurar.'); });
     }
@@ -14525,12 +14531,14 @@
         if (x.invalid) return x.target + ': fora de combate';
         let s = '';
         if (x.total == null) {
-          s = x.target + ' tomou ' + (x.dmg || 0) + ' de dano';
+          if (x.dmg) s = x.target + ' tomou ' + x.dmg + ' de dano';
+          else if (x.efs && x.efs.length) s = x.target + ' afetado por ' + x.efs.join(', ');
+          else s = x.target + ' atingido';
         } else {
           s = x.target + ' ' + (x.passou ? 'passou' : 'falhou') + ' no teste';
           if (x.dmg) s += ' e tomou ' + x.dmg + ' de dano';
+          if (x.efs && x.efs.length) s += ' (' + (x.passou ? 'negou ' : 'sofre ') + x.efs.join(', ') + ')';
         }
-        if (x.efs && x.efs.length) s += ' (' + (x.passou ? 'negou ' : 'sofre ') + x.efs.join(', ') + ')';
         return s;
       });
       const dano = (r.results || []).some(x => x.dmg > 0);
