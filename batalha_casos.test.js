@@ -1238,6 +1238,121 @@ testCase('Eventos', '11.2 Bestiário tem gaveta lateral de Evento com dados/aç�
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
+// 12. INTEGRIDADE, COMPILAÇÃO E BOOT EM RUNTIME DAS PÁGINAS HTML
+// ─────────────────────────────────────────────────────────────────────────────
+console.log('\n--- 12. INTEGRIDADE E BOOT EM RUNTIME (ANTI-REGRESSÃO) ---');
+
+testCase('Integridade', '12.1 HTMLs principais não estão truncados e terminam com </html>', () => {
+  const fs = require('fs');
+  const path = require('path');
+  const specs = [
+    { file: 'Ficha final.html', minLines: 15000 },
+    { file: 'bestiario.html', minLines: 13000 },
+    { file: 'Livro base.html', minLines: 20000 }
+  ];
+  specs.forEach(s => {
+    const txt = fs.readFileSync(path.join(__dirname, s.file), 'utf8');
+    const lines = txt.split('\n').length;
+    assert.ok(txt.trim().endsWith('</html>'), s.file + ' não termina com </html> (arquivo truncado!)');
+    assert.ok(!txt.includes('[truncated for diff preview]'), s.file + ' contém marcador de truncamento!');
+    assert.ok(lines >= s.minLines, s.file + ' tem apenas ' + lines + ' linhas (esperado >= ' + s.minLines + ')');
+  });
+});
+
+testCase('Integridade', '12.2 Todos os módulos JS e todos os <script> inline compilam sem SyntaxError', () => {
+  const fs = require('fs');
+  const vm = require('vm');
+  const path = require('path');
+  ['olarpg-engine.js', 'olarpg-catalog.js', 'olarpg-dice-fx.js', 'olarpg-weapons.js'].forEach(js => {
+    const src = fs.readFileSync(path.join(__dirname, js), 'utf8');
+    new vm.Script(src, { filename: js });
+  });
+  ['Ficha final.html', 'bestiario.html', 'Livro base.html'].forEach(file => {
+    const html = fs.readFileSync(path.join(__dirname, file), 'utf8');
+    const re = /<script\b([^>]*)>([\s\S]*?)<\/script>/gi;
+    let m, count = 0;
+    while ((m = re.exec(html))) {
+      if (/\bsrc\s*=/.test(m[1]) || /application\/json/.test(m[1])) continue;
+      count++;
+      new vm.Script(m[2], { filename: file + '#script' + count });
+    }
+    assert.ok(count >= 1, file + ' deveria conter pelo menos 1 script inline');
+  });
+});
+
+testCase('Integridade', '12.3 Ficha final.html inicializa em runtime sem exceções e carrega abas de fichas', () => {
+  const fs = require('fs');
+  const vm = require('vm');
+  const path = require('path');
+  const html = fs.readFileSync(path.join(__dirname, 'Ficha final.html'), 'utf8');
+  const ids = new Set([...html.matchAll(/\bid="([^"]+)"/g)].map(m => m[1]));
+  const makeEl = (id) => {
+    const el = {
+      id: id || '', value: '', textContent: '', innerHTML: '', checked: false, disabled: false,
+      style: { setProperty() {} }, dataset: {}, children: [],
+      classList: { add() {}, remove() {}, toggle() { return false; }, contains() { return false; } },
+      addEventListener() {}, removeEventListener() {}, setAttribute() {}, getAttribute() { return ''; },
+      appendChild(c) { this.children.push(c); return c; }, insertBefore(c) { this.children.unshift(c); return c; }, remove() {},
+      querySelector() { return makeEl(); }, querySelectorAll() { return []; }, closest() { return null; }, contains() { return false; },
+      getBoundingClientRect() { return { top: 0, bottom: 60, left: 0, right: 100, width: 100, height: 60 }; },
+      getContext() {
+        return {
+          clearRect() {}, save() {}, restore() {}, translate() {}, scale() {},
+          beginPath() {}, arc() {}, fill() {}, stroke() {}, moveTo() {}, lineTo() {}, closePath() {},
+          createRadialGradient() { return { addColorStop() {} }; }, fillText() {}, fillRect() {},
+          quadraticCurveTo() {}, setTransform() {}
+        };
+      },
+      focus() {}, click() {}
+    };
+    el.parentElement = el;
+    return el;
+  };
+  const elMap = {};
+  ids.forEach(id => { elMap[id] = makeEl(id); });
+  const storage = {};
+  const ctx = {
+    console: { log() {}, warn() {}, error() {} },
+    setTimeout: () => 0, clearTimeout: () => {}, setInterval: () => 0, clearInterval: () => {},
+    requestAnimationFrame: () => 0, cancelAnimationFrame: () => {},
+    localStorage: {
+      getItem: k => (k in storage ? storage[k] : null),
+      setItem: (k, v) => { storage[k] = String(v); },
+      removeItem: k => { delete storage[k]; }
+    },
+    Audio: function () { return { play: () => Promise.resolve(), pause() {}, addEventListener() {} }; },
+    BroadcastChannel: function () { return { postMessage() {}, close() {}, onmessage: null }; },
+    performance: { now: () => 0 }, innerWidth: 1280, innerHeight: 800, devicePixelRatio: 1,
+    document: {
+      readyState: 'complete', body: makeEl('body'), head: makeEl('head'), documentElement: makeEl('html'),
+      getElementById: id => elMap[id] || null, querySelector: () => makeEl(), querySelectorAll: () => [],
+      createElement: () => makeEl(), addEventListener: (ev, fn) => { if (ev === 'DOMContentLoaded') ctx._dcl.push(fn); }
+    },
+    _dcl: []
+  };
+  ctx.window = ctx;
+  ctx.addEventListener = (ev, fn) => { if (ev === 'DOMContentLoaded') ctx._dcl.push(fn); };
+
+  ['olarpg-engine.js', 'olarpg-catalog.js', 'olarpg-dice-fx.js', 'olarpg-weapons.js'].forEach(f => {
+    vm.runInNewContext(fs.readFileSync(path.join(__dirname, f), 'utf8'), ctx, { filename: f });
+  });
+  const re = /<script\b([^>]*)>([\s\S]*?)<\/script>/gi;
+  let m, idx = 0;
+  while ((m = re.exec(html))) {
+    if (/\bsrc\s*=/.test(m[1]) || /application\/json/.test(m[1])) continue;
+    idx++;
+    vm.runInNewContext(m[2], ctx, { filename: 'Ficha#script' + idx });
+  }
+  ctx._dcl.forEach(fn => fn());
+
+  ['applyState', 'save', 'loadFromStorage', 'rolarIniciativa', 'recarregarSeOutraAbaGravou', 'trocarFicha', 'novaFicha', 'wpnAtacar', 'renderWeaponSkillSection', 'fxVaelthosStart'].forEach(fnName => {
+    assert.strictEqual(typeof ctx[fnName], 'function', 'Função essencial ausente após boot: ' + fnName);
+  });
+  assert.ok(elMap['fichas-tabs'].children.length > 0, 'Abas de fichas devem ser renderizadas na inicialização');
+  assert.ok(elMap['wpn-catalog-list'].innerHTML.length > 0, 'Autocomplete das 36 armas deve ser populado na inicialização');
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
 // RESUMO FINAL
 // ─────────────────────────────────────────────────────────────────────────────
 console.log('\n================================================================');
