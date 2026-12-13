@@ -6700,10 +6700,10 @@
   <!-- Firebase (sincronização em tempo real com o Mestre) -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-  <script src="olarpg-engine.js?v=20261213b"></script>
+  <script src="olarpg-engine.js?v=20261213c"></script>
   <script src="olarpg-catalog.js"></script>
-  <script src="olarpg-dice-fx.js?v=20261213b"></script>
-  <script src="olarpg-weapons.js?v=20261213b"></script>
+  <script src="olarpg-dice-fx.js?v=20261213c"></script>
+  <script src="olarpg-weapons.js?v=20261213c"></script>
   <style>
     /* ══════════════ GAVETA DE DADOS + 20 NATURAL ══════════════ */
     .dx-drawer {
@@ -13715,7 +13715,18 @@
         const meuMod = getPericiaBonus(pId);
         regra = '<b>Disputa de ' + esc(pNome) + '</b> · Você rola <b>d20 ' + _sg(meuMod) + '</b> contra o teste de ' + esc(pNome) + ' do alvo.<br>Se você <b>vencer</b>, flanqueia o alvo e recebe <b>+1d de dano</b> no próximo ataque neste turno. Em caso de empate ou derrota, nada acontece.';
       } else if (isSup) {
-        regra = '<b>Habilidade de Suporte / Buff</b> · Escolha o aliado alvo que receberá os efeitos.';
+        let curaInfo = '';
+        if (mec.cura) {
+          const stUnit = mec.cura.em === 'st' ? 'ST' : 'HP';
+          if (mec.cura.percent_max) curaInfo = '<br>Cura: <b>' + mec.cura.percent_max + '% do ' + stUnit + ' máximo</b>.';
+          else {
+            const partsC = [];
+            if (mec.cura.dados || mec.cura.expr) partsC.push(mec.cura.dados || mec.cura.expr);
+            if (mec.cura.fixo) partsC.push('+' + mec.cura.fixo);
+            if (partsC.length) curaInfo = '<br>Cura: <b>' + esc(partsC.join(' ')) + ' ' + stUnit + '</b>.';
+          }
+        }
+        regra = '<b>Habilidade de Suporte / Cura</b> · Escolha ' + (max === 1 ? 'o aliado alvo' : 'os aliados alvos') + ' que receberá os efeitos.' + curaInfo;
       } else if (isAut) {
         regra = '<b>Acerto automático</b> (não exige rolagem de ataque nem teste de resistência).';
         if (mec.dano && (mec.dano.dados || mec.dano.fixo)) {
@@ -13948,7 +13959,7 @@
         atualizarDardos();
       }
       boxes().forEach(b => b.addEventListener('change', () => {
-        if (b.checked && (max === 1 || isSup)) boxes().forEach(o => { if (o !== b) o.checked = false; });
+        if (b.checked && max === 1) boxes().forEach(o => { if (o !== b) o.checked = false; });
         else if (b.checked && boxes().filter(o => o.checked).length > max) b.checked = false;
         ok.disabled = !boxes().some(o => o.checked);
       }));
@@ -14131,12 +14142,13 @@
         if (isAtk && window.dxCineBusy && window.dxCineBusy()) { wpnToast('Espere a animação terminar.'); return; }
         castFecharPainel();
         if (isSup) {
-          const alvoEl = boxes().find(o => o.checked);
-          if (!alvoEl) return;
-          const isSelf = alvoEl.dataset.self === '1';
-          const targetId = alvoEl.dataset.id;
-          const targetName = alvoEl.dataset.name;
-          castConfirmarSuporte(cat, i, ctx.sup, { id: targetId, name: targetName, isSelf: isSelf });
+          const alvosSup = boxes().filter(o => o.checked).map(o => ({
+            id: o.dataset.id,
+            name: o.dataset.name,
+            isSelf: o.dataset.self === '1'
+          }));
+          if (!alvosSup.length) return;
+          castConfirmarSuporte(cat, i, ctx.sup, alvosSup, escOpt);
           return;
         }
         if (isDisp) {
@@ -14165,43 +14177,76 @@
     }
 
 
-    function castConfirmarSuporte(cat, i, sup, alvo) {
+    function castConfirmarSuporte(cat, i, sup, alvoOuAlvos, optEscala) {
       const E = window.OlaEngine, item = state[cat] && state[cat][i];
       if (!item) return;
+      const alvosList = Array.isArray(alvoOuAlvos) ? alvoOuAlvos : [alvoOuAlvos];
+      if (!alvosList.length) return;
       const c = _custoDe(item, cat);
-      if (getCurAndMaxByResource(c.recurso).cur < c.cost || getCurAndMaxByResource('st').cur < c.foTax) {
+      const costReal = (optEscala && optEscala.custoEscolhido != null) ? optEscala.custoEscolhido : c.cost;
+      const foTaxReal = (optEscala && optEscala.foTax != null) ? optEscala.foTax : c.foTax;
+      if (getCurAndMaxByResource(c.recurso).cur < costReal || getCurAndMaxByResource('st').cur < foTaxReal) {
         wpnToast('Recurso insuficiente pra ' + item.name + '.'); return;
       }
-      spendResource(c.recurso, c.cost);
-      if (c.foTax > 0) spendResource('st', c.foTax);
-      refreshUseButtons(); syncPushState(true);
-      playSkillAudio(c.recurso, c.cost);
+      spendResource(c.recurso, costReal);
+      if (foTaxReal > 0) spendResource('st', foTaxReal);
+      refreshUseButtons();
+      playSkillAudio(c.recurso, costReal);
       syncLogAction(cat === 'magias' ? 'magia' : 'skill', item.name, item.custo, item.desc);
       registrarUsoSkill(item);
 
       const m = sup.mec;
       const meuNome = (state.char && state.char.name) || 'Você';
+      const statAlvo = (m.cura && m.cura.em === 'st') ? 'st' : 'hp';
+      const statLabel = statAlvo === 'st' ? 'ST' : 'HP';
 
-      // Tratamento de cura (incluindo percent_max: 50 do Ressurgir e dados de cura)
-      let curaTotal = 0;
-      if (m.cura) {
-        if (m.cura.percent_max) {
-          const hpMax = parseFloat(document.getElementById('hp-max')?.value) || 0;
-          curaTotal = Math.floor(hpMax * (m.cura.percent_max / 100));
-        } else if (m.cura.dados || m.cura.expr) {
-          const exprCura = m.cura.dados || m.cura.expr;
-          try { curaTotal = E.roll(E.parseExpr(exprCura)).total; } catch (_) { curaTotal = 4; }
+      // Calcula a rolagem base de cura (dados + fixo + eventual escala de upcasting)
+      let curaBase = 0;
+      let curaRollText = '';
+      const isPercentMax = !!(m.cura && m.cura.percent_max);
+      if (m.cura && !isPercentMax) {
+        let exprCura = (optEscala && optEscala.exprDano) ? optEscala.exprDano : (m.cura.dados || m.cura.expr || '');
+        if (m.escala && m.escala.ganha && m.escala.ganha.cura && optEscala && optEscala.custoEscolhido != null) {
+          const baseMin = typeof m.custo === 'object' ? (m.custo.min || costReal) : (parseInt(m.custo) || costReal);
+          const passos = Math.max(0, Math.floor((optEscala.custoEscolhido - baseMin) / (m.escala.passo || 1)));
+          for (let pIdx = 0; pIdx < passos; pIdx++) {
+            exprCura = exprCura ? (exprCura + '+' + m.escala.ganha.cura) : m.escala.ganha.cura;
+          }
         }
-        if (m.cura.fixo) curaTotal += (parseInt(m.cura.fixo) || 0);
+        if (exprCura) {
+          try {
+            const rolled = E.roll(E.parseExpr(exprCura));
+            curaBase = rolled.total;
+            curaRollText = rolled.text || exprCura;
+          } catch (_) { curaBase = 4; }
+        }
+        if (m.cura.fixo != null) {
+          let fixoVal = 0;
+          if (typeof m.cura.fixo === 'number') fixoVal = m.cura.fixo;
+          else if (/profici/i.test(String(m.cura.fixo))) {
+            const extraN = parseInt(String(m.cura.fixo).replace(/.*?\+/, ''), 10) || 0;
+            fixoVal = getProfBonus(state.level || 1) + extraN;
+          } else {
+            fixoVal = parseInt(m.cura.fixo, 10) || 0;
+          }
+          curaBase += fixoVal;
+          if (fixoVal) curaRollText = curaRollText ? (curaRollText + ' +' + fixoVal) : ('+' + fixoVal);
+        }
       }
 
-      // Se for em você mesmo
-      if (alvo.isSelf) {
-        if (!state.buffs) state.buffs = [];
-        const efsMsgs = [];
-        (m.efeitos || []).forEach(ef => {
-          const aplicavel = ['buff_dado', 'debuff_dado', 'bonus', 'vantagem', 'desvantagem', 'hp_temp', 'regen', 'status', 'dano_por_turno', 'multiplicador_dano'].includes(ef.tipo);
-          if (aplicavel) {
+      const aplicaveis = (m.efeitos || []).filter(ef =>
+        ['buff_dado', 'debuff_dado', 'bonus', 'vantagem', 'desvantagem', 'hp_temp', 'regen', 'status', 'dano_por_turno', 'multiplicador_dano'].includes(ef.tipo)
+      );
+      const livres = (m.efeitos || []).filter(ef => ef.tipo === 'efeito_livre' && ef.texto).map(ef => ef.texto);
+
+      const nomesCurados = [];
+      let ultimoValorCura = curaBase;
+      const tsNow = Date.now();
+
+      alvosList.forEach((alvo) => {
+        if (alvo.isSelf) {
+          if (!state.buffs) state.buffs = [];
+          aplicaveis.forEach(ef => {
             E.addBuff(state.buffs, {
               tipo: ef.tipo,
               valor: ef.valor || 0,
@@ -14211,63 +14256,101 @@
               chave: ef.tipo + ':' + (ef.texto || item.name),
               manutencao: ef.manutencao || m.manutencao || null
             });
-            efsMsgs.push(ef.texto || ef.tipo);
-          }
-        });
-        if (curaTotal > 0) {
-          const hpCurEl = document.getElementById('hp-cur');
-          const hpMaxEl = document.getElementById('hp-max');
-          const hpCur = parseFloat(hpCurEl?.value) || 0;
-          const hpMax = parseFloat(hpMaxEl?.value) || 0;
-          const novoHp = Math.min(hpMax, hpCur + curaTotal);
-          if (hpCurEl) hpCurEl.value = novoHp;
-          updateBar('hp');
-          resourceFx('hp', novoHp - hpCur, _pct(hpCur, hpMax), _pct(novoHp, hpMax));
-          efsMsgs.push('+' + (novoHp - hpCur) + ' HP');
-        }
-        save();
-        renderBuffs();
-        wpnToast('✨ ' + item.name + ' aplicado em você mesmo' + (efsMsgs.length ? ' (' + efsMsgs.join(' · ') + ')' : '') + '!');
-      } else {
-        // Enviar para o outro jogador na mesa
-        if (state.sessionCode && syncGetDb()) {
-          const outroRef = syncGetDb().ref('sessions/' + state.sessionCode + '/players/' + alvo.id + '/incomingBuff');
-          (m.efeitos || []).forEach(ef => {
-            outroRef.set({
-              tipo: ef.tipo,
-              valor: ef.valor || 0,
-              duracao: ef.duracao || null,
-              texto: ef.texto || (ef.tipo === 'buff_dado' ? '+' + ef.valor + 'd dano' : item.name),
-              consome: ef.consome || null,
-              origem: meuNome,
-              skillName: item.name,
-              ts: Date.now()
-            });
           });
-          if (curaTotal > 0) {
-            const curaRef = syncGetDb().ref('sessions/' + state.sessionCode + '/players/' + alvo.id + '/incomingCura');
-            curaRef.set({
-              valor: curaTotal,
-              origem: meuNome,
-              skillName: item.name,
-              ts: Date.now()
+          let curaSelf = curaBase;
+          if (isPercentMax) {
+            const maxEl = document.getElementById(statAlvo + '-max');
+            const maxV = parseFloat(maxEl?.value) || 0;
+            curaSelf = Math.floor(maxV * (m.cura.percent_max / 100));
+            ultimoValorCura = curaSelf;
+          }
+          if (curaSelf > 0) {
+            const curEl = document.getElementById(statAlvo + '-cur');
+            const maxEl = document.getElementById(statAlvo + '-max');
+            const curV = parseFloat(curEl?.value) || 0;
+            const maxV = parseFloat(maxEl?.value) || 0;
+            const novoV = maxV > 0 ? Math.min(maxV, curV + curaSelf) : (curV + curaSelf);
+            if (curEl) curEl.value = novoV;
+            updateBar(statAlvo);
+            resourceFx(statAlvo, novoV - curV, _pct(curV, maxV), _pct(novoV, maxV));
+          }
+          nomesCurados.push('você mesmo');
+        } else if (state.sessionCode && syncGetDb()) {
+          const db = syncGetDb();
+          const playerRef = db.ref('sessions/' + state.sessionCode + '/players/' + alvo.id);
+          if (aplicaveis.length) {
+            const buffPayload = aplicaveis.length === 1
+              ? {
+                tipo: aplicaveis[0].tipo,
+                valor: aplicaveis[0].valor || 0,
+                duracao: aplicaveis[0].duracao || null,
+                texto: aplicaveis[0].texto || (aplicaveis[0].tipo === 'buff_dado' ? '+' + aplicaveis[0].valor + 'd dano' : item.name),
+                consome: aplicaveis[0].consome || null,
+                origem: meuNome,
+                skillName: item.name,
+                ts: tsNow
+              }
+              : {
+                origem: meuNome,
+                skillName: item.name,
+                ts: tsNow,
+                list: aplicaveis.map(ef => ({
+                  tipo: ef.tipo,
+                  valor: ef.valor || 0,
+                  duracao: ef.duracao || null,
+                  texto: ef.texto || (ef.tipo === 'buff_dado' ? '+' + ef.valor + 'd dano' : item.name),
+                  consome: ef.consome || null
+                }))
+              };
+            playerRef.child('incomingBuff').set(buffPayload);
+          }
+          if (m.cura && (curaBase > 0 || isPercentMax)) {
+            const curKey = statAlvo === 'st' ? 'stCur' : 'hpCur';
+            const maxKey = statAlvo === 'st' ? 'stMax' : 'hpMax';
+            // Atualiza o HP/ST do alvo diretamente no Firebase (funciona mesmo com aba do alvo em segundo plano e atualiza Bestiário na hora)
+            playerRef.transaction((pData) => {
+              if (!pData) return pData;
+              const curV = parseFloat(pData[curKey]) || 0;
+              const maxV = parseFloat(pData[maxKey]) || 0;
+              const qtd = isPercentMax ? Math.floor(maxV * (m.cura.percent_max / 100)) : curaBase;
+              if (qtd <= 0) return pData;
+              const novoV = maxV > 0 ? Math.min(maxV, curV + qtd) : (curV + qtd);
+              const ganhoReal = Math.max(0, novoV - curV);
+              pData[curKey] = novoV;
+              pData.lastEvent = {
+                stat: statAlvo,
+                amount: ganhoReal > 0 ? ganhoReal : qtd,
+                source: meuNome + ' (' + item.name + ')',
+                ts: tsNow
+              };
+              return pData;
             });
           }
-          wpnToast('✨ ' + item.name + ' enviado para ' + alvo.name + '!');
+          nomesCurados.push(alvo.name);
         }
-      }
+      });
+
+      save();
+      renderBuffs();
+      syncPushState(true);
+
+      const detalheCura = (ultimoValorCura > 0)
+        ? (' (+' + ultimoValorCura + ' ' + statLabel + (curaRollText ? ' · ' + curaRollText : '') + ')')
+        : (isPercentMax ? ' (' + m.cura.percent_max + '% ' + statLabel + ' máx)' : '');
+      const detalheLivre = livres.length ? (' · ' + livres.join('; ')) : '';
+      wpnToast('💚 ' + item.name + detalheCura + ' aplicado em ' + nomesCurados.join(', ') + detalheLivre + '!');
 
       // Publicar no feed de combate
       if (state.sessionCode && syncGetDb()) {
         try {
           const cRef = syncGetDb().ref('sessions/' + state.sessionCode + '/combatFeed');
-          const feedKey = 'sup_' + Date.now() + '_' + (state.syncId || 'p') + '_' + Math.random().toString(36).slice(2, 6);
+          const feedKey = 'sup_' + tsNow + '_' + (state.syncId || 'p') + '_' + Math.random().toString(36).slice(2, 6);
           cRef.child(feedKey).set({
             type: 'support_buff',
             actor: meuNome,
-            skillName: item.name,
-            target: alvo.name,
-            ts: Date.now()
+            skillName: item.name + (ultimoValorCura > 0 ? (' (+' + ultimoValorCura + ' ' + statLabel + ')') : ''),
+            target: nomesCurados.join(', '),
+            ts: tsNow
           });
         } catch (_) { }
       }
@@ -15272,11 +15355,19 @@
         try {
           const hpEl = document.getElementById('hp-cur');
           if (!manterLocal && hpEl && data.hpCur !== undefined && String(data.hpCur) !== hpEl.value) {
+            const oldHp = parseFloat(hpEl.value) || 0;
+            const maxHp = parseFloat(document.getElementById('hp-max')?.value) || 0;
+            const newHp = parseFloat(data.hpCur) || 0;
             hpEl.value = data.hpCur; updateBar('hp');
+            if (!primeira && newHp !== oldHp) resourceFx('hp', newHp - oldHp, _pct(oldHp, maxHp), _pct(newHp, maxHp));
           }
           const stEl = document.getElementById('st-cur');
           if (!manterLocal && stEl && data.stCur !== undefined && String(data.stCur) !== stEl.value) {
+            const oldSt = parseFloat(stEl.value) || 0;
+            const maxSt = parseFloat(document.getElementById('st-max')?.value) || 0;
+            const newSt = parseFloat(data.stCur) || 0;
             stEl.value = data.stCur; updateBar('st');
+            if (!primeira && newSt !== oldSt) resourceFx('st', newSt - oldSt, _pct(oldSt, maxSt), _pct(newSt, maxSt));
           }
           const foEl = document.getElementById('fo-cur');
           if (!manterLocal && foEl && data.foCur !== undefined && String(data.foCur) !== foEl.value) {

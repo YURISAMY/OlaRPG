@@ -1406,6 +1406,46 @@ testCase('Flanquear', '13.3 Ficha final.html e bestiario.html implementam disput
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
+// 14. MAGIAS DE CURA (CURA MAIOR, CURA RADIANTE E CURA DIRETA NO HP DO ALVO)
+// ─────────────────────────────────────────────────────────────────────────────
+console.log('\n--- 14. MAGIAS DE CURA E CURA RADIANTE ---');
+
+testCase('Cura', '14.1 Cura Radiante (4d8+8, 10🔵, cura feridas sérias) existe no Livro Base e no catálogo e passa em validateMec', () => {
+  const fs = require('fs');
+  const vm = require('vm');
+  const path = require('path');
+  const sb = { window: {} };
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'olarpg-catalog.js'), 'utf8'), sb);
+  const cr = sb.window.OLARPG_MEC_CATALOG['cura-radiante'];
+  assert.ok(cr, 'cura-radiante deve existir em OLARPG_MEC_CATALOG');
+  assert.strictEqual(sb.window.OLARPG_MEC_CATALOG['cura radiante'].id, 'cura-radiante');
+  assert.strictEqual(cr.custo, 10);
+  assert.strictEqual(cr.recurso, 'fo');
+  assert.strictEqual(cr.cura.dados, '4d8');
+  assert.strictEqual(cr.cura.fixo, 8);
+  const val = E.validateMec(cr);
+  assert.strictEqual(val.erros.length, 0, 'cura-radiante deve validar sem erros: ' + val.erros.join('; '));
+
+  // Testa rolagem de 4d8 + 8 (mínimo 12, máximo 40)
+  const rMin = E.roll(E.parseExpr(cr.cura.dados), () => 0).total + cr.cura.fixo;
+  const rMax = E.roll(E.parseExpr(cr.cura.dados), () => 0.999).total + cr.cura.fixo;
+  assert.strictEqual(rMin, 12, 'Mínimo de 4d8+8 deve ser 12');
+  assert.strictEqual(rMax, 40, 'Máximo de 4d8+8 deve ser 40');
+
+  const livroHtml = fs.readFileSync(path.join(__dirname, 'Livro base.html'), 'utf8');
+  assert.ok(livroHtml.includes('Cura Radiante') && livroHtml.includes('4d8 + 8') && livroHtml.includes('feridas sérias'), 'Livro base.html deve conter o card de Cura Radiante');
+});
+
+testCase('Cura', '14.2 castConfirmarSuporte aplica cura diretamente no HP/ST do alvo via transaction + lastEvent e suporta múltiplos alvos', () => {
+  const fs = require('fs');
+  const path = require('path');
+  const fichaHtml = fs.readFileSync(path.join(__dirname, 'Ficha final.html'), 'utf8');
+  assert.ok(fichaHtml.includes('playerRef.transaction((pData) =>'), 'Cura em aliado deve atualizar hpCur/stCur diretamente via Firebase transaction');
+  assert.ok(fichaHtml.includes("const statAlvo = (m.cura && m.cura.em === 'st') ? 'st' : 'hp'"), 'Deve diferenciar cura de HP e cura de Stamina');
+  assert.ok(fichaHtml.includes('const alvosSup = boxes().filter(o => o.checked)'), 'Deve suportar cura em múltiplos alvos (ex: Círculo de Cura)');
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
 // RESUMO FINAL
 // ─────────────────────────────────────────────────────────────────────────────
 console.log('\n================================================================');
