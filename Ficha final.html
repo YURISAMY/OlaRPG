@@ -6503,6 +6503,19 @@
       color: #cbb8a2;
     }
 
+    /* ══════════════ FX VAELTHOS (PRELÚDIO DO PACTO DO VAZIO) ══════════════ */
+    .fx-vaelthos {
+      background: transparent;
+      pointer-events: none;
+    }
+    .fx-vaelthos canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
     #btn-combat-descs {
       display: none;
     }
@@ -6698,10 +6711,10 @@
   <!-- Firebase (sincronização em tempo real com o Mestre) -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-  <script src="olarpg-engine.js"></script>
+  <script src="olarpg-engine.js?v=20261213"></script>
   <script src="olarpg-catalog.js"></script>
-  <script src="olarpg-dice-fx.js"></script>
-  <script src="olarpg-weapons.js"></script>
+  <script src="olarpg-dice-fx.js?v=20261213"></script>
+  <script src="olarpg-weapons.js?v=20261213"></script>
   <style>
     /* ══════════════ GAVETA DE DADOS + 20 NATURAL ══════════════ */
     .dx-drawer {
@@ -8597,6 +8610,9 @@
     <div class="impacto-bg"></div>
     <canvas id="fx-impacto-canvas"></canvas>
     <div class="impacto-flash"></div>
+  </div>
+  <div class="fx-overlay fx-vaelthos" id="fx-vaelthos">
+    <canvas id="fx-vaelthos-canvas"></canvas>
   </div>
 
   <!-- BARRA DE NAVEGAÇÃO DARK FANTASY -->
@@ -14579,19 +14595,6 @@
         if (!dados || !((dados._savedAt || 0) > (state._savedAt || 0))) return;
         state = { ...getDefaultState(), ...dados };
         applyState();
-        renderFichasTabs();
-      } catch (e) { console.warn('Falha ao recarregar ficha:', e); }
-    }
-
-    function save() {
-      collectState();
-      _localRev++;
-      if (state.sessionCode) state.syncDirty = true; // alteração local ainda não confirmada pelo servidor
-      // Sincroniza nome da aba com o nome do personagem
-      const nomePers = (state.char?.name || '').trim();
-      const r = gravarEstadoAtivo(nomePers);
-      if (r === 'missing' || r === 'stale') return;
-      renderFichasTabs();
       if (typeof atualizarCombatHud === 'function') atualizarCombatHud();
       if (typeof atualizarVisibilidadeFragmentos === 'function') atualizarVisibilidadeFragmentos();
       if (typeof atualizarEstadoDerrubado === 'function') atualizarEstadoDerrubado();
@@ -15844,7 +15847,7 @@
     }
 
     // Toca o efeito visual de tela cheia. tipo: 'glitch' | 'estatico' | 'nevoa' | 'chamas' | 'galaxia' | 'olhos' | 'coracao' | 'morcegos' | 'vidro' | 'impacto'
-    const FX_DURATIONS = { glitch: 1500, estatico: 2100, nevoa: 6500, chamas: 6500, galaxia: 7000, olhos: 7000, coracao: 7000, morcegos: 6500, vidro: 5500, impacto: 6500 };
+    const FX_DURATIONS = { glitch: 1500, estatico: 2100, nevoa: 6500, chamas: 6500, galaxia: 7000, olhos: 7000, coracao: 7000, morcegos: 6500, vidro: 5500, impacto: 6500, vaelthos: 8500 };
 
     // ── Gerador de ruído de TV (canvas), estilo "sem sinal" ──
     const FX_NOISE_W = 160, FX_NOISE_H = 90; // resolução baixa de propósito: fica "granulado" e roda liso
@@ -16878,8 +16881,419 @@
       fxImpactoAnimId = requestAnimationFrame(fxImpactoLoop);
     }
 
+    /* ── FX VAELTHOS (PRELÚDIO DO PACTO DO VAZIO) ── */
+    let fxVaelCtx = null, fxVaelAnimId = null, fxVaelT0 = 0, fxVaelStopAt = 0, fxVaelDur = 8500, fxVaelMotes = [], fxVaelShook = false;
+
+    function _fxVaelAudio(durSec) {
+      try {
+        const vol = (typeof window.getMasterVolume === 'function') ? window.getMasterVolume() : 0.45;
+        if (vol <= 0) return;
+        const ac = typeof fxGetAudio === 'function' ? fxGetAudio() : null;
+        if (!ac) return;
+        const t0 = ac.currentTime + 0.03;
+        [46, 48.7, 92].forEach((freq, i) => {
+          const osc = ac.createOscillator();
+          const g = ac.createGain();
+          const flt = ac.createBiquadFilter();
+          osc.type = i === 2 ? 'triangle' : 'sawtooth';
+          osc.frequency.setValueAtTime(freq, t0);
+          osc.frequency.linearRampToValueAtTime(freq * (i === 1 ? 0.92 : 1.04), t0 + durSec * 0.72);
+          flt.type = 'lowpass';
+          flt.frequency.setValueAtTime(140, t0);
+          flt.frequency.exponentialRampToValueAtTime(420, t0 + durSec * 0.62);
+          flt.frequency.exponentialRampToValueAtTime(90, t0 + durSec);
+          const peak = (i === 2 ? 0.08 : 0.14) * vol;
+          g.gain.setValueAtTime(0.0001, t0);
+          g.gain.linearRampToValueAtTime(peak, t0 + 1.6);
+          g.gain.setValueAtTime(peak * 1.15, t0 + durSec * 0.68);
+          g.gain.exponentialRampToValueAtTime(0.0001, t0 + durSec);
+          osc.connect(flt); flt.connect(g); g.connect(ac.destination);
+          osc.start(t0); osc.stop(t0 + durSec + 0.1);
+        });
+        const hitT = t0 + 5.35;
+        if (typeof fxThump === 'function') fxThump(ac, hitT, 95, 28, 0.75, 0.55 * vol);
+        if (typeof fxRuido === 'function') fxRuido(ac, hitT, 0.65, 900, 0.24 * vol);
+      } catch (_) { }
+    }
+
+    function _fxVaelDrawClaw(ctx, side, w, h, reach, jitterX, jitterY) {
+      ctx.save();
+      const baseX = side < 0 ? -40 : w + 40;
+      const baseY = h * 0.72 + jitterY;
+      ctx.translate(baseX + side * (-reach * Math.min(220, w * 0.19)) + jitterX, baseY);
+      ctx.scale(side < 0 ? 1 : -1, 1);
+
+      ctx.beginPath();
+      ctx.moveTo(-140, 120);
+      ctx.quadraticCurveTo(-40, 35, 22, -8);
+      ctx.lineTo(38, 28);
+      ctx.quadraticCurveTo(-24, 80, -110, 165);
+      ctx.closePath();
+      const armG = ctx.createLinearGradient(-120, 120, 45, 0);
+      armG.addColorStop(0, '#180624');
+      armG.addColorStop(0.55, '#4b1d6d');
+      armG.addColorStop(1, '#2a0d42');
+      ctx.fillStyle = armG;
+      ctx.fill();
+
+      [
+        { ang: -0.62, len: 92 },
+        { ang: -0.22, len: 112 },
+        { ang: 0.18, len: 104 },
+        { ang: 0.58, len: 82 }
+      ].forEach(f => {
+        ctx.save();
+        ctx.translate(24, 6);
+        ctx.rotate(f.ang);
+        ctx.beginPath();
+        ctx.moveTo(0, -7);
+        ctx.quadraticCurveTo(f.len * 0.55, -10, f.len, -2);
+        ctx.lineTo(f.len + 26, 4);
+        ctx.lineTo(f.len - 4, 6);
+        ctx.quadraticCurveTo(f.len * 0.5, 4, 0, 8);
+        ctx.closePath();
+        ctx.fillStyle = '#361252';
+        ctx.fill();
+        ctx.strokeStyle = '#09020e';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(f.len - 2, -3);
+        ctx.lineTo(f.len + 28, 4);
+        ctx.lineTo(f.len - 4, 6);
+        ctx.closePath();
+        ctx.fillStyle = '#09030d';
+        ctx.fill();
+        ctx.restore();
+      });
+      ctx.restore();
+    }
+
+    function _fxVaelDrawHead(ctx, cx, cy, sc, faceAlpha, eyesAlpha, smileOpen, t) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(sc, sc);
+
+      if (faceAlpha > 0.02) {
+        const aura = ctx.createRadialGradient(0, -10, 30, 0, 0, 260);
+        aura.addColorStop(0, 'rgba(98, 32, 148, ' + (0.42 * faceAlpha).toFixed(3) + ')');
+        aura.addColorStop(0.55, 'rgba(34, 8, 54, ' + (0.35 * faceAlpha).toFixed(3) + ')');
+        aura.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = aura;
+        ctx.beginPath();
+        ctx.arc(0, 0, 260, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      if (faceAlpha > 0.02) {
+        ctx.save();
+        ctx.globalAlpha = faceAlpha;
+
+        // Orelha esquerda (roxa + argola metálica)
+        ctx.beginPath();
+        ctx.moveTo(-78, -56);
+        ctx.lineTo(-118, -148);
+        ctx.lineTo(-32, -96);
+        ctx.closePath();
+        ctx.fillStyle = '#471a68';
+        ctx.fill();
+        ctx.strokeStyle = '#140520';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(-74, -68);
+        ctx.lineTo(-103, -130);
+        ctx.lineTo(-46, -92);
+        ctx.closePath();
+        ctx.fillStyle = '#250938';
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(-114, -136, 8, 0, Math.PI * 2);
+        ctx.strokeStyle = '#9e95a8';
+        ctx.lineWidth = 2.6;
+        ctx.stroke();
+
+        // Orelha direita (pálida/osso)
+        ctx.beginPath();
+        ctx.moveTo(78, -56);
+        ctx.lineTo(122, -144);
+        ctx.lineTo(32, -96);
+        ctx.closePath();
+        ctx.fillStyle = '#bda08e';
+        ctx.fill();
+        ctx.strokeStyle = '#140520';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(74, -68);
+        ctx.lineTo(106, -126);
+        ctx.lineTo(46, -92);
+        ctx.closePath();
+        ctx.fillStyle = '#4e2736';
+        ctx.fill();
+
+        // Crânio / rosto roxo-vazio
+        ctx.beginPath();
+        ctx.moveTo(0, -108);
+        ctx.bezierCurveTo(88, -106, 118, -36, 102, 34);
+        ctx.bezierCurveTo(92, 84, 52, 134, 0, 146);
+        ctx.bezierCurveTo(-52, 134, -92, 84, -102, 34);
+        ctx.bezierCurveTo(-118, -36, -88, -106, 0, -108);
+        ctx.closePath();
+        const headG = ctx.createRadialGradient(-18, -22, 16, 0, 12, 150);
+        headG.addColorStop(0, '#6a2d94');
+        headG.addColorStop(0.55, '#461966');
+        headG.addColorStop(1, '#180624');
+        ctx.fillStyle = headG;
+        ctx.fill();
+
+        // Mancha pálida/osso assimétrica
+        ctx.save();
+        ctx.clip();
+        ctx.beginPath();
+        ctx.moveTo(-10, -115);
+        ctx.bezierCurveTo(78, -115, 128, -52, 112, 16);
+        ctx.bezierCurveTo(72, 22, 26, 26, -6, 10);
+        ctx.bezierCurveTo(-24, -22, -26, -72, -10, -115);
+        ctx.closePath();
+        const paleG = ctx.createRadialGradient(34, -36, 12, 36, -24, 115);
+        paleG.addColorStop(0, '#e3cbba');
+        paleG.addColorStop(0.65, '#b89885');
+        paleG.addColorStop(1, 'rgba(92, 58, 78, 0.25)');
+        ctx.fillStyle = paleG;
+        ctx.fill();
+        ctx.restore();
+
+        ctx.beginPath();
+        ctx.moveTo(0, -108);
+        ctx.bezierCurveTo(88, -106, 118, -36, 102, 34);
+        ctx.bezierCurveTo(92, 84, 52, 134, 0, 146);
+        ctx.bezierCurveTo(-52, 134, -92, 84, -102, 34);
+        ctx.bezierCurveTo(-118, -36, -88, -106, 0, -108);
+        ctx.closePath();
+        ctx.strokeStyle = 'rgba(12, 3, 18, 0.9)';
+        ctx.lineWidth = 4;
+        ctx.stroke();
+
+        // Focinho
+        ctx.beginPath();
+        ctx.moveTo(-16, 14);
+        ctx.quadraticCurveTo(0, 6, 16, 14);
+        ctx.quadraticCurveTo(0, 30, -16, 14);
+        ctx.closePath();
+        ctx.fillStyle = '#1b0b28';
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      // Olhos ocos negros + pupilas âmbar
+      if (eyesAlpha > 0.02) {
+        ctx.save();
+        ctx.globalAlpha = eyesAlpha;
+        const microX = Math.sin(t * 23) * 0.9;
+        const microY = Math.cos(t * 19) * 0.7;
+        [-38, 38].forEach((ex, idx) => {
+          const ey = -18 + (idx === 1 ? -2 : 0);
+          ctx.beginPath();
+          ctx.ellipse(ex, ey, 21, 24, idx === 0 ? -0.08 : 0.08, 0, Math.PI * 2);
+          ctx.fillStyle = '#030105';
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(20, 4, 28, 0.95)';
+          ctx.lineWidth = 3;
+          ctx.stroke();
+          const pGlow = ctx.createRadialGradient(ex + microX, ey + microY, 1, ex + microX, ey + microY, 12);
+          pGlow.addColorStop(0, '#fff2c2');
+          pGlow.addColorStop(0.35, '#ff8e33');
+          pGlow.addColorStop(0.75, 'rgba(210, 65, 18, 0.55)');
+          pGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          ctx.fillStyle = pGlow;
+          ctx.beginPath();
+          ctx.arc(ex + microX, ey + microY, 12, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(ex + microX, ey + microY, 3.6, 0, Math.PI * 2);
+          ctx.fillStyle = '#ffd99e';
+          ctx.fill();
+        });
+        ctx.restore();
+      }
+
+      // Sorriso macabro com dentes cerrados
+      if (smileOpen > 0.02) {
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, smileOpen * 1.15);
+        const wM = 78 + smileOpen * 16;
+        const topY = 44;
+        const botY = 66 + smileOpen * 42;
+        const cornerY = 30 - smileOpen * 10;
+
+        ctx.beginPath();
+        ctx.moveTo(-wM, cornerY);
+        ctx.quadraticCurveTo(0, topY + 12, wM, cornerY);
+        ctx.quadraticCurveTo(0, botY + 24, -wM, cornerY);
+        ctx.closePath();
+        const mouthG = ctx.createLinearGradient(0, cornerY, 0, botY + 20);
+        mouthG.addColorStop(0, '#3e0917');
+        mouthG.addColorStop(0.5, '#120208');
+        mouthG.addColorStop(1, '#4a0c1c');
+        ctx.fillStyle = mouthG;
+        ctx.fill();
+
+        ctx.save();
+        ctx.clip();
+        const numTeeth = 14;
+        for (let i = 0; i < numTeeth; i++) {
+          const f0 = i / numTeeth;
+          const f1 = (i + 1) / numTeeth;
+          const x0 = -wM + f0 * (wM * 2);
+          const x1 = -wM + f1 * (wM * 2);
+          const midF = (f0 + f1) / 2 - 0.5;
+          const curveY = cornerY + (1 - 4 * midF * midF) * (topY - cornerY + 14);
+          const hTooth = 14 + (1 - Math.abs(midF) * 1.4) * (10 + smileOpen * 12);
+
+          ctx.fillStyle = '#d9c8a9';
+          ctx.strokeStyle = '#240b12';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.rect(x0 + 0.5, curveY - 4, (x1 - x0) - 1, hTooth);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = '#c8b494';
+          ctx.beginPath();
+          ctx.rect(x0 + 0.5, curveY + hTooth - 2, (x1 - x0) - 1, hTooth * 0.92);
+          ctx.fill();
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        ctx.beginPath();
+        ctx.moveTo(-wM - 4, cornerY - 2);
+        ctx.quadraticCurveTo(0, topY + 12, wM + 4, cornerY - 2);
+        ctx.quadraticCurveTo(0, botY + 24, -wM - 4, cornerY - 2);
+        ctx.closePath();
+        ctx.strokeStyle = '#5c1124';
+        ctx.lineWidth = 3.2;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      ctx.restore();
+    }
+
+    function fxVaelthosStart(duracaoMs) {
+      const cv = document.getElementById('fx-vaelthos-canvas');
+      if (!cv) return;
+      cv.width = window.innerWidth || 1280;
+      cv.height = window.innerHeight || 800;
+      fxVaelCtx = cv.getContext('2d');
+      fxVaelDur = duracaoMs || 8500;
+      fxVaelT0 = performance.now();
+      fxVaelStopAt = fxVaelT0 + fxVaelDur;
+      fxVaelShook = false;
+      fxVaelMotes = [];
+      for (let i = 0; i < 42; i++) {
+        fxVaelMotes.push({
+          x: Math.random() * cv.width,
+          y: Math.random() * cv.height,
+          r: 1.5 + Math.random() * 3.5,
+          vx: (Math.random() - 0.5) * 0.6,
+          vy: -0.35 - Math.random() * 0.9,
+          a: 0.25 + Math.random() * 0.65
+        });
+      }
+      _fxVaelAudio(fxVaelDur / 1000);
+      if (fxVaelAnimId) cancelAnimationFrame(fxVaelAnimId);
+      fxVaelthosLoop(fxVaelT0);
+    }
+
+    function fxVaelthosLoop(now) {
+      const ctx = fxVaelCtx;
+      if (!ctx) return;
+      if (now >= fxVaelStopAt) {
+        fxVaelAnimId = null;
+        ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+        return;
+      }
+      const w = ctx.canvas.width, h = ctx.canvas.height;
+      const e = (now - fxVaelT0) / 1000;
+      const p = e / (fxVaelDur / 1000);
+      ctx.clearRect(0, 0, w, h);
+
+      const envIn = Math.min(1, e / 1.4);
+      const envOut = p > 0.80 ? Math.max(0, (1 - p) / 0.20) : 1;
+      const bgAlpha = envIn * envOut;
+
+      const pulse = 0.5 + 0.5 * Math.sin(e * 3.4);
+      const bgG = ctx.createRadialGradient(w / 2, h * 0.46, Math.min(w, h) * 0.08, w / 2, h * 0.5, Math.max(w, h) * 0.72);
+      bgG.addColorStop(0, 'rgba(18, 4, 28, ' + (0.62 * bgAlpha).toFixed(3) + ')');
+      bgG.addColorStop(0.55, 'rgba(10, 2, 18, ' + (0.88 * bgAlpha).toFixed(3) + ')');
+      bgG.addColorStop(1, 'rgba(4, 1, 8, ' + (0.97 * bgAlpha).toFixed(3) + ')');
+      ctx.fillStyle = bgG;
+      ctx.fillRect(0, 0, w, h);
+
+      fxVaelMotes.forEach(m => {
+        m.x += m.vx; m.y += m.vy;
+        if (m.y < -10) { m.y = h + 10; m.x = Math.random() * w; }
+        ctx.fillStyle = 'rgba(182, 86, 255, ' + (m.a * bgAlpha * 0.55).toFixed(3) + ')';
+        ctx.beginPath();
+        ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      const eyesAlpha = Math.max(0, Math.min(1, (e - 0.9) / 1.1)) * (p > 0.88 ? Math.max(0, (1 - p) / 0.12) : 1);
+      const smileOpen = Math.max(0, Math.min(1, (e - 1.7) / 1.8)) * (p > 0.85 ? Math.max(0, (1 - p) / 0.15) : 1);
+      const faceAlpha = Math.max(0, Math.min(1, (e - 2.6) / 1.6)) * (p > 0.78 ? Math.max(0, (1 - p) / 0.22) : 1);
+      const clawReach = Math.max(0, Math.min(1, (e - 3.3) / 1.4)) * (p > 0.76 ? Math.max(0, (1 - p) / 0.24) : 1);
+
+      if (e >= 5.35 && !fxVaelShook) {
+        fxVaelShook = true;
+        if (typeof fxTremer === 'function') fxTremer(650);
+      }
+      const zoomBase = Math.min(w, h) / 620;
+      const lunge = e > 5.35 ? Math.min(1, (e - 5.35) / 0.45) * 0.22 : 0;
+      const creep = Math.min(1, e / 6.5) * 0.28;
+      const sc = zoomBase * (0.92 + creep + lunge);
+
+      const spasm = (e > 3.2 && e < 6.8 && Math.sin(e * 29) > 0.94) ? 1 : 0;
+      const jx = spasm ? (Math.random() - 0.5) * 18 : Math.sin(e * 2.1) * 4;
+      const jy = spasm ? (Math.random() - 0.5) * 12 : Math.cos(e * 1.7) * 5;
+
+      _fxVaelDrawHead(ctx, w / 2 + jx, h * 0.44 + jy, sc, faceAlpha, eyesAlpha, smileOpen + (lunge * 0.8), e);
+
+      if (clawReach > 0.01) {
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, clawReach * 1.2);
+        _fxVaelDrawClaw(ctx, -1, w, h, clawReach, jx * 0.4, jy * 0.5);
+        _fxVaelDrawClaw(ctx, 1, w, h, clawReach, -jx * 0.4, -jy * 0.5);
+        ctx.restore();
+      }
+
+      if (e > 4.2 && e < 7.6) {
+        const txtA = Math.min(1, (e - 4.2) / 0.8) * (e > 6.6 ? Math.max(0, (7.6 - e) / 1.0) : 1);
+        ctx.save();
+        ctx.globalAlpha = txtA;
+        ctx.font = '700 ' + Math.round(Math.max(16, Math.min(28, w * 0.026))) + 'px Cinzel, serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#e8c4ff';
+        ctx.shadowColor = 'rgba(180, 50, 255, 0.95)';
+        ctx.shadowBlur = 18;
+        ctx.fillText('O PACTO SERÁ COBRADO...', w / 2 + (spasm ? (Math.random() - 0.5) * 6 : 0), h * 0.84);
+        ctx.restore();
+      }
+
+      const edgeG = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.25, w / 2, h / 2, Math.max(w, h) * 0.65);
+      edgeG.addColorStop(0, 'rgba(0,0,0,0)');
+      edgeG.addColorStop(1, 'rgba(95, 16, 145, ' + ((0.22 + 0.14 * pulse) * bgAlpha).toFixed(3) + ')');
+      ctx.fillStyle = edgeG;
+      ctx.fillRect(0, 0, w, h);
+
+      fxVaelAnimId = requestAnimationFrame(fxVaelthosLoop);
+    }
+
     function dispararEfeitoVisual(tipo) {
-      const mapaId = { glitch: 'fx-glitch', estatico: 'fx-estatico', nevoa: 'fx-nevoa', chamas: 'fx-chamas', galaxia: 'fx-galaxia', olhos: 'fx-olhos', coracao: 'fx-coracao', morcegos: 'fx-morcegos', vidro: 'fx-vidro', impacto: 'fx-impacto' };
+      const mapaId = { glitch: 'fx-glitch', estatico: 'fx-estatico', nevoa: 'fx-nevoa', chamas: 'fx-chamas', galaxia: 'fx-galaxia', olhos: 'fx-olhos', coracao: 'fx-coracao', morcegos: 'fx-morcegos', vidro: 'fx-vidro', impacto: 'fx-impacto', vaelthos: 'fx-vaelthos' };
       const elId = mapaId[tipo];
       if (!elId) return;
       const el = document.getElementById(elId);
@@ -16910,6 +17324,7 @@
       if (tipo === 'morcegos') fxMorcegosStart(duracao);
       if (tipo === 'vidro') fxVidroStart(duracao);
       if (tipo === 'impacto') fxImpactoStart(duracao);
+      if (tipo === 'vaelthos') fxVaelthosStart(duracao);
 
       setTimeout(() => {
         el.classList.remove('active');
