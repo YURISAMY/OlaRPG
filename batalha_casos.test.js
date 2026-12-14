@@ -1563,6 +1563,74 @@ testCase('Reações', '15.1 Bestiário envia attackerId/targetId no combatFeed e
   });
 });
 
+testCase('Reações', '15.2 Runtime: quando A Onda causa dano em Arlo Nailo, Kaely Vael com Ajudinha recebe popup #react-win-dock', () => {
+  const fs = require('fs');
+  const vm = require('vm');
+  const path = require('path');
+  const html = fs.readFileSync(path.join(__dirname, 'Ficha final.html'), 'utf8');
+  const ids = new Set([...html.matchAll(/\bid="([^"]+)"/g)].map(m => m[1]));
+  const makeEl = (id) => {
+    const el = {
+      id: id || '', value: '', textContent: '', innerHTML: '', checked: false, disabled: false,
+      style: { setProperty() {} }, dataset: {}, children: [],
+      classList: { add() {}, remove() {}, toggle() { return false; }, contains() { return false; } },
+      addEventListener() {}, removeEventListener() {}, setAttribute() {}, getAttribute() { return ''; },
+      appendChild(c) { this.children.push(c); if (c && c.id) elMap[c.id] = c; return c; },
+      insertBefore(c) { this.children.unshift(c); return c; }, remove() {},
+      querySelector() { return makeEl(); }, querySelectorAll() { return []; }, closest() { return null; }, contains() { return false; },
+      getBoundingClientRect() { return { top: 0, bottom: 60, left: 0, right: 100, width: 100, height: 60 }; },
+      getContext() { return { clearRect() {}, save() {}, restore() {}, translate() {}, scale() {}, beginPath() {}, arc() {}, fill() {}, stroke() {}, moveTo() {}, lineTo() {}, closePath() {}, createRadialGradient() { return { addColorStop() {} }; }, fillText() {}, fillRect() {}, quadraticCurveTo() {}, setTransform() {} }; },
+      focus() {}, click() {}
+    };
+    el.parentElement = el;
+    return el;
+  };
+  const elMap = {};
+  ids.forEach(id => { elMap[id] = makeEl(id); });
+  const storage = {};
+  const ctx = {
+    console: { log() {}, warn() {}, error() {} },
+    setTimeout: () => 0, clearTimeout: () => {}, setInterval: () => 0, clearInterval: () => {},
+    requestAnimationFrame: () => 0, cancelAnimationFrame: () => {},
+    localStorage: { getItem: k => (k in storage ? storage[k] : null), setItem: (k, v) => { storage[k] = String(v); }, removeItem: k => { delete storage[k]; } },
+    Audio: function () { return { play: () => Promise.resolve(), pause() {}, addEventListener() {} }; },
+    BroadcastChannel: function () { return { postMessage() {}, close() {}, onmessage: null }; },
+    performance: { now: () => 0 }, innerWidth: 1280, innerHeight: 800, devicePixelRatio: 1,
+    document: {
+      readyState: 'complete', body: makeEl('body'), head: makeEl('head'), documentElement: makeEl('html'),
+      getElementById: id => elMap[id] || null, querySelector: () => makeEl(), querySelectorAll: () => [],
+      createElement: () => makeEl(), addEventListener: (ev, fn) => { if (ev === 'DOMContentLoaded') ctx._dcl.push(fn); }
+    },
+    _dcl: []
+  };
+  ctx.window = ctx;
+  ctx.addEventListener = (ev, fn) => { if (ev === 'DOMContentLoaded') ctx._dcl.push(fn); };
+  vm.createContext(ctx);
+  ['olarpg-engine.js', 'olarpg-catalog.js', 'olarpg-dice-fx.js', 'olarpg-weapons.js'].forEach(f => {
+    vm.runInContext(fs.readFileSync(path.join(__dirname, f), 'utf8'), ctx, { filename: f });
+  });
+  const re = /<script\b([^>]*)>([\s\S]*?)<\/script>/gi;
+  let m, idx = 0;
+  while ((m = re.exec(html))) {
+    if (/\bsrc\s*=/.test(m[1]) || /application\/json/.test(m[1])) continue;
+    idx++;
+    vm.runInContext(m[2], ctx, { filename: 'Ficha#script' + idx });
+  }
+  ctx._dcl.forEach(fn => fn());
+
+  elMap['fo-cur'].value = '8'; elMap['fo-max'].value = '8';
+  elMap['st-cur'].value = '11'; elMap['st-max'].value = '11';
+  vm.runInContext(`
+    state.syncId = 'kaely_id';
+    state.char = { name: 'Kaely Vael' };
+    state.magias = [{ name: 'Ajudinha', custo: '2🔵', recurso: 'fo', tipo: 'rapida', desc: 'Cura 1d6 HP.' }];
+    lastRosterPlayers = { kaely_id: { name: 'Kaely Vael' }, arlo_id: { name: 'Arlo Nailo' } };
+    avaliarReacoesCombate({ type: 'attack', fromMonster: true, attackerId: 'onda_1', actor: 'A Onda 1', target: 'Arlo Nailo', targetId: 'arlo_id', hit: true, dmg: 10, ts: Date.now() });
+  `, ctx);
+  assert.ok(elMap['react-win-dock'], 'Popup #react-win-dock deve ser criado quando aliado leva dano');
+  assert.ok(elMap['react-win-dock'].innerHTML.includes('Ajudinha em Arlo Nailo'), 'Popup deve oferecer botão de Ajudinha em Arlo Nailo');
+});
+
 // ─────────────────────────────────────────────────────────────────────────────
 // RESUMO FINAL
 // ─────────────────────────────────────────────────────────────────────────────

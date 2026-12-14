@@ -10977,6 +10977,21 @@
         const tipoLabel = { passiva: 'Passiva', rapida: 'Rápida', padrao: 'Padrão', assinatura: '⭐ Assinatura' }[tipo] || tipo;
         const recurso = item.recurso || (listKey === 'magias' ? 'fo' : (item.custo && item.custo.includes('🔵') ? 'fo' : 'st'));
         const resIcon = resIconMap[recurso] || (recurso === 'st' ? '🟡' : '🔵');
+        if (item.custo && typeof item.custo === 'string') {
+          let fixedCusto = item.custo.replace(/\uFFFD+/g, resIcon);
+          let outC = '';
+          for (let ci = 0; ci < fixedCusto.length; ci++) {
+            const cc = fixedCusto.charCodeAt(ci);
+            if (cc >= 0xD800 && cc <= 0xDBFF) {
+              const nx = ci + 1 < fixedCusto.length ? fixedCusto.charCodeAt(ci + 1) : 0;
+              if (nx >= 0xDC00 && nx <= 0xDFFF) { outC += fixedCusto[ci] + fixedCusto[ci + 1]; ci++; }
+              else outC += resIcon;
+            } else if (cc >= 0xDC00 && cc <= 0xDFFF) {
+              outC += resIcon;
+            } else { outC += fixedCusto[ci]; }
+          }
+          item.custo = outC;
+        }
 
         enrichSpell(item);
         const m = item.mec;
@@ -15824,12 +15839,14 @@
 
       // Escuta histórico de testes e combate
       if (combatFeedRef) combatFeedRef.off();
+      let _combatFeedReady = false;
       combatFeedRef = db.ref('sessions/' + code + '/combatFeed').limitToLast(40);
+      combatFeedRef.once('value', () => { _combatFeedReady = true; });
       combatFeedRef.on('child_added', (snapshot) => {
         const item = snapshot.val();
         if (item) {
           lxAddCombatEntry(item, snapshot.key);
-          const isFresh = item.ts && (Date.now() - item.ts) < 12000;
+          const isFresh = _combatFeedReady || (item.ts && Math.abs(Date.now() - item.ts) < 30000);
           if (item.type === 'attack' && isFresh && window.OlaDiceFX) {
             if (item.hit === false) {
               window.OlaDiceFX.setDamage({ miss: true, target: item.target || '' });
@@ -15856,6 +15873,8 @@
                 }
               }
             }
+          }
+          if (isFresh && (item.type === 'attack' || item.type === 'direct_damage' || item.type === 'save_batch')) {
             if (typeof avaliarReacoesCombate === 'function') avaliarReacoesCombate(item);
           }
         }
@@ -15896,7 +15915,7 @@
         '.rw-sec{font-family:"Share Tech Mono",monospace;font-size:12px;color:#ff9f68;font-weight:700;}' +
         '.rw-ctx{font-size:14px;color:rgba(245,234,214,0.88);margin-bottom:9px;line-height:1.35;}' +
         '.rw-bar-track{height:4px;border-radius:2px;background:rgba(255,255,255,0.1);overflow:hidden;margin-bottom:10px;}' +
-        '.rw-bar-fill{height:100%;width:100%;background:linear-gradient(90deg,#f3c358,#e05252);transform-origin:left center;transition:width 5s linear;}' +
+        '.rw-bar-fill{height:100%;width:100%;background:linear-gradient(90deg,#f3c358,#e05252);transform-origin:left center;}' +
         '.rw-btns{display:flex;flex-direction:column;gap:6px;}' +
         '.rw-btn{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:8px 11px;border-radius:6px;border:1px solid rgba(243,195,88,0.55);background:linear-gradient(135deg,rgba(201,146,26,0.26),rgba(139,32,32,0.28));color:#fff5d6;font-family:"Cinzel",serif;font-size:12.5px;font-weight:700;cursor:pointer;text-align:left;transition:all .15s;}' +
         '.rw-btn:hover{border-color:#ffd978;background:linear-gradient(135deg,rgba(243,195,88,0.4),rgba(184,50,50,0.42));transform:translateY(-1px);box-shadow:0 4px 14px rgba(243,195,88,0.25);}' +
@@ -15909,12 +15928,23 @@
 
     function fecharJanelaReacao() {
       if (_reactTimer) { clearTimeout(_reactTimer); _reactTimer = null; }
-      if (_reactTick) { clearInterval(_reactTick); _reactTick = null; }
+      if (_reactTick) { cancelAnimationFrame(_reactTick); _reactTick = null; }
       const el = document.getElementById('react-win-dock');
       if (el) el.remove();
     }
 
+    const _REACT_NAME_ALIASES = {
+      'marcial-contra-ataque': ['contra-ataque', 'contra ataque'],
+      'duelista-riposte': ['riposte'],
+      'arcano-escudo-arcano': ['escudo arcano'],
+      'agil-esquiva-do-astuto': ['esquiva do astuto'],
+      'repreensao-infernal': ['repreensao infernal'],
+      'semblante-ajudinha': ['ajudinha'],
+      'bardo-acorde-zombeteiro': ['acorde zombeteiro'],
+      'inquisidor-penitencia': ['penitencia']
+    };
     function _encontrarSkillReacao(mecId) {
+      const aliases = _REACT_NAME_ALIASES[mecId] || [];
       const cats = ['magias', 'tecnicas'];
       for (let cIdx = 0; cIdx < cats.length; cIdx++) {
         const cat = cats[cIdx];
@@ -15923,9 +15953,12 @@
           const it = list[i];
           if (!it) continue;
           if (!it.mec) enrichSpell(it);
-          if (it.mec && it.mec.id === mecId) {
-            // Verifica limite de uso (ex.: 1x/turno)
-            if (it.mec.uso && it.mec.uso.limite) {
+          const cleanNm = String(it.name || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/^[^a-z0-9]+/i, '').trim();
+          if ((it.mec && it.mec.id === mecId) || aliases.includes(cleanNm)) {
+            if (!it.mec && window.OLARPG_MEC_CATALOG && window.OLARPG_MEC_CATALOG[mecId]) {
+              it.mec = JSON.parse(JSON.stringify(window.OLARPG_MEC_CATALOG[mecId]));
+            }
+            if (it.mec && it.mec.uso && it.mec.uso.limite) {
               const lim = it.mec.uso.limite;
               const maxV = it.mec.uso.vezes || 1;
               const keyUso = it.mec.id || it.name;
@@ -16056,18 +16089,19 @@
         '<button type="button" class="rw-ignore" id="rw-ignore-btn">Ignorar</button>';
       document.body.appendChild(dock);
 
-      // Inicia barra regressiva de 5 segundos
-      requestAnimationFrame(() => {
+      const DUR_MS = 5000;
+      const startAt = performance.now();
+      const stepReacao = (now) => {
+        const rem = Math.max(0, DUR_MS - (now - startAt));
+        const pct = (rem / DUR_MS) * 100;
         const fill = document.getElementById('rw-bar-fill');
-        if (fill) fill.style.width = '0%';
-      });
-      const startAt = Date.now();
-      _reactTick = setInterval(() => {
-        const rem = Math.max(0, 5000 - (Date.now() - startAt));
         const lbl = document.getElementById('rw-sec-lbl');
+        if (fill) fill.style.width = pct.toFixed(2) + '%';
         if (lbl) lbl.textContent = (rem / 1000).toFixed(1) + 's';
-      }, 100);
-      _reactTimer = setTimeout(fecharJanelaReacao, 5000);
+        if (rem <= 0) { fecharJanelaReacao(); return; }
+        _reactTick = requestAnimationFrame(stepReacao);
+      };
+      _reactTick = requestAnimationFrame(stepReacao);
 
       dock.querySelector('#rw-ignore-btn').onclick = fecharJanelaReacao;
       dock.querySelectorAll('.rw-btn').forEach(btn => {
@@ -16116,6 +16150,19 @@
       let ctxTexto = '';
 
       eventos.forEach(ev => {
+        if (!ev.targetId && ev.target && lastRosterPlayers) {
+          const tNorm = String(ev.target).trim().toLowerCase();
+          const foundP = Object.entries(lastRosterPlayers).find(([, pd]) => pd && String(pd.name || '').trim().toLowerCase() === tNorm);
+          if (foundP) ev.targetId = foundP[0];
+        }
+        if (!ev.attackerId && ev.actor && Array.isArray(lastTurnOrderData)) {
+          const aNorm = String(ev.actor).trim().toLowerCase();
+          const foundM = lastTurnOrderData.find(c => c && c.type === 'monster' && String(c.name || '').trim().toLowerCase() === aNorm);
+          if (foundM) ev.attackerId = foundM.id;
+        }
+        const targetIsPlayer = (ev.targetId && (ev.targetId === state.syncId || (lastRosterPlayers && !!lastRosterPlayers[ev.targetId])))
+          || (!ev.targetId && meuNomeNorm && String(ev.target || '').trim().toLowerCase() === meuNomeNorm);
+        if (!targetIsPlayer) return;
         const isMe = (ev.targetId && ev.targetId === state.syncId) || (!ev.targetId && meuNomeNorm && String(ev.target || '').trim().toLowerCase() === meuNomeNorm);
         const fmtCost = (c) => c.cost + (c.recurso === 'fo' ? '🔵' : '🟡') + (c.foTax ? ' +' + c.foTax + '🟡' : '');
 
