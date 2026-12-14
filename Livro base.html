@@ -4913,6 +4913,7 @@
             <div class="skdesc">
               Reação a receber um ataque corpo a corpo, atacando o alvo de volta.
             </div>
+            <script type="application/json" class="mec">{"v":1,"id":"marcial-contra-ataque","revisado":true,"origem":"classe","acao":"rapida","recurso":"st","custo":2,"alvos":[{"papel":"inimigo","qtd":1}],"resolucao":{"tipo":"ataque","atributo":"arma"},"dano":{"arma":true},"usa_arma":true,"automacao":"total"}</script>
           </div>
           <div class="skill-base-row">
             <span class="skname">
@@ -5024,6 +5025,7 @@
             <div class="skdesc">
               Reduz o dano recebido em 1d6.
             </div>
+            <script type="application/json" class="mec">{"v":1,"id":"arcano-escudo-arcano","revisado":true,"origem":"classe","acao":"rapida","recurso":"fo","custo":2,"alvos":[{"papel":"si"}],"resolucao":{"tipo":"nenhuma"},"efeitos":[{"quando":"sempre","em":"conjurador","tipo":"status","texto":"🛡️ Escudo Arcano (reduz dano recebido em 1d6)","duracao":1}],"automacao":"total"}</script>
           </div>
           <div class="skill-base-row">
             <span class="skname">
@@ -5037,6 +5039,7 @@
               ABALADO após o conjuro. Se o resultado dos dados de dano for o valor máximo, o Arcano recupera 1 de FO
               pela euforia mágica.
             </div>
+            <script type="application/json" class="mec">{"v":1,"id":"arcano-sobrecarga","revisado":true,"origem":"classe","acao":"padrao","recurso":"fo","custo":4,"alvos":[{"papel":"si"}],"resolucao":{"tipo":"nenhuma"},"efeitos":[{"quando":"sempre","em":"conjurador","tipo":"multiplicador_dano","valor":2,"consome":"proxima_magia","texto":"⚡ Sobrecarga (duplica dano da próxima magia)","duracao":1},{"quando":"sempre","em":"conjurador","tipo":"status","texto":"Abalado (Sobrecarga)","duracao":1}],"automacao":"total"}</script>
           </div>
         </div>
         <div class="base-card wide">
@@ -5137,6 +5140,7 @@
             <div class="skdesc">
               Reduz um dano recebido pela metade. Uma vez a cada 2 turnos.
             </div>
+            <script type="application/json" class="mec">{"v":1,"id":"agil-esquiva-do-astuto","revisado":true,"origem":"classe","acao":"rapida","recurso":"st","custo":2,"alvos":[{"papel":"si"}],"resolucao":{"tipo":"nenhuma"},"efeitos":[{"quando":"sempre","em":"conjurador","tipo":"status","texto":"💨 Esquiva do Astuto (próximo dano recebido pela metade)","duracao":1}],"automacao":"total"}</script>
           </div>
           <div class="skill-base-row">
             <span class="skname">
@@ -13211,7 +13215,7 @@
             <div class="spell-desc">
               Divide o dano entre dois aliados por 2 turnos.
             </div>
-            <script type="application/json" class="mec">{"v":1,"id":"vinculo-arcano","revisado":true,"origem":"magia-livro","acao":"padrao","recurso":"fo","custo":2,"alvos":[{"papel":"aliado","qtd":2}],"resolucao":{"tipo":"nenhuma"},"efeitos":[{"quando":"sempre","em":"alvo","tipo":"efeito_livre","texto":"Dano dividido entre os dois aliados","duracao":2}],"automacao": "total"}</script>
+            <script type="application/json" class="mec">{"v":1,"id":"vinculo-arcano","revisado":true,"origem":"magia-livro","acao":"padrao","recurso":"fo","custo":2,"alvos":[{"papel":"aliado","qtd":2}],"resolucao":{"tipo":"nenhuma"},"efeitos":[{"quando":"sempre","em":"alvo","tipo":"status","texto":"🔗 Vínculo Arcano (dano dividido entre os dois aliados)","duracao":2}],"automacao":"total"}</script>
           </div>
         </div>
         <div class="spell-card magica geral" data-scope="geral" data-type="magica">

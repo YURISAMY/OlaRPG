@@ -524,7 +524,7 @@
     acao: 'padrao rapida assinatura gratuita reacao passiva'.split(' '), recurso: 'fo st misto'.split(' '),
     papel: 'inimigo aliado si qualquer si_ou_aliado zona'.split(' '), forma: 'quadrado raio linha cone'.split(' '),
     res: 'nenhuma ataque save automatico disputa'.split(' '), passou: 'metade anula nada'.split(' '), attr: 'for des con int sab car'.split(' '),
-    ef: 'status bonus dano_condicional efeito_livre dano_por_turno vantagem desvantagem hp_temp buff_dado debuff_dado regen dano_proprio multiplicador_dano cura desbloqueio'.split(' '),
+    ef: 'status bonus dano_extra dano_condicional efeito_livre dano_por_turno vantagem desvantagem hp_temp buff_dado debuff_dado regen dano_proprio multiplicador_dano cura desbloqueio'.split(' '),
     quando: 'sempre falha acerto condicional fim passou vitoria'.split(' '), em: 'alvo zona todos conjurador aliado'.split(' '),
     uso: 'sessao combate turnos furia turno'.split(' '), autom: 'total parcial manual texto'.split(' ')
   };

@@ -1519,6 +1519,50 @@ testCase('Cura', '14.3 Runtime: clicar em USAR na Cura Maior, Cura Radiante e C�
   });
 });
 
+testCase('Automação Geral', '14.4 Lotes 1-3: 100% do catálogo valida em validateMec e skills-chave (Sobrecarga, Marca da Fraqueza, Trapacear, Drenar Vida) têm automação válida', () => {
+  const fs = require('fs');
+  const vm = require('vm');
+  const path = require('path');
+  const sb = { window: {} };
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'olarpg-catalog.js'), 'utf8'), sb);
+  const cat = sb.window.OLARPG_MEC_CATALOG;
+  const seen = new Set();
+  const erros = [];
+  Object.values(cat).forEach(m => {
+    if (!m || !m.id || seen.has(m.id)) return;
+    seen.add(m.id);
+    const v = E.validateMec(m);
+    if (v.erros.length) erros.push(m.id + ': ' + v.erros.join(', '));
+  });
+  assert.strictEqual(erros.length, 0, 'Erros de validação no catálogo: ' + erros.join(' | '));
+  assert.strictEqual(cat['sobrecarga'].efeitos[0].tipo, 'multiplicador_dano');
+  assert.strictEqual(cat['contra-ataque'].resolucao.tipo, 'ataque');
+  assert.strictEqual(cat['marca-da-fraqueza'].resolucao.tipo, 'automatico');
+  assert.strictEqual(cat['necromante-drenar-vida'].resolucao.tipo, 'automatico');
+  assert.strictEqual(cat['inquisidor-penitencia'].resolucao.tipo, 'automatico');
+  assert.strictEqual(cat['ladino-trapacear'].opcoes.lista.length, 4);
+  assert.strictEqual(cat['ladino-trapacear'].opcoes.lista[0].efeitos[0].statusAlvo, 'Cego');
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 15. JANELA DE REAÇÃO DE COMBATE (5 SEGUNDOS)
+// ─────────────────────────────────────────────────────────────────────────────
+console.log('\n--- 15. JANELA DE REAÇÃO DE COMBATE (5s) ---');
+
+testCase('Reações', '15.1 Bestiário envia attackerId/targetId no combatFeed e Ficha implementa as 8 reações com toggle na engrenagem', () => {
+  const fs = require('fs');
+  const path = require('path');
+  const bestHtml = fs.readFileSync(path.join(__dirname, 'bestiario.html'), 'utf8');
+  const fichaHtml = fs.readFileSync(path.join(__dirname, 'Ficha final.html'), 'utf8');
+  const diceJs = fs.readFileSync(path.join(__dirname, 'olarpg-dice-fx.js'), 'utf8');
+
+  assert.ok(bestHtml.includes('attackerId: m.id'), 'Bestiário deve enviar attackerId no combatFeed');
+  assert.ok(diceJs.includes('isReactionsEnabled') && diceJs.includes('odx-chk-react'), 'Engrenagem deve ter toggle de Janelas de reação (5s)');
+  ['marcial-contra-ataque', 'duelista-riposte', 'arcano-escudo-arcano', 'agil-esquiva-do-astuto', 'repreensao-infernal', 'semblante-ajudinha', 'bardo-acorde-zombeteiro', 'inquisidor-penitencia'].forEach(id => {
+    assert.ok(fichaHtml.includes("'" + id + "'"), 'Ficha deve suportar reação para ' + id);
+  });
+});
+
 // ─────────────────────────────────────────────────────────────────────────────
 // RESUMO FINAL
 // ─────────────────────────────────────────────────────────────────────────────

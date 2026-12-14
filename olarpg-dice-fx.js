@@ -11,6 +11,7 @@
   var K_COLOR = 'rpg-d20-color';
   var K_PEERS = 'rpg-d20-peers';
   var K_PIN = 'rpg-d20-pin';
+  var K_REACT = 'rpg-reaction-windows';
 
   function getBool(k, def) {
     try {
@@ -24,6 +25,7 @@
   function isEnabled() { return getBool(K_ANIM, true); }
   function isPeersEnabled() { return getBool(K_PEERS, true); }
   function isPinned() { return getBool(K_PIN, false); }
+  function isReactionsEnabled() { return getBool(K_REACT, true); }
   function getMode() { try { return localStorage.getItem(K_MODE) === '2d' ? '2d' : '3d'; } catch (e) { return '3d'; } }
   function getColor() { try { return localStorage.getItem(K_COLOR) || '#c9921a'; } catch (e) { return '#c9921a'; } }
 
@@ -149,6 +151,7 @@
         '<label class="odx-toggle"><span>🎬 Animação d20 na tela</span><input type="checkbox" id="odx-chk-anim"></label>' +
         '<label class="odx-toggle"><span>👥 Exibir jogada dos companheiros</span><input type="checkbox" id="odx-chk-peers"></label>' +
         '<label class="odx-toggle"><span>📌 Manter na tela até clicar</span><input type="checkbox" id="odx-chk-pin"></label>' +
+        '<label class="odx-toggle"><span>⚡ Janelas de reação (5s)</span><input type="checkbox" id="odx-chk-react"></label>' +
         '<div class="odx-sec">Modo da Animação</div>' +
         '<div class="odx-switch">' +
           '<button type="button" class="odx-mode-btn" id="odx-btn-2d">🎨 2D Clássico</button>' +
@@ -184,6 +187,7 @@
     wrap.querySelector('#odx-chk-anim').addEventListener('change', function () { setVal(K_ANIM, this.checked); syncUI(); });
     wrap.querySelector('#odx-chk-peers').addEventListener('change', function () { setVal(K_PEERS, this.checked); syncUI(); });
     wrap.querySelector('#odx-chk-pin').addEventListener('change', function () { setVal(K_PIN, this.checked); syncUI(); });
+    wrap.querySelector('#odx-chk-react').addEventListener('change', function () { setVal(K_REACT, this.checked); syncUI(); });
     wrap.querySelector('#odx-btn-2d').addEventListener('click', function () { setVal(K_MODE, '2d'); syncUI(); });
     wrap.querySelector('#odx-btn-3d').addEventListener('click', function () { setVal(K_MODE, '3d'); syncUI(); });
     wrap.querySelectorAll('.odx-swatch').forEach(function (sw) {
@@ -233,6 +237,7 @@
     var cOld = document.getElementById('dx-d20-anim-chk'); if (cOld) cOld.checked = on;
     var c2 = document.getElementById('odx-chk-peers'); if (c2) c2.checked = peers;
     var c3 = document.getElementById('odx-chk-pin'); if (c3) c3.checked = pin;
+    var c4 = document.getElementById('odx-chk-react'); if (c4) c4.checked = isReactionsEnabled();
     var b2 = document.getElementById('odx-btn-2d'); if (b2) b2.classList.toggle('active', mode === '2d');
     var b3 = document.getElementById('odx-btn-3d'); if (b3) b3.classList.toggle('active', mode === '3d');
     var ci = document.getElementById('odx-col-inp'); if (ci) ci.value = col;
@@ -598,6 +603,7 @@
     isEnabled: isEnabled,
     isPeersEnabled: isPeersEnabled,
     isPinned: isPinned,
+    isReactionsEnabled: isReactionsEnabled,
     getMode: getMode,
     getColor: getColor,
     play: play,

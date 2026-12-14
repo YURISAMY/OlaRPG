@@ -3247,8 +3247,8 @@
   <!-- Firebase (sincronização em tempo real com os jogadores) -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-  <script src="olarpg-engine.js?v=20261213f"></script>
-  <script src="olarpg-dice-fx.js?v=20261213f"></script>
+  <script src="olarpg-engine.js?v=20261214"></script>
+  <script src="olarpg-dice-fx.js?v=20261214"></script>
   <style>
     /* ══════════════ GAVETA DE DADOS + 20 NATURAL ══════════════ */
     .dx-drawer {
@@ -10526,6 +10526,7 @@
             cRef.child(feedKey).set({
               type: 'attack',
               fromMonster: true,
+              attackerId: m.id,
               actor: actorName,
               skillName: skill.name + golpeTag,
               target: alvoNome,
@@ -10564,7 +10565,7 @@
               (r.passou ? 'passou' : '<b>falhou</b>') +
               (baseDmg ? ' · <b>' + r.dano + '</b> de dano' + (dmgRoll && idx === 0 ? ' (' + _esc(dmgRoll.text) + ')' : '') + ' · HP ' + ap.novoHp + '/' + ap.hpMax + (ap.golpePesado ? ' 🩸' : '') : '') +
               (efsNames.length ? ' · ✨ <i>' + efsNames.map(_esc).join(', ') + '</i>' : ''));
-            batchResults.push({ target: alvoNome, passou: r.passou, dmg: r.dano, efs: efsNames });
+            batchResults.push({ target: alvoNome, targetId: pid, passou: r.passou, dmg: r.dano, efs: efsNames });
             toastResumo.push(alvoNome + ': ' + (r.passou ? 'passou' : 'falhou') + (r.dano ? ' (-' + r.dano + ')' : ''));
           });
 
@@ -10574,6 +10575,7 @@
             cRef.child(feedKey).set({
               type: 'save_batch',
               fromMonster: true,
+              attackerId: m.id,
               actor: actorName,
               skillName: skill.name,
               results: batchResults,
@@ -10598,7 +10600,7 @@
             ' — <b>acerto automático</b>: <b>' + dmgRoll.total + '</b> de dano (' + _esc(dmgRoll.text) + ')' +
             (ap ? ' · HP ' + ap.novoHp + '/' + ap.hpMax + (ap.golpePesado ? ' 🩸' : '') : '') +
             (efsNames.length ? ' · ✨ <i>' + efsNames.map(_esc).join(', ') + '</i>' : ''));
-          if (p) batchResults.push({ target: alvoNome, passou: false, dmg: dmgRoll.total, efs: efsNames });
+          if (p) batchResults.push({ target: alvoNome, targetId: pid, passou: false, dmg: dmgRoll.total, efs: efsNames });
           toastResumo.push(alvoNome + ': -' + dmgRoll.total + ' HP');
         });
         if (syncDb && currentSessionCode && batchResults.length) {
@@ -10607,6 +10609,7 @@
           cRef.child(feedKey).set({
             type: 'save_batch',
             fromMonster: true,
+            attackerId: m.id,
             actor: actorName,
             skillName: skill.name,
             results: batchResults,
@@ -11153,7 +11156,13 @@
               results.push({ target: alvo, total: null, passou: false, dmg: danoAlvo, killed: danoAlvo > 0 && m.hp === 0, efs: efs });
               return;
             }
-            const mod = (m.attributes && m.attributes[chave]) || 0;
+            const savePen = (m.effects || []).reduce((acc, ef) => {
+              if (!ef) return acc;
+              if (ef.chave === 'bonus_resistencia' && ef.valor) return acc + (parseInt(ef.valor, 10) || 0);
+              const mt = String(ef.texto || '').match(/([-−]\s*\d+)\s*em\s*testes\s*de\s*resist/i);
+              return mt ? acc + (parseInt(mt[1].replace('−', '-').replace(/\s+/g, ''), 10) || 0) : acc;
+            }, 0);
+            const mod = ((m.attributes && m.attributes[chave]) || 0) + savePen;
             const r = E.resolveSaveAlvo({ mod: mod, cd: cd, dano: dano, regra: c.regra });
             m.hp = Math.max(0, m.hp - r.dano);
             const rawEfs = E.efeitosAlvo(c.efeitos, r.passou);
@@ -11225,7 +11234,12 @@
           if (tgtP) {
             const ca = parseInt(tgtP.ca, 10) || 10, d20 = parseInt(a.d20) || 0, total = parseInt(a.total) || 0;
             const hit = d20 === 20 || (d20 !== 1 && total >= ca);
-            const dmg = hit ? Math.max(0, parseInt(a.dmg) || 0) : 0;
+            const markBonusDmg = (m.effects || []).reduce((acc, ef) => {
+            if (!ef) return acc;
+            const mt = String(ef.texto || '').match(/\+(\d+)\s*dano(?:\s*sagrado)?\s*de\s*aliados/i);
+            return mt ? acc + (parseInt(mt[1], 10) || 0) : acc;
+          }, 0);
+          const dmg = hit ? Math.max(0, (parseInt(a.dmg) || 0) + markBonusDmg) : 0;
             const alvo = tgtP.name || a.targetName || 'Jogador';
             const tsP = Date.now();
             const novoHp = hit ? Math.max(0, (tgtP.hpCur || 0) - dmg) : (tgtP.hpCur || 0);
@@ -11274,7 +11288,12 @@
           const ca = Math.max(0, caBase - caPenalidade);
           const d20 = parseInt(a.d20) || 0, total = parseInt(a.total) || 0;
           const hit = d20 === 20 || (d20 !== 1 && total >= ca);
-          const dmg = hit ? Math.max(0, parseInt(a.dmg) || 0) : 0;
+          const markBonusDmg = (m.effects || []).reduce((acc, ef) => {
+            if (!ef) return acc;
+            const mt = String(ef.texto || '').match(/\+(\d+)\s*dano(?:\s*sagrado)?\s*de\s*aliados/i);
+            return mt ? acc + (parseInt(mt[1], 10) || 0) : acc;
+          }, 0);
+          const dmg = hit ? Math.max(0, (parseInt(a.dmg) || 0) + markBonusDmg) : 0;
           if (hit) m.hp = Math.max(0, m.hp - dmg);
           const appliedEfs = [];
           if (hit && Array.isArray(a.efeitos) && a.efeitos.length) {
@@ -11900,9 +11919,11 @@
       if (syncDb && currentSessionCode) {
         const cRef = syncDb.ref('sessions/' + currentSessionCode + '/combatFeed');
         const feedKey = 'dm_' + ts + '_' + id;
+        const atkMonObj = battleMonsters.find(x => (x.displayName || x.name) === atacante);
         cRef.child(feedKey).set({
           type: 'direct_damage',
           fromMonster: true,
+          attackerId: atkMonObj ? atkMonObj.id : '',
           actor: atacante || 'Mestre',
           target: p.name || 'Jogador',
           targetId: id,

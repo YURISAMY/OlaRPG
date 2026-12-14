@@ -6700,10 +6700,10 @@
   <!-- Firebase (sincronização em tempo real com o Mestre) -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-  <script src="olarpg-engine.js?v=20261213g"></script>
+  <script src="olarpg-engine.js?v=20261214"></script>
   <script src="olarpg-catalog.js"></script>
-  <script src="olarpg-dice-fx.js?v=20261213g"></script>
-  <script src="olarpg-weapons.js?v=20261213g"></script>
+  <script src="olarpg-dice-fx.js?v=20261214"></script>
+  <script src="olarpg-weapons.js?v=20261214"></script>
   <style>
     /* ══════════════ GAVETA DE DADOS + 20 NATURAL ══════════════ */
     .dx-drawer {
@@ -13155,10 +13155,11 @@
       const hitOnlyIds = (state.buffs || []).filter(b => b && b.consome === 'proximo_acerto').map(b => b.id);
       const hasVampBuff = (state.buffs || []).some(b => b && (b.chave === 'lamina_vampirica' || /l[âa]mina\s*vamp[íi]rica/i.test((b.texto || '') + ' ' + (b.chave || ''))));
       const efeitosFinais = Array.isArray(o.efeitos) ? o.efeitos.slice() : [];
-      (state.buffs || []).filter(b => b && (b.chave === 'romper_malha' || /romper\s*malha/i.test((b.texto || '') + ' ' + (b.chave || '')))).forEach(b => {
-        const txtAlvo = b.statusAlvo || 'CA Reduzida (−2 CA · Romper Malha)';
-        if (!efeitosFinais.some(e => e && /romper\s*malha|ca\s*reduzida/i.test(e.texto || ''))) {
-          efeitosFinais.push({ tipo: 'status', texto: txtAlvo, duracao: 2, naoAcumula: true });
+      (state.buffs || []).filter(b => b && (b.chave === 'romper_malha' || b.chave === 'trapacear_proximo_golpe' || (b.statusAlvo && b.consome === 'proximo_acerto') || /romper\s*malha/i.test((b.texto || '') + ' ' + (b.chave || '')))).forEach(b => {
+        const isRomper = b.chave === 'romper_malha' || /romper\s*malha/i.test((b.texto || '') + ' ' + (b.chave || ''));
+        const txtAlvo = b.statusAlvo || (isRomper ? 'CA Reduzida (−2 CA · Romper Malha)' : '');
+        if (txtAlvo && !efeitosFinais.some(e => e && e.texto === txtAlvo)) {
+          efeitosFinais.push({ tipo: 'status', texto: txtAlvo, duracao: b.duracao != null ? b.duracao : 1, naoAcumula: isRomper });
         }
       });
       wpnPending = { nonce: nonce, d20: o.d20, groups: o.dm.groups, flat: o.dm.flat, dmgText: o.dm.text || '', consumidos: o.consumidos || o.dm.consumidos || [], consumidosOnHit: hitOnlyIds, vampiricHeal: hasVampBuff, label: (o.d20 === 20 ? 'Dano crítico · ' : 'Dano · ') + o.nome, recuperaStOnKill: o.recuperaStOnKill || 0, critEffect: o.critEffect || '' };
@@ -13366,7 +13367,15 @@
       const item = state[cat] && state[cat][i];
       if (!item) return false;
       if (!item.mec) enrichSpell(item);
-      // Atualiza mec antigo salvo no localStorage caso Flanquear ou Lâmina Vampírica tenham sido atualizados
+      // Atualiza mec antigo salvo no localStorage se o catálogo ao vivo tiver automação mais nova
+      if (item.mec && item.mec.id && window.OLARPG_MEC_CATALOG && window.OLARPG_MEC_CATALOG[item.mec.id]) {
+        const liveMec = window.OLARPG_MEC_CATALOG[item.mec.id];
+        const curRt = (item.mec.resolucao && item.mec.resolucao.tipo) || 'nenhuma';
+        const liveRt = (liveMec.resolucao && liveMec.resolucao.tipo) || 'nenhuma';
+        if (curRt !== liveRt && (liveRt === 'automatico' || liveRt === 'disputa')) {
+          item.mec = JSON.parse(JSON.stringify(liveMec));
+        }
+      }
       if (item.mec && (item.mec.id === 'flanquear' || String(item.name || '').toLowerCase().trim() === 'flanquear') && (!item.mec.resolucao || item.mec.resolucao.tipo !== 'disputa') && window.OLARPG_MEC_CATALOG && window.OLARPG_MEC_CATALOG.flanquear) {
         item.mec = JSON.parse(JSON.stringify(window.OLARPG_MEC_CATALOG.flanquear));
       }
@@ -13452,7 +13461,16 @@
       const sufixoGolpe = opts.totalGolpes ? ' (' + opts.golpeIdx + '/' + opts.totalGolpes + ')' : '';
       const labelDano = (elemNome ? 'Dano (' + elemNome + ') · ' : 'Dano · ') + item.name + sufixoGolpe;
       const recuperaStOnKill = (a.mec && a.mec.se_matar_recupera_st) || 0;
-      wpnDisparar({ id: id, alvo: name, targetType: opts.targetType || ((lastRosterPlayers && lastRosterPlayers[id]) ? 'player' : 'monster'), d20: d20, bonus: bonus, parts: parts, nome: item.name + (elemNome ? ' (' + elemNome + ')' : '') + sufixoGolpe, skill: '', dm: dm, label: labelDano, tipo: elemNome, recuperaStOnKill: recuperaStOnKill });
+      const skillAtkEfs = [];
+      const addHitEfs = (arr) => (arr || []).forEach(e => {
+        if (e && ['alvo', 'zona', 'todos'].includes(e.em) && (e.quando === 'acerto' || e.quando === 'sempre') && e.tipo !== 'efeito_livre' && e.texto) {
+          skillAtkEfs.push({ tipo: e.tipo || 'status', texto: e.texto, valor: e.valor || 0, duracao: e.duracao != null ? e.duracao : 1 });
+        }
+      });
+      addHitEfs(a.mec && a.mec.efeitos);
+      if (opts.opcao && opts.opcao.efeitos) addHitEfs(opts.opcao.efeitos);
+      if (opts.extraEfeitos) addHitEfs(opts.extraEfeitos);
+      wpnDisparar({ id: id, alvo: name, targetType: opts.targetType || ((lastRosterPlayers && lastRosterPlayers[id]) ? 'player' : 'monster'), d20: d20, bonus: bonus, parts: parts, nome: item.name + (elemNome ? ' (' + elemNome + ')' : '') + sufixoGolpe, skill: '', dm: dm, label: labelDano, tipo: elemNome, recuperaStOnKill: recuperaStOnKill, efeitos: skillAtkEfs });
       if (a.dano.alt && a.dano.alt.condicao) wpnToast('Atenção: ' + a.dano.alt.condicao + ' → ' + (a.dano.alt.efeito || 'efeito alternativo') + ' (manual).');
     }
 
@@ -13723,7 +13741,7 @@
     function castAbrirJanela(cat, i, ctx) {
       castFecharPainel(); wpnDisarm();
       const E = window.OlaEngine, item = state[cat][i], isAtk = ctx.tipo === 'ataque', isAut = ctx.tipo === 'automatico', isSup = ctx.tipo === 'suporte', isDisp = ctx.tipo === 'disputa', info = isAtk ? ctx.a : isAut ? ctx.aut : isSup ? ctx.sup : isDisp ? ctx.disp : ctx.s, mec = info.mec, w = wpnRead();
-      const isAutDardos = isAut && !!(mec.dano && (mec.dano.dardos || mec.dano.dados || mec.dano.fixo));
+      const isAutDardos = isAut && !!(mec.dano && (mec.dano.dardos || mec.distribuicao === 'livre'));
       const esc = t => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
       if (!document.getElementById('cast-style')) { const st = document.createElement('style'); st.id = 'cast-style'; st.textContent = CAST_CSS; document.head.appendChild(st); }
       const c = _custoDe(item, cat), icone = c.recurso === 'fo' ? '🔵' : '🟡';
@@ -13760,9 +13778,11 @@
         const supMulti = supMaxQ === 'marcar' || (typeof supMaxQ === 'number' && supMaxQ > 1);
         regra = '<b>Habilidade de Suporte / Cura</b> · Escolha ' + (supMulti ? 'os aliados alvos' : 'o aliado alvo') + ' que receberá os efeitos.' + curaInfo;
       } else if (isAut) {
-        regra = '<b>Acerto automático</b> (não exige rolagem de ataque nem teste de resistência).';
+        regra = '<b>Efeito / Acerto automático</b> (não exige rolagem de ataque nem teste de resistência).';
         if (mec.dano && (mec.dano.dados || mec.dano.fixo)) {
-          regra += '<br>Dano por dardo/míssil: <b>' + esc((mec.dano.dados || '') + (mec.dano.fixo ? '+' + mec.dano.fixo : '')) + '</b>.';
+          const dLabel = isAutDardos ? 'Dano por dardo/míssil: ' : 'Dano automático: ';
+          const fixoTxt = mec.dano.fixo ? (' + ' + mec.dano.fixo) : '';
+          regra += '<br>' + dLabel + '<b>' + esc((mec.dano.dados || '') + fixoTxt) + '</b>' + (mec.dano.tipo ? ' (' + esc(mec.dano.tipo) + ')' : '') + (mec.dano.drena ? ' · <i>drena vida para você</i>' : '') + '.';
         }
       } else {
         const p = mec.resolucao.passou;
@@ -13870,7 +13890,8 @@
       };
       const listaOpcoes = ((mec.opcoes && mec.opcoes.lista) ? mec.opcoes.lista : []).filter(op => temRequisito(op.requer));
       let opcaoEscolhida = listaOpcoes.length ? listaOpcoes[0] : null;
-      const opcoesHtml = listaOpcoes.length > 1 ? '<div class="cm-sec">Escolha da Opção / Modo</div><div class="cm-opcoes-box">' +
+      const isRolagemOpcao = !!(mec.opcoes && mec.opcoes.escolha === 'rolagem');
+      const opcoesHtml = listaOpcoes.length > 1 ? '<div class="cm-sec" style="display:flex;align-items:center;justify-content:space-between;"><span>Escolha da Opção / Modo</span>' + (isRolagemOpcao ? '<button type="button" class="cm-btn-auto-dist" id="cm-roll-opcao">🎲 Sortear 1d6</button>' : '') + '</div><div class="cm-opcoes-box">' +
         listaOpcoes.map((op, oidx) => '<button type="button" class="cm-opcao-btn' + (oidx === 0 ? ' active' : '') + '" data-oidx="' + oidx + '">' + esc(op.nome || op.id) + '</button>').join('') + '</div>' : '';
 
       const escalaHtml = niveisEscala.length > 1 ? '<div class="cm-sec">Reforço de Foco (Escala)</div><div class="cm-escala-box">' +
@@ -14016,8 +14037,9 @@
         const alvosTitle = bg.querySelector('#cm-alvos-title');
         const opRes = op.resolucao || null;
         const isOpSave = !!(opRes && opRes.tipo === 'save');
+        const isOpAtk = !!(opRes && opRes.tipo === 'ataque');
         const opAlvoDef = (op.alvos && op.alvos[0]) || null;
-        const isOpInimigo = isOpSave || (opAlvoDef && opAlvoDef.papel === 'inimigo');
+        const isOpInimigo = isOpSave || isOpAtk || (opAlvoDef && opAlvoDef.papel === 'inimigo');
         const opQtd = opAlvoDef && opAlvoDef.qtd;
         curMax = (typeof opQtd === 'number') ? opQtd : (opQtd === 'marcar' ? 99 : 1);
 
@@ -14026,6 +14048,11 @@
         if (isOpSave) {
           const cdVal = _cdDe({ resolucao: opRes });
           partes.push('Teste de <b>' + esc((opRes.save || 'sab').toUpperCase()) + '</b> do alvo contra <b>CD ' + cdVal + '</b>');
+        } else if (isOpAtk) {
+          partes.push('<b>Ataque</b> contra a CA do alvo');
+        }
+        if (op.dano && (op.dano.dados || op.dano.fixo)) {
+          partes.push('Dano: <b>' + esc((op.dano.dados || '') + (op.dano.fixo ? '+' + op.dano.fixo : '')) + '</b>');
         }
         if (op.cura) {
           const stU = op.cura.em === 'st' ? 'ST' : 'HP';
@@ -14074,6 +14101,19 @@
           atualizarModoOpcao(opcaoEscolhida);
         });
       });
+      const rollOpBtn = bg.querySelector('#cm-roll-opcao');
+      if (rollOpBtn && listaOpcoes.length) {
+        rollOpBtn.addEventListener('click', () => {
+          const d6 = 1 + Math.floor(Math.random() * 6);
+          const pickIdx = listaOpcoes.length === 6 ? (d6 - 1) : Math.min(listaOpcoes.length - 1, Math.floor((d6 - 1) / Math.ceil(6 / listaOpcoes.length)));
+          const btns = bg.querySelectorAll('.cm-opcao-btn');
+          btns.forEach(b => b.classList.remove('active'));
+          if (btns[pickIdx]) btns[pickIdx].classList.add('active');
+          opcaoEscolhida = listaOpcoes[pickIdx] || listaOpcoes[0];
+          atualizarModoOpcao(opcaoEscolhida);
+          wpnToast('🎲 1d6 = ' + d6 + ' → ' + (opcaoEscolhida.nome || 'Opção ' + (pickIdx + 1)) + '!');
+        });
+      }
       if (isSup && opcaoEscolhida) atualizarModoOpcao(opcaoEscolhida);
 
       // Interação dos botões de escala
@@ -14233,6 +14273,7 @@
           const mecOp = (escOpt && escOpt.opcao)
             ? Object.assign({}, ctx.sup.mec, {
               cura: escOpt.opcao.cura || ctx.sup.mec.cura,
+              dano: escOpt.opcao.dano || ctx.sup.mec.dano,
               efeitos: escOpt.opcao.efeitos || ctx.sup.mec.efeitos,
               resolucao: escOpt.opcao.resolucao || ctx.sup.mec.resolucao,
               alvos: escOpt.opcao.alvos || ctx.sup.mec.alvos,
@@ -14240,7 +14281,21 @@
             })
             : ctx.sup.mec;
           if (mecOp.resolucao && mecOp.resolucao.tipo === 'save') {
-            castConfirmar(cat, i, { mec: mecOp, dano: null }, alvos, escOpt);
+            castConfirmar(cat, i, { mec: mecOp, dano: mecOp.dano ? { expr: mecOp.dano.dados || '', extra: mecOp.dano.fixo || 0, tipo: mecOp.dano.tipo || '' } : null }, alvos, escOpt);
+            return;
+          }
+          if (mecOp.resolucao && mecOp.resolucao.tipo === 'ataque') {
+            const oldMec = item.mec;
+            item.mec = mecOp;
+            const atkOpts = Object.assign({}, escOpt, { exprDano: (mecOp.dano && mecOp.dano.dados) || null });
+            if (alvos.length > 1) wpnConjurarMulti({ cat: cat, i: i }, alvos, wpnRead(), atkOpts);
+            else wpnConjurarAlvo({ cat: cat, i: i }, alvos[0].id, alvos[0].name, 1 + Math.floor(Math.random() * 20), wpnRead(), atkOpts);
+            item.mec = oldMec;
+            return;
+          }
+          const isOpInimigoFinal = mecOp.alvos && mecOp.alvos[0] && mecOp.alvos[0].papel === 'inimigo';
+          if (isOpInimigoFinal && (mecOp.dano || (mecOp.efeitos && mecOp.efeitos.length))) {
+            castConfirmarAutomatico(cat, i, { mec: mecOp }, alvos, escOpt);
             return;
           }
           const alvosSup = boxes().filter(o => o.checked).map(o => ({
@@ -14249,6 +14304,9 @@
             isSelf: o.dataset.self === '1'
           }));
           if (!alvosSup.length) return;
+          if ((!mecOp.efeitos || !mecOp.efeitos.length) && !mecOp.cura && mecOp._opcaoNome) {
+            mecOp.efeitos = [{ quando: 'sempre', em: 'conjurador', tipo: 'status', texto: item.name + ': ' + mecOp._opcaoNome, duracao: 1 }];
+          }
           castConfirmarSuporte(cat, i, { mec: mecOp }, alvosSup, escOpt);
           return;
         }
@@ -14479,16 +14537,64 @@
       registrarUsoSkill(item);
       playSkillAudio(c.recurso, costReal);
       const m = aut.mec;
-      const efs = (m.efeitos || []).filter(e => ['alvo', 'zona', 'todos'].includes(e.em)).map(e => ({ quando: e.quando || 'sempre', tipo: e.tipo || 'status', texto: e.texto || '', valor: e.valor || 0, duracao: e.duracao || 1 }));
+      const efs = (m.efeitos || []).filter(e => ['alvo', 'zona', 'todos'].includes(e.em)).map(e => ({ quando: e.quando || 'sempre', tipo: e.tipo || 'status', chave: e.chave || '', texto: e.texto || '', valor: e.valor || 0, duracao: e.duracao || 1 }));
+      // Aplica buffs próprios no conjurador (ex.: Marcar Presa, Faro de Predador, Sombra Letal, Juramento de Ferro, Roubar Força)
+      const selfEfs = (m.efeitos || []).filter(e => e.em === 'conjurador' && ['buff_dado', 'debuff_dado', 'dano_extra', 'bonus', 'vantagem', 'desvantagem', 'hp_temp', 'regen', 'status', 'multiplicador_dano'].includes(e.tipo));
+      if (selfEfs.length && E) {
+        if (!Array.isArray(state.buffs)) state.buffs = [];
+        selfEfs.forEach(ef => {
+          E.addBuff(state.buffs, {
+            tipo: ef.tipo,
+            valor: ef.valor || 0,
+            dados: ef.dados || null,
+            duracao: ef.duracao != null ? ef.duracao : null,
+            persistente: !!ef.persistente,
+            consome: ef.consome || null,
+            texto: ef.texto || item.name,
+            chave: ef.chave || (ef.tipo + ':' + (ef.texto || item.name))
+          });
+        });
+        save(); renderBuffs(); wpnPreview(); syncPushState(true);
+      }
+      // Se não for distribuição de mísseis/dardos e tiver dano automático (ex.: Drenar Vida, Penitência, Julgamento, Roubar Força, Execução Divina)
+      let dmgAutoTotal = 0, dmgAutoGroups = [], dmgAutoFlat = 0, dmgAutoText = '';
+      const hasPerTargetDmg = alvos.some(a => a && a.dmg != null);
+      if (!hasPerTargetDmg && m.dano && (m.dano.dados || m.dano.fixo)) {
+        let fixoExtra = 0;
+        if (typeof m.dano.fixo === 'number') fixoExtra = m.dano.fixo;
+        else if (m.dano.fixo && /arcano/i.test(String(m.dano.fixo))) fixoExtra = Math.max(getModValue('int'), getModValue('sab'), getModValue('car'));
+        else if (m.dano.fixo) fixoExtra = parseInt(m.dano.fixo, 10) || 0;
+        const kindAuto = c.recurso === 'fo' ? 'magia' : 'ataque';
+        const dm = m.dano.dados ? wpnCalcDano(m.dano.dados, fixoExtra, false, kindAuto) : { total: Math.max(0, fixoExtra), flat: fixoExtra, groups: [], text: String(fixoExtra), consumidos: [] };
+        if (dm.consumidos && dm.consumidos.length && E) { E.removeBuffs(state.buffs || [], dm.consumidos); save(); renderBuffs(); wpnPreview(); }
+        dmgAutoTotal = dm.total;
+        dmgAutoGroups = dm.groups || [];
+        dmgAutoFlat = dm.flat || 0;
+        dmgAutoText = dm.text || '';
+        // Dreno de vida (ex.: Drenar Vida)
+        if (m.dano.drena && dmgAutoTotal > 0) {
+          const hpCurEl = document.getElementById('hp-cur');
+          const hpMaxEl = document.getElementById('hp-max');
+          const hpCur = parseFloat(hpCurEl?.value) || 0;
+          const hpMax = parseFloat(hpMaxEl?.value) || 0;
+          const novoHp = hpMax > 0 ? Math.min(hpMax, hpCur + dmgAutoTotal) : (hpCur + dmgAutoTotal);
+          const ganho = Math.max(0, novoHp - hpCur);
+          if (hpCurEl) hpCurEl.value = novoHp;
+          updateBar('hp');
+          if (ganho > 0) resourceFx('hp', ganho, _pct(hpCur, hpMax), _pct(novoHp, hpMax));
+          save(); syncPushState(true);
+        }
+      }
       const nonce = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-      castPending = { nonce: nonce, groups: [], flat: 0, label: item.name };
+      castPending = { nonce: nonce, groups: dmgAutoGroups, flat: dmgAutoFlat, dmgText: dmgAutoText, label: 'Dano · ' + item.name };
       syncRef.child('cast').set({
         nonce: nonce,
         nome: item.name,
         regra: 'automatico',
         save: '',
         cd: 0,
-        dmg: 0,
+        dmg: dmgAutoTotal,
+        dmgText: dmgAutoText,
         tipo: (m.dano && m.dano.tipo) || '',
         targets: alvos,
         efeitos: efs,
@@ -14517,6 +14623,11 @@
       if (dm && dm.consumidos && dm.consumidos.length) { E.removeBuffs(state.buffs || [], dm.consumidos); save(); renderBuffs(); }
       const nonce = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
       const efs = (m.efeitos || []).filter(e => ['alvo', 'zona', 'todos'].includes(e.em)).map(e => ({ quando: e.quando, tipo: e.tipo, texto: e.texto || '', valor: e.valor || 0, duracao: e.duracao || 0 }));
+      if (optEscala && optEscala.opcao && Array.isArray(optEscala.opcao.efeitos)) {
+        optEscala.opcao.efeitos.filter(e => ['alvo', 'zona', 'todos'].includes(e.em)).forEach(e => {
+          efs.push({ quando: e.quando || 'falha', tipo: e.tipo || 'status', texto: e.texto || '', valor: e.valor || 0, duracao: e.duracao || 1 });
+        });
+      }
       if (optEscala && optEscala.extraEfeitos && optEscala.extraEfeitos.length) {
         efs.push(...optEscala.extraEfeitos);
       }
@@ -15745,6 +15856,7 @@
                 }
               }
             }
+            if (typeof avaliarReacoesCombate === 'function') avaliarReacoesCombate(item);
           }
         }
       });
@@ -15766,6 +15878,306 @@
 
       syncSetStatus('online', '🟢 sincronizado: ' + code);
       syncPushState(true); // envia o estado atual assim que conecta
+    }
+
+    /* ══════════════ JANELA DE REAÇÃO DE COMBATE (5 SEGUNDOS) ══════════════ */
+    let _reactTimer = null;
+    let _reactTick = null;
+
+    function _ensureReactionCss() {
+      if (document.getElementById('react-win-style')) return;
+      const st = document.createElement('style');
+      st.id = 'react-win-style';
+      st.textContent =
+        '#react-win-dock{position:fixed;right:22px;bottom:84px;z-index:99990;width:min(350px,calc(100vw - 32px));background:linear-gradient(165deg,rgba(24,18,32,0.97),rgba(13,11,18,0.98));border:1.5px solid rgba(243,195,88,0.68);border-radius:10px;padding:13px 15px 11px;box-shadow:0 14px 44px rgba(0,0,0,0.82),0 0 24px rgba(243,195,88,0.22);color:#f5ead6;font-family:"Crimson Pro",serif;animation:reactSlideIn .22s ease-out;}' +
+        '@keyframes reactSlideIn{from{opacity:0;transform:translateY(14px) scale(0.96);}to{opacity:1;transform:translateY(0) scale(1);}}' +
+        '.rw-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;}' +
+        '.rw-title{font-family:"Cinzel",serif;font-size:13px;font-weight:900;letter-spacing:.08em;color:#ffd978;text-transform:uppercase;}' +
+        '.rw-sec{font-family:"Share Tech Mono",monospace;font-size:12px;color:#ff9f68;font-weight:700;}' +
+        '.rw-ctx{font-size:14px;color:rgba(245,234,214,0.88);margin-bottom:9px;line-height:1.35;}' +
+        '.rw-bar-track{height:4px;border-radius:2px;background:rgba(255,255,255,0.1);overflow:hidden;margin-bottom:10px;}' +
+        '.rw-bar-fill{height:100%;width:100%;background:linear-gradient(90deg,#f3c358,#e05252);transform-origin:left center;transition:width 5s linear;}' +
+        '.rw-btns{display:flex;flex-direction:column;gap:6px;}' +
+        '.rw-btn{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:8px 11px;border-radius:6px;border:1px solid rgba(243,195,88,0.55);background:linear-gradient(135deg,rgba(201,146,26,0.26),rgba(139,32,32,0.28));color:#fff5d6;font-family:"Cinzel",serif;font-size:12.5px;font-weight:700;cursor:pointer;text-align:left;transition:all .15s;}' +
+        '.rw-btn:hover{border-color:#ffd978;background:linear-gradient(135deg,rgba(243,195,88,0.4),rgba(184,50,50,0.42));transform:translateY(-1px);box-shadow:0 4px 14px rgba(243,195,88,0.25);}' +
+        '.rw-btn-sub{display:block;font-family:"Crimson Pro",serif;font-size:12px;font-weight:400;color:rgba(245,234,214,0.75);}' +
+        '.rw-btn-cost{font-family:"Share Tech Mono",monospace;font-size:11px;color:#ffd978;white-space:nowrap;}' +
+        '.rw-ignore{margin-top:7px;width:100%;background:transparent;border:1px solid rgba(255,255,255,0.12);border-radius:5px;color:rgba(245,234,214,0.55);font-family:"Share Tech Mono",monospace;font-size:10.5px;letter-spacing:.08em;padding:4px 8px;cursor:pointer;text-transform:uppercase;}' +
+        '.rw-ignore:hover{color:#f5ead6;border-color:rgba(255,255,255,0.3);}';
+      document.head.appendChild(st);
+    }
+
+    function fecharJanelaReacao() {
+      if (_reactTimer) { clearTimeout(_reactTimer); _reactTimer = null; }
+      if (_reactTick) { clearInterval(_reactTick); _reactTick = null; }
+      const el = document.getElementById('react-win-dock');
+      if (el) el.remove();
+    }
+
+    function _encontrarSkillReacao(mecId) {
+      const cats = ['magias', 'tecnicas'];
+      for (let cIdx = 0; cIdx < cats.length; cIdx++) {
+        const cat = cats[cIdx];
+        const list = (state && state[cat]) || [];
+        for (let i = 0; i < list.length; i++) {
+          const it = list[i];
+          if (!it) continue;
+          if (!it.mec) enrichSpell(it);
+          if (it.mec && it.mec.id === mecId) {
+            // Verifica limite de uso (ex.: 1x/turno)
+            if (it.mec.uso && it.mec.uso.limite) {
+              const lim = it.mec.uso.limite;
+              const maxV = it.mec.uso.vezes || 1;
+              const keyUso = it.mec.id || it.name;
+              const curUso = (state.skillUses && state.skillUses[lim] && state.skillUses[lim][keyUso]) || 0;
+              if (curUso >= maxV) return null;
+            }
+            const c = _custoDe(it, cat);
+            if (c.cost == null) return null;
+            if (getCurAndMaxByResource(c.recurso).cur < c.cost || getCurAndMaxByResource('st').cur < c.foTax) return null;
+            return { cat: cat, idx: i, item: it, custo: c };
+          }
+        }
+      }
+      return null;
+    }
+
+    function _executarContraAtaqueReacao(found, ev) {
+      const w = wpnRead();
+      if (!w.dano.trim()) { wpnToast('⚠️ Defina o dano da arma para contra-atacar.'); return; }
+      const c = found.custo;
+      if (getCurAndMaxByResource(c.recurso).cur < c.cost || getCurAndMaxByResource('st').cur < c.foTax) {
+        wpnToast('Recurso insuficiente para ' + found.item.name + '.'); return;
+      }
+      spendResource(c.recurso, c.cost);
+      if (c.foTax > 0) spendResource('st', c.foTax);
+      refreshUseButtons(); syncPushState(true);
+      syncLogAction('skill', found.item.name, found.item.custo, found.item.desc);
+      registrarUsoSkill(found.item);
+      playSkillAudio(c.recurso, c.cost);
+
+      const d20 = 1 + Math.floor(Math.random() * 20);
+      const attrM = getModValue(w.attr);
+      const bAcerto = buffBonus('bonus_acerto');
+      const bonus = attrM + w.mod + w.bAtk + bAcerto;
+      const extra = w.mod + (w.addAttr ? attrM : 0) + w.bDano;
+      const dm = wpnCalcDano(w.dano, extra, d20 === 20, 'ataque');
+      const parts = [{ label: 'Rolagem natural do d20', val: d20, isDie: true }];
+      if (attrM) parts.push({ label: 'Atributo (' + String(w.attr || 'for').toUpperCase() + ')', val: attrM });
+      if (w.mod) parts.push({ label: 'Modificação da arma', val: w.mod });
+      if (w.bAtk) parts.push({ label: 'Bônus extra de ataque', val: w.bAtk });
+      if (bAcerto) parts.push({ label: 'Buff de acerto', val: bAcerto });
+      wpnDisparar({
+        id: ev.attackerId, alvo: ev.actor, targetType: 'monster', d20: d20, bonus: bonus, parts: parts,
+        nome: (w.name || 'Arma') + ' [' + found.item.name + ']', skill: found.item.name, dm: dm,
+        consumidos: dm.consumidos || []
+      });
+    }
+
+    function _executarMitigacaoReacao(found, ev, mode) {
+      const E = window.OlaEngine;
+      const c = found.custo;
+      if (getCurAndMaxByResource(c.recurso).cur < c.cost || getCurAndMaxByResource('st').cur < c.foTax) {
+        wpnToast('Recurso insuficiente para ' + found.item.name + '.'); return;
+      }
+      spendResource(c.recurso, c.cost);
+      if (c.foTax > 0) spendResource('st', c.foTax);
+      refreshUseButtons();
+      syncLogAction(found.cat === 'magias' ? 'magia' : 'skill', found.item.name, found.item.custo, found.item.desc);
+      registrarUsoSkill(found.item);
+      playSkillAudio(c.recurso, c.cost);
+
+      let reduz = 0, rollInfo = '';
+      if (mode === 'escudo_1d6') {
+        const r = E ? E.roll(E.parseExpr('1d6')) : { total: 1 + Math.floor(Math.random() * 6), text: '' };
+        reduz = Math.min(ev.dmg, r.total);
+        rollInfo = '1d6 = ' + r.total;
+      } else if (mode === 'metade') {
+        reduz = Math.floor(ev.dmg / 2);
+        rollInfo = 'metade de ' + ev.dmg;
+      } else if (mode === 'acorde_aliado') {
+        const modArc = Math.max(getModValue('int'), getModValue('sab'), getModValue('car'));
+        const r = E ? E.roll(E.parseExpr('1d6')) : { total: 1 + Math.floor(Math.random() * 6), text: '' };
+        const bruto = Math.max(1, r.total + modArc);
+        reduz = Math.min(ev.dmg, bruto);
+        rollInfo = '1d6 (' + r.total + ') ' + (modArc >= 0 ? '+' : '−') + Math.abs(modArc) + ' = ' + bruto;
+      }
+
+      if (mode === 'acorde_aliado' && ev.targetId && state.sessionCode && syncGetDb()) {
+        const meuNome = (state.char && state.char.name) || 'Você';
+        const tsNow = Date.now();
+        syncGetDb().ref('sessions/' + state.sessionCode + '/players/' + ev.targetId).transaction((pData) => {
+          if (!pData) return pData;
+          const curV = parseFloat(pData.hpCur) || 0;
+          const maxV = parseFloat(pData.hpMax) || 0;
+          const novoV = maxV > 0 ? Math.min(maxV, curV + reduz) : (curV + reduz);
+          pData.hpCur = novoV;
+          pData.lastEvent = { stat: 'hp', amount: Math.max(0, novoV - curV) || reduz, source: meuNome + ' (' + found.item.name + ')', ts: tsNow };
+          return pData;
+        });
+        syncPushState(true);
+        wpnToast('🎵 ' + found.item.name + ' mitigou ' + reduz + ' de dano em ' + ev.target + ' (' + rollInfo + ')!');
+        return;
+      }
+
+      if (reduz > 0) {
+        const hpCurEl = document.getElementById('hp-cur');
+        const hpMaxEl = document.getElementById('hp-max');
+        const hpCur = parseFloat(hpCurEl?.value) || 0;
+        const hpMax = parseFloat(hpMaxEl?.value) || 0;
+        const novoHp = hpMax > 0 ? Math.min(hpMax, hpCur + reduz) : (hpCur + reduz);
+        if (hpCurEl) hpCurEl.value = novoHp;
+        updateBar('hp');
+        resourceFx('hp', novoHp - hpCur, _pct(hpCur, hpMax), _pct(novoHp, hpMax));
+      }
+      save(); syncPushState(true);
+      wpnToast('🛡️ ' + found.item.name + ': reduziu ' + reduz + ' de dano (' + rollInfo + ')!');
+    }
+
+    function abrirJanelaReacao(ctxTexto, opcoes) {
+      if (!opcoes || !opcoes.length) return;
+      _ensureReactionCss();
+      fecharJanelaReacao();
+      const esc = t => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+      const dock = document.createElement('div');
+      dock.id = 'react-win-dock';
+      dock.innerHTML =
+        '<div class="rw-head"><span class="rw-title">⚡ Janela de Reação</span><span class="rw-sec" id="rw-sec-lbl">5.0s</span></div>' +
+        '<div class="rw-ctx">' + ctxTexto + '</div>' +
+        '<div class="rw-bar-track"><div class="rw-bar-fill" id="rw-bar-fill"></div></div>' +
+        '<div class="rw-btns">' +
+          opcoes.map((op, i) =>
+            '<button type="button" class="rw-btn" data-ridx="' + i + '">' +
+              '<span>' + esc(op.titulo) + '<span class="rw-btn-sub">' + esc(op.sub) + '</span></span>' +
+              '<span class="rw-btn-cost">' + esc(op.custoTxt) + '</span>' +
+            '</button>'
+          ).join('') +
+        '</div>' +
+        '<button type="button" class="rw-ignore" id="rw-ignore-btn">Ignorar</button>';
+      document.body.appendChild(dock);
+
+      // Inicia barra regressiva de 5 segundos
+      requestAnimationFrame(() => {
+        const fill = document.getElementById('rw-bar-fill');
+        if (fill) fill.style.width = '0%';
+      });
+      const startAt = Date.now();
+      _reactTick = setInterval(() => {
+        const rem = Math.max(0, 5000 - (Date.now() - startAt));
+        const lbl = document.getElementById('rw-sec-lbl');
+        if (lbl) lbl.textContent = (rem / 1000).toFixed(1) + 's';
+      }, 100);
+      _reactTimer = setTimeout(fecharJanelaReacao, 5000);
+
+      dock.querySelector('#rw-ignore-btn').onclick = fecharJanelaReacao;
+      dock.querySelectorAll('.rw-btn').forEach(btn => {
+        btn.onclick = () => {
+          const op = opcoes[parseInt(btn.dataset.ridx, 10)];
+          fecharJanelaReacao();
+          if (op && typeof op.exec === 'function') op.exec();
+        };
+      });
+    }
+
+    function avaliarReacoesCombate(item) {
+      if (!item || !state || !state.syncId) return;
+      if (window.OlaDiceFX && window.OlaDiceFX.isReactionsEnabled && !window.OlaDiceFX.isReactionsEnabled()) return;
+      if (typeof estaDerrubado === 'function' && estaDerrubado()) return;
+
+      const eventos = [];
+      if (item.type === 'attack') {
+        eventos.push({
+          targetId: item.targetId || '', target: item.target || 'Alvo',
+          hit: !!item.hit, dmg: item.dmg || 0,
+          attackerId: item.attackerId || '', actor: item.actor || 'Criatura',
+          skillName: item.skillName || 'Ataque'
+        });
+      } else if (item.type === 'direct_damage' && item.dmg > 0) {
+        eventos.push({
+          targetId: item.targetId || '', target: item.target || 'Alvo',
+          hit: true, dmg: item.dmg || 0,
+          attackerId: item.attackerId || '', actor: item.actor || 'Criatura',
+          skillName: 'Ataque'
+        });
+      } else if (item.type === 'save_batch' && Array.isArray(item.results)) {
+        item.results.filter(r => r && r.dmg > 0).forEach(r => {
+          eventos.push({
+            targetId: r.targetId || '', target: r.target || 'Alvo',
+            hit: true, dmg: r.dmg || 0,
+            attackerId: item.attackerId || '', actor: item.actor || 'Criatura',
+            skillName: item.skillName || 'Habilidade'
+          });
+        });
+      }
+      if (!eventos.length) return;
+
+      const meuNomeNorm = String((state.char && state.char.name) || '').trim().toLowerCase();
+      const opcoes = [];
+      let ctxTexto = '';
+
+      eventos.forEach(ev => {
+        const isMe = (ev.targetId && ev.targetId === state.syncId) || (!ev.targetId && meuNomeNorm && String(ev.target || '').trim().toLowerCase() === meuNomeNorm);
+        const fmtCost = (c) => c.cost + (c.recurso === 'fo' ? '🔵' : '🟡') + (c.foTax ? ' +' + c.foTax + '🟡' : '');
+
+        if (isMe) {
+          if (ev.hit && ev.attackerId) {
+            const fCA = _encontrarSkillReacao('marcial-contra-ataque');
+            if (fCA) {
+              ctxTexto = '⚔️ <strong>' + _lxEscape(ev.actor) + '</strong> acertou você' + (ev.dmg ? ' (−' + ev.dmg + ' HP)' : '') + '!';
+              opcoes.push({ titulo: '⚔️ Contra-Ataque', sub: 'Ataca ' + ev.actor + ' de volta com sua arma', custoTxt: fmtCost(fCA.custo), exec: () => _executarContraAtaqueReacao(fCA, ev) });
+            }
+          }
+          if (!ev.hit && ev.attackerId) {
+            const fRip = _encontrarSkillReacao('duelista-riposte');
+            if (fRip) {
+              ctxTexto = '🛡️ <strong>' + _lxEscape(ev.actor) + '</strong> errou o ataque contra você!';
+              opcoes.push({ titulo: '🗡️ Riposte', sub: 'Contra-ataque imediato em ' + ev.actor, custoTxt: fmtCost(fRip.custo), exec: () => _executarContraAtaqueReacao(fRip, ev) });
+            }
+          }
+          if (ev.dmg > 0) {
+            const fEsc = _encontrarSkillReacao('arcano-escudo-arcano');
+            if (fEsc) {
+              ctxTexto = ctxTexto || ('🩸 Você sofreu <strong>' + ev.dmg + ' de dano</strong> de <strong>' + _lxEscape(ev.actor) + '</strong>!');
+              opcoes.push({ titulo: '🛡️ Escudo Arcano', sub: 'Reduz o dano recebido em 1d6', custoTxt: fmtCost(fEsc.custo), exec: () => _executarMitigacaoReacao(fEsc, ev, 'escudo_1d6') });
+            }
+            const fEsq = _encontrarSkillReacao('agil-esquiva-do-astuto');
+            if (fEsq) {
+              ctxTexto = ctxTexto || ('🩸 Você sofreu <strong>' + ev.dmg + ' de dano</strong> de <strong>' + _lxEscape(ev.actor) + '</strong>!');
+              opcoes.push({ titulo: '💨 Esquiva do Astuto', sub: 'Reduz o dano recebido pela metade (+' + Math.floor(ev.dmg / 2) + ' HP)', custoTxt: fmtCost(fEsq.custo), exec: () => _executarMitigacaoReacao(fEsq, ev, 'metade') });
+            }
+            if (ev.attackerId) {
+              const fRep = _encontrarSkillReacao('repreensao-infernal');
+              if (fRep) {
+                ctxTexto = ctxTexto || ('🩸 Você sofreu <strong>' + ev.dmg + ' de dano</strong> de <strong>' + _lxEscape(ev.actor) + '</strong>!');
+                opcoes.push({ titulo: '🔥 Repreensão Infernal', sub: '2d10 fogo (DES metade) em ' + ev.actor, custoTxt: fmtCost(fRep.custo), exec: () => castConfirmar(fRep.cat, fRep.idx, _mecSave(fRep.item), [{ id: ev.attackerId, name: ev.actor }]) });
+              }
+            }
+          }
+        } else if (ev.dmg > 0) {
+          // Aliado levou dano
+          if (ev.targetId) {
+            const fAj = _encontrarSkillReacao('semblante-ajudinha');
+            if (fAj) {
+              ctxTexto = ctxTexto || ('💚 <strong>' + _lxEscape(ev.target) + '</strong> sofreu <strong>' + ev.dmg + ' de dano</strong> de <strong>' + _lxEscape(ev.actor) + '</strong>!');
+              opcoes.push({ titulo: '✨ Ajudinha em ' + ev.target, sub: 'Cura 1d6 HP direto no aliado', custoTxt: fmtCost(fAj.custo), exec: () => castConfirmarSuporte(fAj.cat, fAj.idx, { mec: fAj.item.mec }, [{ id: ev.targetId, name: ev.target, isSelf: false }]) });
+            }
+            const fAc = _encontrarSkillReacao('bardo-acorde-zombeteiro');
+            if (fAc) {
+              ctxTexto = ctxTexto || ('🎵 <strong>' + _lxEscape(ev.target) + '</strong> sofreu <strong>' + ev.dmg + ' de dano</strong> de <strong>' + _lxEscape(ev.actor) + '</strong>!');
+              opcoes.push({ titulo: '🎵 Acorde Zombeteiro em ' + ev.target, sub: 'Reduz 1d6 + Arcano do dano recebido', custoTxt: fmtCost(fAc.custo), exec: () => _executarMitigacaoReacao(fAc, ev, 'acorde_aliado') });
+            }
+          }
+          if (ev.attackerId) {
+            const fPen = _encontrarSkillReacao('inquisidor-penitencia');
+            if (fPen) {
+              ctxTexto = ctxTexto || ('⚖️ <strong>' + _lxEscape(ev.target) + '</strong> sofreu <strong>' + ev.dmg + ' de dano</strong> de <strong>' + _lxEscape(ev.actor) + '</strong>!');
+              opcoes.push({ titulo: '⚖️ Penitência em ' + ev.actor, sub: '1d8 + Arcano sagrado automático no atacante', custoTxt: fmtCost(fPen.custo), exec: () => castConfirmarAutomatico(fPen.cat, fPen.idx, { mec: fPen.item.mec }, [{ id: ev.attackerId, name: ev.actor }]) });
+            }
+          }
+        }
+      });
+
+      if (opcoes.length) abrirJanelaReacao(ctxTexto, opcoes);
     }
 
     let syncLastEventSeen = null;
