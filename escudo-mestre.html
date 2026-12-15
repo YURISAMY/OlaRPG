@@ -5027,6 +5027,36 @@
       text-align: center;
       color: rgba(245, 234, 214, 0.8);
     }
+    #desk-sidebar.in-vtt-left {
+      width: 280px !important;
+      min-width: 250px !important;
+      max-width: 300px !important;
+      height: 100% !important;
+      max-height: none !important;
+      border-right: 1px solid rgba(201, 146, 26, 0.28) !important;
+      border-left: none !important;
+      border-radius: 0 !important;
+      background: #101420 !important;
+      flex-shrink: 0 !important;
+      display: flex !important;
+      flex-direction: column !important;
+      overflow: hidden !important;
+    }
+    #desk-sidebar.in-vtt-left .desk-sidebar-turn {
+      max-height: 36% !important;
+      overflow-y: auto !important;
+    }
+    #desk-sidebar.in-vtt-left .desk-sidebar-log {
+      flex: 1 !important;
+      min-height: 0 !important;
+      display: flex !important;
+      flex-direction: column !important;
+    }
+    #desk-sidebar.in-vtt-left .battle-log {
+      flex: 1 !important;
+      max-height: none !important;
+      overflow-y: auto !important;
+    }
     .shield-map-stage.active {
       display: flex;
       flex-direction: column;
@@ -6862,7 +6892,7 @@
         if (!a.ts || Date.now() - a.ts > 600000) return;                 // ataque velho: ignora
 
         const executarAtaque = () => {
-          const m = a.targetType === 'player' ? null : battleMonsters.find(x => x.id === a.targetId);
+          const m = a.targetType === 'player' ? null : battleMonsters.find(x => x && String(x.id) === String(a.targetId));
           const tgtP = !m ? (sessionPlayers && sessionPlayers[a.targetId]) : null;
           const nome = p.name || 'Jogador';
           if (!m && !tgtP) { playersRef.child(id).child('atkResult').set({ nonce: a.nonce, invalid: true, target: String(a.targetName || '?') }); return; }
@@ -6870,7 +6900,7 @@
           if (tgtP) {
             const ca = parseInt(tgtP.ca, 10) || 10, d20 = parseInt(a.d20) || 0, total = parseInt(a.total) || 0;
             const hit = d20 === 20 || (d20 !== 1 && total >= ca);
-            const markBonusDmg = (m.effects || []).reduce((acc, ef) => {
+            const markBonusDmg = ((m && m.effects) || []).reduce((acc, ef) => {
             if (!ef) return acc;
             const mt = String(ef.texto || '').match(/\+(\d+)\s*dano(?:\s*sagrado)?\s*de\s*aliados/i);
             return mt ? acc + (parseInt(mt[1], 10) || 0) : acc;
@@ -6897,10 +6927,26 @@
                 }
               }
             }
+            let vampHealedP = 0;
+            const atkUpdP = { atkResult: { nonce: a.nonce, hit: hit, dmg: dmg, target: alvo, killed: hit && novoHp === 0, efs: appliedEfs } };
+            if (hit && dmg > 0 && a.vampiricHeal) {
+              const curaV = Math.floor(dmg / 2);
+              if (curaV > 0) {
+                const aHpCur = parseFloat(p.hpCur) || 0;
+                const aHpMax = parseFloat(p.hpMax) || 0;
+                const aNovoHp = aHpMax > 0 ? Math.min(aHpMax, aHpCur + curaV) : (aHpCur + curaV);
+                vampHealedP = Math.max(0, aNovoHp - aHpCur);
+                atkUpdP.atkResult.vampHealed = vampHealedP;
+                if (vampHealedP > 0) {
+                  atkUpdP.hpCur = aNovoHp;
+                  atkUpdP.lastEvent = { stat: 'hp', amount: vampHealedP, source: 'Lâmina Vampírica', ts: Date.now() };
+                }
+              }
+            }
             addBattleLog(nome, 'atacou <span class="log-skill-name">' + _esc(alvo) + '</span> (PvP) com ' + _esc(a.weapon) + (a.skill ? ' (' + _esc(a.skill) + ')' : '') +
               ' — d20 ' + d20 + ' = <b>' + total + '</b> vs CA ' + ca + ': ' +
-              (hit ? '<b>ACERTOU</b> · ' + dmg + ' de dano ' + (a.dmgText ? '(' + _esc(a.dmgText) + ') ' : '') + '· HP ' + novoHp + '/' + (tgtP.hpMax || 0) + (appliedEfs.length ? ' · <i>' + appliedEfs.map(_esc).join('; ') + '</i>' : '') : 'errou'));
-            playersRef.child(id).child('atkResult').set({ nonce: a.nonce, hit: hit, dmg: dmg, target: alvo, killed: hit && novoHp === 0, efs: appliedEfs });
+              (hit ? '<b>ACERTOU</b> · ' + dmg + ' de dano ' + (a.dmgText ? '(' + _esc(a.dmgText) + ') ' : '') + '· HP ' + novoHp + '/' + (tgtP.hpMax || 0) + (vampHealedP > 0 ? ' · 🩸 +' + vampHealedP + ' HP (Lâmina Vampírica)' : '') + (appliedEfs.length ? ' · <i>' + appliedEfs.map(_esc).join('; ') + '</i>' : '') : 'errou'));
+            playersRef.child(id).update(atkUpdP);
             if (window.OlaDiceFX) {
               if (hit && dmg > 0) window.OlaDiceFX.setDamage({ total: dmg, text: a.dmgText || '', target: alvo, crit: d20 === 20 });
               else if (!hit) window.OlaDiceFX.setDamage({ miss: true, target: alvo, critFail: d20 === 1 });
@@ -6956,10 +7002,26 @@
           saveBattleState(); renderBattle();
           const alvo = m.displayName || m.name;
           const caLogTxt = caPenalidade > 0 ? (ca + ' (' + caBase + '−' + caPenalidade + ')') : String(ca);
+          let vampHealedM = 0;
+          const atkUpdM = { atkResult: { nonce: a.nonce, hit: hit, dmg: dmg, target: alvo, killed: hit && m.hp === 0, efs: appliedEfs } };
+          if (hit && dmg > 0 && a.vampiricHeal) {
+            const curaV = Math.floor(dmg / 2);
+            if (curaV > 0) {
+              const aHpCur = parseFloat(p.hpCur) || 0;
+              const aHpMax = parseFloat(p.hpMax) || 0;
+              const aNovoHp = aHpMax > 0 ? Math.min(aHpMax, aHpCur + curaV) : (aHpCur + curaV);
+              vampHealedM = Math.max(0, aNovoHp - aHpCur);
+              atkUpdM.atkResult.vampHealed = vampHealedM;
+              if (vampHealedM > 0) {
+                atkUpdM.hpCur = aNovoHp;
+                atkUpdM.lastEvent = { stat: 'hp', amount: vampHealedM, source: 'Lâmina Vampírica', ts: Date.now() };
+              }
+            }
+          }
           addBattleLog(nome, 'atacou <span class="log-skill-name">' + _esc(alvo) + '</span> com ' + _esc(a.weapon) + (a.skill ? ' (' + _esc(a.skill) + ')' : '') +
             ' — d20 ' + d20 + ' = <b>' + total + '</b> vs CA ' + caLogTxt + ': ' +
-            (hit ? '<b>ACERTOU</b> · ' + dmg + ' de dano ' + (a.dmgText ? '(' + _esc(a.dmgText) + ') ' : '') + '· HP ' + m.hp + '/' + m.maxHp + (appliedEfs.length ? ' · <i>' + appliedEfs.map(_esc).join('; ') + '</i>' : '') : 'errou'));
-          playersRef.child(id).child('atkResult').set({ nonce: a.nonce, hit: hit, dmg: dmg, target: alvo, killed: hit && m.hp === 0, efs: appliedEfs });
+            (hit ? '<b>ACERTOU</b> · ' + dmg + ' de dano ' + (a.dmgText ? '(' + _esc(a.dmgText) + ') ' : '') + '· HP ' + m.hp + '/' + m.maxHp + (vampHealedM > 0 ? ' · 🩸 +' + vampHealedM + ' HP (Lâmina Vampírica)' : '') + (appliedEfs.length ? ' · <i>' + appliedEfs.map(_esc).join('; ') + '</i>' : '') : 'errou'));
+          playersRef.child(id).update(atkUpdM);
           if (window.OlaDiceFX) {
             if (hit && dmg > 0) {
               window.OlaDiceFX.setDamage({ total: dmg, text: a.dmgText || '', target: alvo, crit: d20 === 20 });
@@ -8726,6 +8788,17 @@
       if (mapStage) mapStage.classList.toggle('active', isMap);
       if (btnDesk) btnDesk.classList.toggle('active', !isMap);
       if (btnMap) btnMap.classList.toggle('active', isMap);
+      const sidebar = document.getElementById('desk-sidebar');
+      const vttBody = mapStage ? mapStage.querySelector('.vtt-body') : null;
+      if (sidebar) {
+        if (isMap && vttBody) {
+          sidebar.classList.add('in-vtt-left');
+          if (sidebar.parentElement !== vttBody) vttBody.insertBefore(sidebar, vttBody.firstChild);
+        } else if (!isMap && desk) {
+          sidebar.classList.remove('in-vtt-left');
+          if (sidebar.parentElement !== desk) desk.appendChild(sidebar);
+        }
+      }
       if (isMap && window.shieldMapCtrl) {
         requestAnimationFrame(function () {
           window.shieldMapCtrl.resize();

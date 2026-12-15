@@ -7013,6 +7013,11 @@
     }
 
     /* Ajustes de sobreposição (Barra de Lava, Reações 5s e Relações fora das skills) */
+    body.combat-mode.bg3-hud .dx-toasts {
+      bottom: 232px !important;
+      left: 16px !important;
+      z-index: 1100 !important;
+    }
     body.combat-mode.bg3-hud #player-event-bar {
       bottom: 226px !important;
       z-index: 45 !important;
@@ -7046,7 +7051,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
   <script src="olarpg-engine.js?v=20261214"></script>
-  <script src="olarpg-catalog.js"></script>
+  <script src="olarpg-catalog.js?v=20261215"></script>
   <script src="olarpg-dice-fx.js?v=20261214"></script>
   <script src="olarpg-weapons.js?v=20261214"></script>
   <script src="olarpg-session.js?v=20261214"></script>
@@ -13286,7 +13291,7 @@
     }
 
     /* ── ARMA EQUIPADA + ATAQUE AUTOMÁTICO ── */
-    let wpnArmed = false, wpnFabOpen = false, wpnPending = null, wpnResRef = null, castPend = null, wpnCustomAtk = null;
+    let wpnArmed = false, wpnFabOpen = false, wpnPending = null, wpnResRef = null, castPend = null, wpnCustomAtk = null, _localHpGuardUntil = 0;
     function _wv(id) { const e = document.getElementById(id); return e ? e.value : ''; }
     function wpnRead() {
       const c = document.getElementById('wpn-addattr');
@@ -13687,7 +13692,11 @@
     function wpnDisparar(o) {
       const nonce = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
       const hitOnlyIds = (state.buffs || []).filter(b => b && b.consome === 'proximo_acerto').map(b => b.id);
-      const hasVampBuff = (state.buffs || []).some(b => b && (b.chave === 'lamina_vampirica' || /l[âa]mina\s*vamp[íi]rica/i.test((b.texto || '') + ' ' + (b.chave || ''))));
+      const hasVampBuff = (state.buffs || []).some(b => {
+        if (!b) return false;
+        const t = ((b.texto || '') + ' ' + (b.chave || '')).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+        return b.chave === 'lamina_vampirica' || /lamina[\s_-]*vampirica/.test(t);
+      });
       const efeitosFinais = Array.isArray(o.efeitos) ? o.efeitos.slice() : [];
       (state.buffs || []).filter(b => b && (b.chave === 'romper_malha' || b.chave === 'trapacear_proximo_golpe' || (b.statusAlvo && b.consome === 'proximo_acerto') || /romper\s*malha/i.test((b.texto || '') + ' ' + (b.chave || '')))).forEach(b => {
         const isRomper = b.chave === 'romper_malha' || /romper\s*malha/i.test((b.texto || '') + ' ' + (b.chave || ''));
@@ -13696,12 +13705,14 @@
           efeitosFinais.push({ tipo: 'status', texto: txtAlvo, duracao: b.duracao != null ? b.duracao : 1, naoAcumula: isRomper });
         }
       });
-      wpnPending = { nonce: nonce, d20: o.d20, groups: o.dm.groups, flat: o.dm.flat, dmgText: o.dm.text || '', consumidos: o.consumidos || o.dm.consumidos || [], consumidosOnHit: hitOnlyIds, vampiricHeal: hasVampBuff, label: (o.d20 === 20 ? 'Dano crítico · ' : 'Dano · ') + o.nome, recuperaStOnKill: o.recuperaStOnKill || 0, critEffect: o.critEffect || '' };
+      const temCortaCuraAtk = (state.buffs || []).some(b => b && (b.chave === 'corta_cura' || /corta[\s_-]*cura/i.test((b.texto || '') + ' ' + (b.chave || ''))));
+      const vampiricAtivo = !!(hasVampBuff && !temCortaCuraAtk);
+      wpnPending = { nonce: nonce, d20: o.d20, groups: o.dm.groups, flat: o.dm.flat, dmgText: o.dm.text || '', consumidos: o.consumidos || o.dm.consumidos || [], consumidosOnHit: hitOnlyIds, vampiricHeal: vampiricAtivo, label: (o.d20 === 20 ? 'Dano crítico · ' : 'Dano · ') + o.nome, recuperaStOnKill: o.recuperaStOnKill || 0, critEffect: o.critEffect || '' };
       const send = () => {
         if (!syncRef) { if (typeof o.onSent === 'function') o.onSent(); return; }
         syncRef.child('atk').set({
           nonce: nonce, targetId: o.id, targetName: o.alvo, targetType: o.targetType || 'monster', d20: o.d20, total: o.d20 + o.bonus, dmg: o.dm.total, dmgText: o.dm.text,
-          weapon: o.nome, skill: o.skill || '', efeitos: efeitosFinais, ts: Date.now()
+          weapon: o.nome, skill: o.skill || '', efeitos: efeitosFinais, vampiricHeal: vampiricAtivo, ts: Date.now()
         }).then(() => {
           if (typeof o.onSent === 'function') o.onSent();
         }).catch(e => {
@@ -13825,10 +13836,13 @@
           item.mecId = null;
         }
       }
-      if (item.mec) return item.mec;
+      // Sempre consulta a versão mais recente no catálogo oficial (sem ficar preso em item.mec antigo do localStorage)
       const cat = window.OLARPG_MEC_CATALOG;
       let found = null;
-      if (item.mecId && cat[item.mecId]) {
+      if (item.mec && item.mec.id && cat[item.mec.id]) {
+        found = cat[item.mec.id];
+      }
+      if (!found && item.mecId && cat[item.mecId]) {
         found = cat[item.mecId];
       }
       if (!found && item.id && cat[item.id]) {
@@ -13850,12 +13864,33 @@
         }
       }
       if (found) {
-        item.mec = JSON.parse(JSON.stringify(found));
-        if (!item.mecId && found.id) item.mecId = found.id;
-        try { save(); } catch (_) { }
+        const freshJson = JSON.stringify(found);
+        const curJson = item.mec ? JSON.stringify(item.mec) : '';
+        if (freshJson !== curJson) {
+          item.mec = JSON.parse(freshJson);
+          if (found.id) item.mecId = found.id;
+          try { save(); } catch (_) { }
+        }
       }
       return item.mec;
     }
+
+    // Em produção (GitHub Pages / HTTPS), busca sempre a versão mais recente do catálogo ignorando cache do navegador
+    (function autoRefreshCatalogOnline() {
+      try {
+        if (typeof location === 'undefined' || !/^https?:/i.test(location.protocol || '')) return;
+        if (typeof fetch !== 'function') return;
+        fetch('olarpg-catalog.js?nocache=' + Date.now(), { cache: 'no-store' })
+          .then(function (r) { return r.ok ? r.text() : null; })
+          .then(function (txt) {
+            if (!txt || txt.indexOf('OLARPG_MEC_CATALOG') === -1) return;
+            (new Function(txt))();
+            if (typeof enrichSpellsWithCatalog === 'function') enrichSpellsWithCatalog();
+            if (typeof refreshUseButtons === 'function') refreshUseButtons();
+          })
+          .catch(function () {});
+      } catch (_) {}
+    })();
 
     function enrichSpellsWithCatalog() {
       if (!window.OLARPG_MEC_CATALOG || !state) return;
@@ -13917,7 +13952,7 @@
     function conjurarComMec(cat, i) {
       const item = state[cat] && state[cat][i];
       if (!item) return false;
-      if (!item.mec) enrichSpell(item);
+      enrichSpell(item);
       // Atualiza mec antigo salvo no localStorage se o catálogo ao vivo tiver automação mais nova
       if (item.mec && item.mec.id && window.OLARPG_MEC_CATALOG && window.OLARPG_MEC_CATALOG[item.mec.id]) {
         const liveMec = window.OLARPG_MEC_CATALOG[item.mec.id];
@@ -15432,7 +15467,9 @@
           syncPushState(true);
         }
         let vampTxt = '';
-        if (p.vampiricHeal && r.dmg > 0 && !(state.buffs || []).some(b => b && (b.chave === 'corta_cura' || /corta[\s_-]*cura/i.test((b.texto || '') + ' ' + (b.chave || ''))))) {
+        if (typeof r.vampHealed === 'number' && r.vampHealed > 0) {
+          vampTxt = ' · 🩸 +' + r.vampHealed + ' HP (Lâmina Vampírica)';
+        } else if (r.vampHealed === undefined && p.vampiricHeal && r.dmg > 0 && !(state.buffs || []).some(b => b && (b.chave === 'corta_cura' || /corta[\s_-]*cura/i.test((b.texto || '') + ' ' + (b.chave || ''))))) {
           const curaVamp = Math.floor(r.dmg / 2);
           if (curaVamp > 0) {
             const hpCurEl = document.getElementById('hp-cur');
@@ -15441,6 +15478,7 @@
             const hpMax = parseFloat(hpMaxEl?.value) || 0;
             const novoHp = hpMax > 0 ? Math.min(hpMax, hpCur + curaVamp) : (hpCur + curaVamp);
             const ganhoVamp = Math.max(0, novoHp - hpCur);
+            _localHpGuardUntil = Date.now() + 2500;
             if (hpCurEl) hpCurEl.value = novoHp;
             updateBar('hp');
             if (ganhoVamp > 0) resourceFx('hp', ganhoVamp, _pct(hpCur, hpMax), _pct(novoHp, hpMax));
@@ -16244,8 +16282,12 @@
             const oldHp = parseFloat(hpEl.value) || 0;
             const maxHp = parseFloat(document.getElementById('hp-max')?.value) || 0;
             const newHp = parseFloat(data.hpCur) || 0;
-            hpEl.value = data.hpCur; updateBar('hp');
-            if (!primeira && newHp !== oldHp) resourceFx('hp', newHp - oldHp, _pct(oldHp, maxHp), _pct(newHp, maxHp));
+            const hasNewRemoteEv = !!(data.lastEvent && data.lastEvent.ts && data.lastEvent.ts !== syncLastEventSeen);
+            const staleRevert = !primeira && Date.now() < _localHpGuardUntil && newHp < oldHp && !hasNewRemoteEv;
+            if (!staleRevert) {
+              hpEl.value = data.hpCur; updateBar('hp');
+              if (!primeira && newHp !== oldHp) resourceFx('hp', newHp - oldHp, _pct(oldHp, maxHp), _pct(newHp, maxHp));
+            }
           }
           const stEl = document.getElementById('st-cur');
           if (!manterLocal && stEl && data.stCur !== undefined && String(data.stCur) !== stEl.value) {
