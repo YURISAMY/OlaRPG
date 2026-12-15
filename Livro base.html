@@ -13291,6 +13291,34 @@
               class="mec">{"v": 1, "id": "dreno-de-mana", "revisado": true, "origem": "magia-livro", "acao": "padrao", "recurso": "fo", "custo": 3, "alvos": [{"papel": "inimigo", "qtd": 1, "alcance": 0}], "resolucao": {"tipo": "save", "save": "sab", "cd": "magica", "passou": "metade"}, "dano": {"dados": "1d6", "em": "fo"}, "manual": "Toque. Drena FO do alvo (o texto não diz se você recupera).", "nivel_minimo": 2, "duvidas": ["conjurador recupera o FO drenado?"], "automacao": "total"}</script>
           </div>
         </div>
+
+        <div class="spell-card magica geral" data-scope="geral" data-type="magica">
+          <div class="spell-card-top">
+            <div class="spell-name-row">
+              <span class="spell-name">
+                Corta Cura
+              </span>
+              <span class="spell-cost-badge">
+                3🔵
+              </span>
+            </div>
+            <div class="spell-tags">
+              <span class="spell-tag escola">
+                Controle
+              </span>
+              <span class="spell-tag tipo-magica">
+                Magia Geral
+              </span>
+            </div>
+          </div>
+          <div class="spell-card-body">
+            <div class="spell-desc">
+              Amaldiçoa um alvo a até 8 blocos com energia necrótica. O alvo faz teste de CON contra sua CD Mágica; se falhar, recebe Corta Cura por 2 turnos — qualquer cura direcionada a ele é anulada.
+            </div>
+            <script type="application/json"
+              class="mec">{"v":1,"id":"corta-cura","revisado":true,"origem":"magia-livro","acao":"padrao","recurso":"fo","custo":3,"alvos":[{"papel":"inimigo","qtd":1,"alcance":8}],"resolucao":{"tipo":"save","save":"con","cd":"magica","passou":"anula"},"efeitos":[{"quando":"falha","em":"alvo","tipo":"status","chave":"corta_cura","texto":"🩸 Corta Cura (cura anulada)","duracao":2}],"automacao":"total"}</script>
+          </div>
+        </div>
         <div class="spell-card magica geral" data-scope="geral" data-type="magica">
           <div class="spell-card-top">
             <div class="spell-name-row">
@@ -15770,10 +15798,10 @@
           </div>
           <div class="spell-card-body">
             <div class="spell-desc">
-              Recupera metade do dano causado por ataques corpo a corpo como cura durante 3 turnos.
+              Recupera metade do dano causado por ataques corpo a corpo como cura durante 2 turnos.
             </div>
             <script type="application/json"
-              class="mec">{"v":1,"id":"lamina-vampirica","revisado":true,"origem":"magia-livro","acao":"padrao","recurso":"fo","custo":5,"uso":{"limite":"turno","vezes":1},"alvos":[{"papel":"si"}],"resolucao":{"tipo":"nenhuma"},"efeitos":[{"quando":"sempre","em":"conjurador","tipo":"status","chave":"lamina_vampirica","consome":"proximo_acerto","texto":"🩸 Lâmina Vampírica (cura 50% do dano no próximo acerto)","duracao":3}],"automacao": "total"}</script>
+              class="mec">{"v":1,"id":"lamina-vampirica","revisado":true,"origem":"magia-livro","acao":"padrao","recurso":"fo","custo":5,"uso":{"limite":"turno","vezes":1},"alvos":[{"papel":"si"}],"resolucao":{"tipo":"nenhuma"},"efeitos":[{"quando":"sempre","em":"conjurador","tipo":"status","chave":"lamina_vampirica","texto":"🩸 Lâmina Vampírica (cura 50% do dano nos acertos · 2 turnos)","duracao":2}],"automacao": "total"}</script>
           </div>
         </div>
 

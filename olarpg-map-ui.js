@@ -746,8 +746,9 @@
         ctx.restore();
       }
 
-      // 3.5 Preview de movimento do jogador (arraste com custo em blocos 6/6)
-      if (!isGM && draggingToken && draggingToken.previewX != null) {
+      // 3.5 Preview de movimento com custo em blocos (6/6) — jogadores e monstros (quando Liberdade do Mestre está desligada)
+      var enforceDragMove = draggingToken && (!isGM || (!gmFreedom && draggingToken.token.kind === 'monster'));
+      if (enforceDragMove && draggingToken.previewX != null) {
         var dt = draggingToken.token;
         var dfp = dt.footprint || 1;
         var okMove = draggingToken.check && draggingToken.check.allowed;
@@ -967,7 +968,8 @@
         var fp = draggingToken.token.footprint || 1;
         var nx = Math.max(0, Math.min(state.cols - fp, Math.floor(g.x) - draggingToken.grabOffsetX));
         var ny = Math.max(0, Math.min(state.rows - fp, Math.floor(g.y) - draggingToken.grabOffsetY));
-        if (isGM) {
+        var useStepRules = !isGM || (!gmFreedom && draggingToken.token.kind === 'monster');
+        if (!useStepRules) {
           if (nx !== draggingToken.token.x || ny !== draggingToken.token.y) {
             var collides = !gmFreedom && M && M.hasTokenCollision({ id: draggingToken.token.id, x: nx, y: ny, footprint: fp }, state.tokens, draggingToken.token.id);
             if (!collides) {
@@ -1017,7 +1019,8 @@
         var dt = draggingToken;
         var tok = dt.token;
         draggingToken = null;
-        if (isGM) {
+        var useStepRulesUp = !isGM || (!gmFreedom && tok.kind === 'monster');
+        if (!useStepRulesUp) {
           if (mapRef) {
             mapRef.child('tokens/' + tok.id).update({ x: tok.x, y: tok.y });
           }
@@ -1030,12 +1033,12 @@
               mapRef.child('tokens/' + tok.id).update({ x: tok.x, y: tok.y, moveLeft: tok.moveLeft });
             }
             notifyMoveForMyToken();
-            toast('👣 Moveu <strong>' + dt.check.cost + '</strong> bloco(s) · restam <strong>' + tok.moveLeft + '/6</strong>.');
+            toast('👣 <strong>' + tok.name + '</strong> moveu <strong>' + dt.check.cost + '</strong> bloco(s) · restam <strong>' + tok.moveLeft + '/6</strong>.');
           } else if (dt.check) {
             var msg = dt.check.reason === 'espaco_ocupado'
               ? '⛔ Espaço ocupado! Dois tokens não podem ocupar o mesmo bloco.'
               : (dt.check.reason === 'sem_movimento'
-                ? '⛔ Sem movimento restante neste turno (0/6).'
+                ? '⛔ ' + tok.name + ' sem movimento restante neste turno (0/6).'
                 : '⛔ Movimento insuficiente (' + dt.check.cost + ' blocos necessários, ' + (tok.moveLeft != null ? tok.moveLeft : 6) + ' disponíveis).');
             toast(msg);
           }

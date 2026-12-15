@@ -7594,6 +7594,10 @@
       }
     }
 
+    function temCortaCuraLista(arr) {
+      return Array.isArray(arr) && arr.some(b => b && (b.chave === 'corta_cura' || /corta[\s_-]*cura/i.test((b.texto || '') + ' ' + (b.nome || '') + ' ' + (b.chave || ''))));
+    }
+
     function aplicarCuraJogador(id) {
       if (!playersRef) return;
       const p = sessionPlayers[id];
@@ -7601,6 +7605,11 @@
       const qtdInput = document.getElementById('dano-' + id);
       const qtd = Math.max(0, parseInt(qtdInput.value) || 0);
       if (qtd === 0) return;
+      if (temCortaCuraLista(p.buffs)) {
+        showToast('🩸 <strong>Corta Cura!</strong> A cura em ' + _esc(p.name || 'Jogador') + ' foi anulada.');
+        addBattleLog('🩸', 'Corta Cura anulou a cura (' + qtd + ' HP) em <span class="log-skill-name">' + _esc(p.name || 'Jogador') + '</span>.');
+        return;
+      }
       const novoHp = Math.min(p.hpMax || 0, (p.hpCur || 0) + qtd);
       playersRef.child(id).update({
         hpCur: novoHp,

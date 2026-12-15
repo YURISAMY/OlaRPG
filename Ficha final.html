@@ -15033,7 +15033,10 @@
             curaSelf = Math.floor(maxV * (m.cura.percent_max / 100));
             ultimoValorCura = curaSelf;
           }
-          if (curaSelf > 0) {
+          const selfCortaCura = statAlvo === 'hp' && (state.buffs || []).some(b => b && (b.chave === 'corta_cura' || /corta[\s_-]*cura/i.test((b.texto || '') + ' ' + (b.chave || ''))));
+          if (curaSelf > 0 && selfCortaCura) {
+            wpnToast('🩸 <strong>Corta Cura!</strong> A cura em você foi anulada.');
+          } else if (curaSelf > 0) {
             const curEl = document.getElementById(statAlvo + '-cur');
             const maxEl = document.getElementById(statAlvo + '-max');
             const curV = parseFloat(curEl?.value) || 0;
@@ -15394,7 +15397,7 @@
           syncPushState(true);
         }
         let vampTxt = '';
-        if (p.vampiricHeal && r.dmg > 0) {
+        if (p.vampiricHeal && r.dmg > 0 && !(state.buffs || []).some(b => b && (b.chave === 'corta_cura' || /corta[\s_-]*cura/i.test((b.texto || '') + ' ' + (b.chave || ''))))) {
           const curaVamp = Math.floor(r.dmg / 2);
           if (curaVamp > 0) {
             const hpCurEl = document.getElementById('hp-cur');
