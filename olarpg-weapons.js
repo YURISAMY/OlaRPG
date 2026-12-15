@@ -352,14 +352,14 @@
       dano: '1d12',
       attr: 'for',
       bAtk: 0,
-      skillLabel: '2M · Alcance 3b · Oportunidade ao aproximar (3🟡)',
+      skillLabel: '2M · Alcance 2b · Oportunidade ao aproximar (3🟡)',
       skill: {
         name: 'Interceptar Aproximação',
         custoText: '3🟡',
         custoVal: 3,
         recurso: 'st',
         tipo: 'rapida',
-        desc: 'Quando um inimigo à sua frente se aproximar, realiza um ataque de oportunidade por 3🟡 (alcance 3 blocos).',
+        desc: 'Quando um inimigo à sua frente se aproximar, realiza um ataque de oportunidade por 3🟡 (alcance 2 blocos).',
         action: 'attack_custom',
         attackCostSt: 3,
         attackTag: 'Oportunidade'
@@ -651,10 +651,35 @@
     return null;
   }
 
+  function getWeaponRange(weaponDef, customSk) {
+    if (customSk && customSk.attackRange != null) return customSk.attackRange;
+    if (customSk && customSk.attackTag) {
+      var mTag = String(customSk.attackTag).match(/(\d+)\s*b/i);
+      if (mTag) return parseInt(mTag[1], 10);
+    }
+    if (customSk && customSk.desc) {
+      var mSk = String(customSk.desc).match(/(\d+)\s*blocos?/i);
+      if (mSk) return parseInt(mSk[1], 10);
+    }
+    if (!weaponDef) return 1;
+    if (weaponDef.range != null) return weaponDef.range;
+    if (weaponDef.id === 'arco-do-cacador-eterno') return 15;
+    var lbl = String(weaponDef.skillLabel || '');
+    // Evita confundir "Arremessável (4 blocos)" da Faca (corpo-a-corpo = 1) ou "Puxar alvo 3b" do Machado Grande
+    if (/^alcance\s+(\d+)\s*b/i.test(lbl) || /·\s*alcance\s+(\d+)\s*b/i.test(lbl)) {
+      var mLbl = lbl.match(/alcance\s+(\d+)\s*b/i);
+      if (mLbl) return parseInt(mLbl[1], 10);
+    }
+    if (/funda/i.test(weaponDef.id || '')) return 10;
+    if (/dardos/i.test(weaponDef.id || '')) return 4;
+    return 1;
+  }
+
   root.OLARPG_WEAPONS = WEAPONS;
   root.OlaWeapons = {
     list: WEAPONS,
     find: findWeapon,
+    getRange: getWeaponRange,
     normName: normName
   };
 })(typeof window !== 'undefined' ? window : this);

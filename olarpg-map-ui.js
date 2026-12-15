@@ -1,0 +1,1393 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   OlaRPG — Interface Visual do Mapa Tático (VTT Estilo Owlbear)
+   - Importação de imagem (upload local comprimido <= 350 KB ou URL HTTPS)
+   - Grid configurável desenhado POR CIMA da imagem (cellPx, offsetX, offsetY, opacidade)
+   - Modo de Calibração Visual 3×3 (arraste um quadrado 3×3 sobre o mapa)
+   - Pan / Zoom suave + Tokens sincronizados (1×1 a 4×4, equipe, HP, oculto, movimento 6/6)
+   - Assets isolados em mapAssets/{code}/{mapId} (fora de sessions/{code})
+   ═══════════════════════════════════════════════════════════════════════════ */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) {
+    module.exports = factory();
+  } else {
+    root.OlaRPGMapUI = factory();
+  }
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  var MAX_ASSET_BYTES = 1536 * 1024; // 1.5 MB (alta nitidez até 3072px, seguro para Firebase Spark)
+  var DEFAULT_CELL_PX = 48;
+
+  /**
+   * Calcula cellPx, offsetX, offsetY, cols e rows a partir de um retângulo 3×3
+   * desenhado em coordenadas da imagem.
+   */
+  function calibrateFrom3x3Rect(rect, imgWidth, imgHeight) {
+    var x = Math.min(rect.x1, rect.x2);
+    var y = Math.min(rect.y1, rect.y2);
+    var w = Math.abs(rect.x2 - rect.x1);
+    var h = Math.abs(rect.y2 - rect.y1);
+    var cellPx = Math.max(12, Math.round(((w / 3) + (h / 3)) / 2));
+    var offsetX = Math.round(((x % cellPx) + cellPx) % cellPx);
+    var offsetY = Math.round(((y % cellPx) + cellPx) % cellPx);
+    var iw = Math.max(cellPx * 4, Math.round(imgWidth || (cellPx * 20)));
+    var ih = Math.max(cellPx * 4, Math.round(imgHeight || (cellPx * 15)));
+    var cols = Math.max(4, Math.floor((iw - offsetX) / cellPx));
+    var rows = Math.max(4, Math.floor((ih - offsetY) / cellPx));
+    return { cellPx: cellPx, offsetX: offsetX, offsetY: offsetY, cols: cols, rows: rows };
+  }
+
+  /**
+   * Comprime uma imagem local (File/Blob) via canvas offscreen para <= 350 KB (WebP/JPEG).
+   */
+  function compressImageFile(file, callback) {
+    var reader = new FileReader();
+    reader.onerror = function () { callback(new Error('Falha ao ler arquivo de imagem.')); };
+    reader.onload = function (ev) {
+      var img = new Image();
+      img.onerror = function () { callback(new Error('Formato de imagem inválido.')); };
+      img.onload = function () {
+        var maxSide = 3072;
+        var w = img.naturalWidth || img.width;
+        var h = img.naturalHeight || img.height;
+        if (w > maxSide || h > maxSide) {
+          var ratio = Math.min(maxSide / w, maxSide / h);
+          w = Math.round(w * ratio);
+          h = Math.round(h * ratio);
+        }
+        var off = document.createElement('canvas');
+        var octx = off.getContext('2d');
+        var mime = 'image/webp';
+        var quality = 0.90;
+        var dataUrl = '';
+
+        for (var attempt = 0; attempt < 7; attempt++) {
+          off.width = w;
+          off.height = h;
+          octx.clearRect(0, 0, w, h);
+          octx.drawImage(img, 0, 0, w, h);
+          dataUrl = off.toDataURL(mime, quality);
+          if (dataUrl.indexOf('data:image/webp') !== 0) {
+            mime = 'image/jpeg';
+            dataUrl = off.toDataURL(mime, quality);
+          }
+          var estBytes = Math.round((dataUrl.length - dataUrl.indexOf(',') - 1) * 0.75);
+          if (estBytes <= MAX_ASSET_BYTES) {
+            callback(null, { dataUrl: dataUrl, mime: mime, width: w, height: h, bytes: estBytes });
+            return;
+          }
+          if (quality > 0.45) {
+            quality -= 0.12;
+          } else {
+            w = Math.round(w * 0.8);
+            h = Math.round(h * 0.8);
+          }
+        }
+        var finalBytes = Math.round((dataUrl.length - dataUrl.indexOf(',') - 1) * 0.75);
+        callback(null, { dataUrl: dataUrl, mime: mime, width: w, height: h, bytes: finalBytes });
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  /**
+   * Monta o controlador do Mapa Tático no container informado.
+   * opts: {
+   *   container: HTMLElement,
+   *   role: 'gm' | 'player',
+   *   getSessionCode: () => string,
+   *   getPlayers: () => Object,
+   *   getMonsters: () => Array,
+   *   getActiveTurnKey: () => string | null,
+   *   onToast?: (html) => void
+   * }
+   */
+  function mount(opts) {
+    opts = opts || {};
+    var container = opts.container;
+    if (!container) return null;
+
+    var isGM = opts.role !== 'player';
+    var S = window.OlaRPGSession;
+    var M = window.OlaRPGMap;
+
+    function getMyPlayerId() {
+      return typeof opts.getPlayerId === 'function' ? String(opts.getPlayerId() || '') : '';
+    }
+
+    function canControlToken(tok) {
+      if (!tok) return false;
+      if (isGM) return true;
+      var myId = getMyPlayerId();
+      if (!myId) return false;
+      return (tok.kind === 'player' && String(tok.refId) === myId) ||
+             (tok.ownerId != null && String(tok.ownerId) === myId);
+    }
+
+    function notifyMoveForMyToken() {
+      if (typeof opts.onMoveChange !== 'function') return;
+      var myId = getMyPlayerId();
+      if (!myId) return;
+      var myTok = state.tokens && state.tokens['player:' + myId];
+      if (myTok) {
+        opts.onMoveChange(myTok.moveLeft != null ? myTok.moveLeft : (M ? M.DEFAULT_MOVE_BLOCKS : 6), myTok);
+      } else {
+        opts.onMoveChange(null, null);
+      }
+    }
+
+    var state = {
+      enabled: false,
+      mapId: null,
+      imgWidth: 1200,
+      imgHeight: 800,
+      cols: 24,
+      rows: 16,
+      cellPx: DEFAULT_CELL_PX,
+      offsetX: 0,
+      offsetY: 0,
+      gridVisible: true,
+      gridOpacity: 0.42,
+      gridColor: '#f3c358',
+      tokens: {} // { tokenId: { id, kind, refId, name, x, y, footprint, equipe, moveLeft, hidden, color } }
+    };
+
+    var assetCache = {}; // { mapId: HTMLImageElement }
+    var activeImage = null;
+    var activeImageId = null;
+
+    // Camera (pan & zoom)
+    var cam = { x: 24, y: 24, zoom: 1 };
+
+    // Interaction state
+    var tool = 'select'; // 'select' | 'pan' | 'calibrate3x3'
+    var selectedTokenId = null;
+    var draggingToken = null;
+    var draggingPan = null;
+    var calibRect = null; // { x1, y1, x2, y2 } em coords da imagem
+    var spaceDown = false;
+    var gmFreedom = false; // "Liberdade do Mestre": ignora travas de alcance/colisão para o GM
+    var targeting = null; // { mode:'single'|'area', casterTokenId?, maxRange, area, origem, mec, label, onConfirm, onCancel, preview }
+
+    // Firebase refs
+    var currentCode = '';
+    var mapRef = null;
+
+    function toast(msg) {
+      if (typeof opts.onToast === 'function') opts.onToast(msg);
+    }
+
+    // ── RENDER SHELL UI ──
+    container.classList.remove('shield-map-stage');
+    container.className = isGM ? 'vtt-root' : 'vtt-root vtt-player-mode';
+    container.style.display = 'none';
+    container.innerHTML =
+      (isGM ? (
+        '<div class="vtt-toolbar">' +
+          '<label class="vtt-toggle" title="Quando ativo, os jogadores passam a ver o Mapa Tático na Ficha">' +
+            '<input type="checkbox" id="vtt-enabled-chk"> <span>🗺️ Mapa ativo para mesa</span>' +
+          '</label>' +
+          '<label class="vtt-toggle vtt-freedom-toggle" title="Quando ativo, libera o Mestre de travas de alcance e colisão no mapa">' +
+            '<input type="checkbox" id="vtt-gm-freedom-chk"> <span>🔓 Liberdade do Mestre</span>' +
+          '</label>' +
+          '<label class="vtt-btn vtt-file-btn" title="Importar imagem do seu PC (alta nitidez WebP <= 1.5 MB / 3072px)">' +
+            '🖼️ Importar Imagem<input type="file" id="vtt-file-input" accept="image/*" style="display:none;">' +
+          '</label>' +
+          '<button type="button" class="vtt-btn" id="vtt-url-btn" title="Colar link HTTPS de uma imagem de mapa">🔗 URL</button>' +
+          '<button type="button" class="vtt-btn" id="vtt-calib-btn" title="Arraste um quadrado cobrindo 3×3 blocos do mapa importado para alinhar o grid automaticamente">📐 Calibrar 3×3</button>' +
+          '<button type="button" class="vtt-btn" id="vtt-sync-tokens-btn" title="Colocar jogadores conectados e criaturas em combate no mapa">👥 Sincronizar Tokens</button>' +
+          '<button type="button" class="vtt-btn" id="vtt-reset-move-btn" title="Restaurar movimento (6/6) de todos os tokens">👣 6/6 Todos</button>' +
+          '<button type="button" class="vtt-btn active" id="vtt-tool-select" title="Selecionar e arrastar tokens">🖱️ Mover</button>' +
+          '<button type="button" class="vtt-btn" id="vtt-tool-pan" title="Arrastar a câmera do mapa (ou segure Espaço)">✋ Câmera</button>' +
+          '<button type="button" class="vtt-btn" id="vtt-fit-btn" title="Centralizar e ajustar zoom">⛶ Ajustar</button>' +
+        '</div>' +
+        '<div class="vtt-gridbar">' +
+          '<label><span>Grid</span><input type="checkbox" id="vtt-grid-vis" checked></label>' +
+          '<label><span>Tam. célula (px)</span><input type="number" id="vtt-cell-px" min="12" max="240" value="48" style="width:62px;"></label>' +
+          '<label><span>Offset X</span><input type="number" id="vtt-off-x" min="-200" max="200" value="0" style="width:56px;"></label>' +
+          '<label><span>Offset Y</span><input type="number" id="vtt-off-y" min="-200" max="200" value="0" style="width:56px;"></label>' +
+          '<label><span>Opacidade</span><input type="range" id="vtt-grid-op" min="0" max="100" value="42" style="width:74px;"></label>' +
+          '<label><span>Cor</span><input type="color" id="vtt-grid-col" value="#f3c358" style="width:28px;height:22px;padding:0;border:none;"></label>' +
+          '<span class="vtt-status-pill" id="vtt-status-pill">Pronto · 24×16 blocos</span>' +
+        '</div>'
+      ) : '') +
+      '<div class="vtt-body">' +
+        '<div class="vtt-canvas-host" id="vtt-canvas-host">' +
+          '<canvas id="vtt-canvas"></canvas>' +
+          (!isGM ? (
+            '<div class="vtt-player-float-bar">' +
+              '<button type="button" class="vtt-btn active" id="vtt-tool-select" title="Arrastar seu token (gasta movimento 6/6)">🖱️ Mover</button>' +
+              '<button type="button" class="vtt-btn" id="vtt-tool-pan" title="Arrastar a câmera (ou botão direito / Espaço)">✋ Câmera</button>' +
+              '<button type="button" class="vtt-btn" id="vtt-fit-btn" title="Enquadrar mapa">⛶</button>' +
+            '</div>'
+          ) : '') +
+          '<div class="vtt-calib-banner" id="vtt-calib-banner" style="display:none;">' +
+            '📐 <strong>Modo Calibração 3×3:</strong> clique e arraste um retângulo cobrindo exatamente <strong>3×3 quadrados</strong> do mapa importado. (ESC cancela)' +
+          '</div>' +
+          '<div class="vtt-target-banner" id="vtt-target-banner" style="display:none;">' +
+            '<span id="vtt-target-banner-txt">🎯 Selecione o alvo no mapa</span>' +
+            '<button type="button" class="vtt-mini" id="vtt-target-cancel-btn">✕ Cancelar (ESC)</button>' +
+          '</div>' +
+        '</div>' +
+        (isGM ? (
+          '<aside class="vtt-side" id="vtt-side">' +
+            '<div class="vtt-side-head"><span>Tokens no Mapa</span><span id="vtt-tok-count">0</span></div>' +
+            '<div class="vtt-side-list" id="vtt-tok-list"></div>' +
+            '<div class="vtt-inspector-wrap" id="vtt-inspector-wrap">' +
+              '<div class="vtt-side-head"><span>📋 Ficha de Combate</span></div>' +
+              '<div class="vtt-inspector-body" id="vtt-inspector-body">' +
+                '<div style="font-size:11px;opacity:0.6;padding:8px;">Clique em um token no mapa ou na lista acima para ver HP, atributos e usar skills.</div>' +
+              '</div>' +
+            '</div>' +
+          '</aside>'
+        ) : '') +
+      '</div>';
+
+    injectStylesOnce();
+
+    var canvasHost = container.querySelector('#vtt-canvas-host');
+    var canvas = container.querySelector('#vtt-canvas');
+    var ctx = canvas.getContext('2d');
+    var calibBanner = container.querySelector('#vtt-calib-banner');
+    var targetBanner = container.querySelector('#vtt-target-banner');
+    var targetBannerTxt = container.querySelector('#vtt-target-banner-txt');
+    var statusPill = container.querySelector('#vtt-status-pill');
+
+    function injectStylesOnce() {
+      if (document.getElementById('olarpg-vtt-styles')) return;
+      var st = document.createElement('style');
+      st.id = 'olarpg-vtt-styles';
+      st.textContent =
+        '.vtt-root{max-width:1680px;margin:8px auto;background:#0e1119;border:1px solid rgba(201,146,26,0.32);border-radius:10px;overflow:hidden;flex-direction:column;height:calc(100vh - 185px);min-height:540px;}' +
+        '.vtt-root.active{display:flex !important;}' +
+        '.vtt-toolbar,.vtt-gridbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;background:#131724;border-bottom:1px solid rgba(201,146,26,0.2);font-size:12px;color:#efe5d0;}' +
+        '.vtt-gridbar{background:#0f131e;padding:6px 12px;gap:12px;}' +
+        '.vtt-gridbar label{display:inline-flex;align-items:center;gap:5px;color:rgba(239,229,208,0.8);}' +
+        '.vtt-gridbar input[type="number"]{background:#090c12;color:#f5ead6;border:1px solid rgba(201,146,26,0.35);border-radius:5px;padding:2px 5px;font-size:12px;}' +
+        '.vtt-btn{background:#1b2133;color:#f5ead6;border:1px solid rgba(201,146,26,0.35);border-radius:6px;padding:5px 10px;font-size:12px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;}' +
+        '.vtt-btn:hover{border-color:#f3c358;background:#242c44;}' +
+        '.vtt-btn.active{background:rgba(201,146,26,0.28);border-color:#f3c358;color:#fff4d2;font-weight:700;}' +
+        '.vtt-toggle{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:6px;border:1px solid rgba(74,222,128,0.4);background:rgba(20,83,45,0.25);cursor:pointer;font-weight:600;color:#bbf7d0;}' +
+        '.vtt-freedom-toggle{border-color:rgba(251,191,36,0.45);background:rgba(120,53,15,0.28);color:#fde68a;}' +
+        '.vtt-status-pill{margin-left:auto;font-size:11px;color:#f3c358;opacity:0.85;}' +
+        '.vtt-body{display:flex;flex:1;min-height:0;position:relative;}' +
+        '.vtt-canvas-host{flex:1;position:relative;overflow:hidden;background:#080a0f;}' +
+        '.vtt-canvas-host canvas{display:block;width:100%;height:100%;}' +
+        '.vtt-calib-banner{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:rgba(15,23,42,0.92);border:1px solid #f3c358;color:#fef3c7;padding:8px 14px;border-radius:8px;font-size:12px;pointer-events:none;box-shadow:0 6px 24px rgba(0,0,0,0.6);}' +
+        '.vtt-side{width:315px;background:#111521;border-left:1px solid rgba(201,146,26,0.22);display:flex;flex-direction:column;min-height:0;}' +
+        '.vtt-side-head{display:flex;justify-content:space-between;align-items:center;padding:7px 10px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#f3c358;border-bottom:1px solid rgba(255,255,255,0.08);background:rgba(0,0,0,0.2);flex-shrink:0;}' +
+        '.vtt-side-list{max-height:32%;overflow-y:auto;padding:7px;display:flex;flex-direction:column;gap:5px;flex-shrink:0;}' +
+        '.vtt-inspector-wrap{flex:1;min-height:0;display:flex;flex-direction:column;border-top:1px solid rgba(201,146,26,0.32);background:#0d1019;}' +
+        '.vtt-inspector-body{flex:1;overflow-y:auto;padding:9px;font-size:12px;color:#efe5d0;}' +
+        '.vtt-insp-head{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px;}' +
+        '.vtt-insp-name{font-family:Cinzel,serif;font-weight:700;font-size:14px;color:#f3c358;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}' +
+        '.vtt-insp-meta{display:flex;flex-wrap:wrap;gap:6px;font-size:11px;margin-bottom:8px;opacity:0.9;}' +
+        '.vtt-insp-stat{margin-bottom:6px;}' +
+        '.vtt-insp-stat-top{display:flex;align-items:center;justify-content:space-between;font-size:11px;margin-bottom:2px;}' +
+        '.vtt-insp-stat-btns{display:flex;gap:3px;align-items:center;}' +
+        '.vtt-insp-bar{height:5px;border-radius:3px;background:rgba(255,255,255,0.1);overflow:hidden;}' +
+        '.vtt-insp-fill{height:100%;transition:width 0.18s ease;}' +
+        '.vtt-insp-attrs{display:grid;grid-template-columns:repeat(6,1fr);gap:3px;margin:7px 0;text-align:center;font-size:10px;}' +
+        '.vtt-insp-attr{background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:4px;padding:3px 2px;}' +
+        '.vtt-insp-skills{display:flex;flex-direction:column;gap:5px;margin-top:8px;}' +
+        '.vtt-insp-skill-btn{text-align:left;background:rgba(201,146,26,0.1);border:1px solid rgba(201,146,26,0.35);color:#f5ead6;border-radius:6px;padding:6px 8px;cursor:pointer;font-size:11px;transition:all 0.15s;}' +
+        '.vtt-insp-skill-btn:hover{background:rgba(201,146,26,0.24);border-color:#f3c358;}' +
+        '.vtt-tok-row{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 8px;border-radius:6px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);font-size:12px;cursor:pointer;}' +
+        '.vtt-tok-row.sel{border-color:#f3c358;background:rgba(201,146,26,0.14);}' +
+        '.vtt-tok-actions{display:flex;gap:4px;}' +
+        '.vtt-mini{background:rgba(0,0,0,0.35);color:#e5dcc5;border:1px solid rgba(255,255,255,0.16);border-radius:4px;padding:2px 5px;font-size:11px;cursor:pointer;}' +
+        '.vtt-mini:hover{border-color:#f3c358;}' +
+        '.vtt-root.vtt-player-mode{max-width:none;margin:0;border:none;border-radius:0;height:100%;min-height:0;}' +
+        '.vtt-player-float-bar{position:absolute;top:12px;right:14px;display:flex;gap:6px;background:rgba(12,15,24,0.86);border:1px solid rgba(201,146,26,0.4);padding:5px 7px;border-radius:8px;backdrop-filter:blur(6px);z-index:5;}' +
+        '.vtt-target-banner{position:absolute;top:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:rgba(15,23,42,0.94);border:1px solid #f59e0b;color:#fef3c7;padding:7px 12px;border-radius:8px;font-size:12px;box-shadow:0 6px 24px rgba(0,0,0,0.65);z-index:6;}';
+      document.head.appendChild(st);
+    }
+
+    function resizeCanvas() {
+      var rect = canvasHost.getBoundingClientRect();
+      var w = Math.max(320, Math.floor(rect.width));
+      var h = Math.max(260, Math.floor(rect.height));
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+      }
+      draw();
+    }
+
+    function screenToWorld(sx, sy) {
+      return {
+        x: (sx - cam.x) / cam.zoom,
+        y: (sy - cam.y) / cam.zoom
+      };
+    }
+
+    function worldToGrid(wx, wy) {
+      return {
+        x: (wx - state.offsetX) / state.cellPx,
+        y: (wy - state.offsetY) / state.cellPx
+      };
+    }
+
+    function fitToScreen() {
+      var rect = canvasHost.getBoundingClientRect();
+      var cw = Math.max(320, rect.width);
+      var ch = Math.max(260, rect.height);
+      var mapW = activeImage ? state.imgWidth : (state.cols * state.cellPx);
+      var mapH = activeImage ? state.imgHeight : (state.rows * state.cellPx);
+      var z = Math.min((cw - 40) / mapW, (ch - 40) / mapH);
+      cam.zoom = Math.max(0.2, Math.min(2.5, z));
+      cam.x = Math.round((cw - mapW * cam.zoom) / 2);
+      cam.y = Math.round((ch - mapH * cam.zoom) / 2);
+      draw();
+    }
+
+    function updateStatusPill() {
+      if (!statusPill) return;
+      statusPill.textContent =
+        (activeImage ? '🖼️ Mapa carregado' : 'Sem imagem') +
+        ' · ' + state.cols + '×' + state.rows + ' blocos (' + state.cellPx + 'px)';
+    }
+
+    function syncInputsFromState() {
+      var chk = container.querySelector('#vtt-enabled-chk');
+      var gv = container.querySelector('#vtt-grid-vis');
+      var cp = container.querySelector('#vtt-cell-px');
+      var ox = container.querySelector('#vtt-off-x');
+      var oy = container.querySelector('#vtt-off-y');
+      var op = container.querySelector('#vtt-grid-op');
+      var col = container.querySelector('#vtt-grid-col');
+      if (chk) chk.checked = !!state.enabled;
+      if (gv) gv.checked = state.gridVisible !== false;
+      if (cp) cp.value = state.cellPx;
+      if (ox) ox.value = state.offsetX;
+      if (oy) oy.value = state.offsetY;
+      if (op) op.value = Math.round((state.gridOpacity != null ? state.gridOpacity : 0.42) * 100);
+      if (col) col.value = state.gridColor || '#f3c358';
+      updateStatusPill();
+    }
+
+    var _metaPushTimer = null;
+    function pushMapMetaToFirebase(immediate) {
+      if (!isGM || !mapRef) return;
+      var doPush = function () {
+        _metaPushTimer = null;
+        if (!mapRef) return;
+        var resolvedMapId = state.mapId || activeImageId || null;
+        var payload = {
+          enabled: !!state.enabled,
+          imgWidth: state.imgWidth,
+          imgHeight: state.imgHeight,
+          cols: state.cols,
+          rows: state.rows,
+          cellPx: state.cellPx,
+          offsetX: state.offsetX,
+          offsetY: state.offsetY,
+          gridVisible: state.gridVisible !== false,
+          gridOpacity: state.gridOpacity,
+          gridColor: state.gridColor,
+          updatedAt: Date.now()
+        };
+        if (resolvedMapId) payload.mapId = resolvedMapId;
+        mapRef.update(payload);
+      };
+      if (immediate) {
+        if (_metaPushTimer) { clearTimeout(_metaPushTimer); _metaPushTimer = null; }
+        doPush();
+      } else {
+        if (_metaPushTimer) clearTimeout(_metaPushTimer);
+        _metaPushTimer = setTimeout(doPush, 120);
+      }
+    }
+
+    function pushTokensToFirebase() {
+      if (!isGM || !mapRef) return;
+      mapRef.child('tokens').set(state.tokens || {});
+    }
+
+    function loadMapAsset(mapId) {
+      if (!mapId) {
+        activeImage = null;
+        activeImageId = null;
+        updateStatusPill();
+        draw();
+        return;
+      }
+      if (activeImageId === mapId && activeImage) return;
+      if (assetCache[mapId]) {
+        activeImage = assetCache[mapId];
+        activeImageId = mapId;
+        updateStatusPill();
+        draw();
+        return;
+      }
+      if (!S || !currentCode) return;
+
+      function applyAssetPayload(val) {
+        if (!val || !val.dataUrl) return false;
+        var img = new Image();
+        if (!/^data:/i.test(val.dataUrl)) img.crossOrigin = 'anonymous';
+        img.onload = function () {
+          assetCache[mapId] = img;
+          activeImage = img;
+          activeImageId = mapId;
+          state.imgWidth = val.width || img.naturalWidth;
+          state.imgHeight = val.height || img.naturalHeight;
+          updateStatusPill();
+          fitToScreen();
+        };
+        img.src = val.dataUrl;
+        return true;
+      }
+
+      function tryFallbackRef() {
+        var fbRef = S.getSessionRef(currentCode, 'mapAssetStore/' + mapId);
+        if (!fbRef) return;
+        fbRef.once('value', function (snap) {
+          applyAssetPayload(snap.val());
+        });
+      }
+
+      var assetRef = S.getMapAssetRef(currentCode, mapId);
+      if (!assetRef) { tryFallbackRef(); return; }
+      assetRef.once('value', function (snap) {
+        if (!applyAssetPayload(snap.val())) {
+          tryFallbackRef();
+        }
+      }, function () {
+        // Se regras do Firebase só liberam sessions/*, lê do fallback isolado sessions/{code}/mapAssetStore/{mapId}
+        tryFallbackRef();
+      });
+    }
+
+    function applyImportedImage(dataUrl, mime, width, height, bytesLabel) {
+      var prevMapId = state.mapId || activeImageId || null;
+      var mapId = 'map_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+      var img = new Image();
+      if (!/^data:/i.test(dataUrl)) img.crossOrigin = 'anonymous';
+      img.onload = function () {
+        var w = width || img.naturalWidth || 1200;
+        var h = height || img.naturalHeight || 800;
+        assetCache[mapId] = img;
+        activeImage = img;
+        activeImageId = mapId;
+        state.mapId = mapId;
+        state.imgWidth = w;
+        state.imgHeight = h;
+        state.offsetX = 0;
+        state.offsetY = 0;
+        state.cols = Math.max(4, Math.floor(w / state.cellPx));
+        state.rows = Math.max(4, Math.floor(h / state.cellPx));
+        syncInputsFromState();
+        fitToScreen();
+
+        // Salva imagem ISOLADA em mapAssets/{code}/{mapId}; se bloqueado por regra RTDB, cai para sessions/{code}/mapAssetStore/{mapId}
+        if (S && currentCode) {
+          var assetPayload = {
+            mime: mime || 'image/webp',
+            dataUrl: dataUrl,
+            width: w,
+            height: h,
+            updatedAt: Date.now()
+          };
+          var cleanupOld = function () {
+            if (!prevMapId || prevMapId === mapId) return;
+            var oldMain = S.getMapAssetRef(currentCode, prevMapId);
+            if (oldMain) oldMain.remove().catch(function () {});
+            var oldFb = S.getSessionRef(currentCode, 'mapAssetStore/' + prevMapId);
+            if (oldFb) oldFb.remove().catch(function () {});
+          };
+          var assetRef = S.getMapAssetRef(currentCode, mapId);
+          var saveFallback = function () {
+            var fbRef = S.getSessionRef(currentCode, 'mapAssetStore/' + mapId);
+            if (fbRef) fbRef.set(assetPayload).then(function () { pushMapMetaToFirebase(true); cleanupOld(); }).catch(function () {});
+          };
+          if (assetRef) {
+            assetRef.set(assetPayload).then(function () {
+              pushMapMetaToFirebase(true);
+              cleanupOld();
+            }).catch(function () {
+              saveFallback();
+            });
+          } else {
+            saveFallback();
+          }
+        }
+        toast('🖼️ Mapa importado (' + w + '×' + h + (bytesLabel ? ', ' + bytesLabel : '') + '). Use <strong>📐 Calibrar 3×3</strong> para alinhar o grid!');
+      };
+      img.onerror = function () {
+        toast('❌ Não foi possível carregar essa imagem.');
+      };
+      img.src = dataUrl;
+    }
+
+    function setTool(nextTool) {
+      tool = nextTool;
+      calibRect = null;
+      var bSel = container.querySelector('#vtt-tool-select');
+      var bPan = container.querySelector('#vtt-tool-pan');
+      var bCal = container.querySelector('#vtt-calib-btn');
+      if (bSel) bSel.classList.toggle('active', tool === 'select');
+      if (bPan) bPan.classList.toggle('active', tool === 'pan');
+      if (bCal) bCal.classList.toggle('active', tool === 'calibrate3x3');
+      if (calibBanner) calibBanner.style.display = tool === 'calibrate3x3' ? 'block' : 'none';
+      canvas.style.cursor = tool === 'pan' ? 'grab' : (tool === 'calibrate3x3' ? 'crosshair' : 'default');
+      draw();
+    }
+
+    function syncTokensFromEncounter() {
+      var players = (typeof opts.getPlayers === 'function' ? opts.getPlayers() : {}) || {};
+      var monsters = (typeof opts.getMonsters === 'function' ? opts.getMonsters() : []) || [];
+      var tokens = state.tokens || {};
+      var added = 0;
+      var pIdx = 0;
+      Object.keys(players).forEach(function (pid) {
+        var p = players[pid];
+        if (!p) return;
+        var tid = 'player:' + pid;
+        var eq = S ? S.normalizeEquipe(p.equipe, 'player') : 'jogadores';
+        if (!tokens[tid]) {
+          var pPrefX = 1 + (pIdx % 6);
+          var pPrefY = 1 + Math.floor(pIdx / 6);
+          var pSpot = M ? M.findFreeSpot(1, pPrefX, pPrefY, tokens, { cols: state.cols, rows: state.rows }) : { x: pPrefX, y: pPrefY };
+          tokens[tid] = {
+            id: tid, kind: 'player', refId: pid,
+            name: p.name || 'Jogador',
+            x: pSpot.x, y: pSpot.y,
+            footprint: 1, equipe: eq,
+            moveLeft: M ? M.DEFAULT_MOVE_BLOCKS : 6,
+            hidden: false, color: '#38bdf8'
+          };
+          added++;
+        } else {
+          tokens[tid].name = p.name || tokens[tid].name;
+          tokens[tid].equipe = eq;
+        }
+        pIdx++;
+      });
+
+      monsters.forEach(function (m, mIdx) {
+        if (!m || !m.id) return;
+        var tid = 'monster:' + m.id;
+        var eq = S ? S.normalizeEquipe(m.equipe, 'monster') : 'inimigos';
+        var fp = m.footprint || (S ? S.parseMonsterSize(m.size || m.subtitle || '').blocks : 1);
+        if (!tokens[tid]) {
+          var mPrefX = Math.max(0, Math.min(state.cols - fp, 8 + ((mIdx * 2) % Math.max(1, state.cols - 9))));
+          var mPrefY = Math.max(0, Math.min(state.rows - fp, 2 + Math.floor(mIdx / 3) * 2));
+          var mSpot = M ? M.findFreeSpot(fp, mPrefX, mPrefY, tokens, { cols: state.cols, rows: state.rows }) : { x: mPrefX, y: mPrefY };
+          tokens[tid] = {
+            id: tid, kind: 'monster', refId: String(m.id),
+            name: m.displayName || m.name || 'Monstro',
+            x: mSpot.x, y: mSpot.y,
+            footprint: fp, equipe: eq,
+            moveLeft: M ? M.DEFAULT_MOVE_BLOCKS : 6,
+            hidden: false, color: '#f87171'
+          };
+          added++;
+        } else {
+          tokens[tid].name = m.displayName || m.name || tokens[tid].name;
+          tokens[tid].equipe = eq;
+          tokens[tid].footprint = fp;
+        }
+      });
+
+      state.tokens = tokens;
+      pushTokensToFirebase();
+      renderTokenSideList();
+      draw();
+      toast('👥 Tokens sincronizados no mapa (' + Object.keys(tokens).length + ' no total' + (added ? ', +' + added + ' novos' : '') + ').');
+    }
+
+    function getLiveStatsForToken(tok) {
+      if (tok.kind === 'player') {
+        var players = (typeof opts.getPlayers === 'function' ? opts.getPlayers() : {}) || {};
+        var p = players[tok.refId];
+        if (p) return { hp: p.hpCur != null ? p.hpCur : 0, maxHp: p.hpMax != null ? p.hpMax : 1 };
+      } else if (tok.kind === 'monster') {
+        var monsters = (typeof opts.getMonsters === 'function' ? opts.getMonsters() : []) || [];
+        var m = monsters.find(function (x) { return x && String(x.id) === String(tok.refId); });
+        if (m) return { hp: m.hp != null ? m.hp : 0, maxHp: m.maxHp != null ? m.maxHp : 1 };
+      }
+      return null;
+    }
+
+    function refreshInspector() {
+      if (!isGM) return;
+      var body = container.querySelector('#vtt-inspector-body');
+      if (!body) return;
+      var tok = selectedTokenId && state.tokens ? state.tokens[selectedTokenId] : null;
+      if (!tok) {
+        body.innerHTML = '<div style="font-size:11px;opacity:0.6;padding:8px;">Clique em um token no mapa ou na lista acima para ver HP, atributos e usar skills.</div>';
+        return;
+      }
+      if (typeof opts.renderInspector === 'function') {
+        opts.renderInspector(tok, body);
+      }
+    }
+
+    function renderTokenSideList() {
+      var listEl = container.querySelector('#vtt-tok-list');
+      var countEl = container.querySelector('#vtt-tok-count');
+      if (!listEl) return;
+      var arr = Object.keys(state.tokens || {}).map(function (k) { return state.tokens[k]; }).filter(Boolean);
+      if (countEl) countEl.textContent = String(arr.length);
+      if (!arr.length) {
+        listEl.innerHTML = '<div style="font-size:11px;opacity:0.6;padding:8px;">Clique em <strong>👥 Sincronizar Tokens</strong> para colocar jogadores e criaturas no mapa.</div>';
+        return;
+      }
+      listEl.innerHTML = arr.map(function (t) {
+        var meta = S ? S.equipeMeta(t.equipe, t.kind) : { color: '#fff', icon: '●' };
+        var fpTxt = t.footprint > 1 ? ' (' + t.footprint + '×' + t.footprint + ')' : '';
+        return '<div class="vtt-tok-row' + (selectedTokenId === t.id ? ' sel' : '') + '" data-tid="' + t.id + '">' +
+          '<div style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' +
+            '<span style="color:' + meta.color + ';">' + meta.icon + '</span> ' +
+            '<strong>' + t.name + '</strong>' + fpTxt +
+            '<div style="font-size:10px;opacity:0.65;">(' + t.x + ',' + t.y + ') · 👣 ' + (t.moveLeft != null ? t.moveLeft : 6) + '/6' + (t.hidden ? ' · oculto' : '') + '</div>' +
+          '</div>' +
+          '<div class="vtt-tok-actions">' +
+            '<button type="button" class="vtt-mini" data-act="hide" data-tid="' + t.id + '" title="Ocultar/Mostrar para jogadores">' + (t.hidden ? '🙈' : '👁️') + '</button>' +
+            '<button type="button" class="vtt-mini" data-act="del" data-tid="' + t.id + '" title="Remover do mapa">✕</button>' +
+          '</div>' +
+        '</div>';
+      }).join('');
+      refreshInspector();
+    }
+
+    function draw() {
+      if (!ctx) return;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      ctx.save();
+      ctx.translate(cam.x, cam.y);
+      ctx.scale(cam.zoom, cam.zoom);
+
+      var mapW = activeImage ? state.imgWidth : (state.cols * state.cellPx);
+      var mapH = activeImage ? state.imgHeight : (state.rows * state.cellPx);
+
+      // 1. Fundo / Imagem do mapa
+      if (activeImage) {
+        ctx.drawImage(activeImage, 0, 0, state.imgWidth, state.imgHeight);
+      } else {
+        ctx.fillStyle = '#111622';
+        ctx.fillRect(0, 0, mapW, mapH);
+      }
+
+      // 2. Grid desenhado POR CIMA da imagem (estilo Owlbear)
+      if (state.gridVisible !== false) {
+        ctx.save();
+        ctx.strokeStyle = state.gridColor || '#f3c358';
+        ctx.globalAlpha = state.gridOpacity != null ? state.gridOpacity : 0.42;
+        ctx.lineWidth = Math.max(1 / cam.zoom, 0.8);
+
+        var startX = state.offsetX;
+        var startY = state.offsetY;
+        var endX = startX + state.cols * state.cellPx;
+        var endY = startY + state.rows * state.cellPx;
+
+        ctx.beginPath();
+        for (var c = 0; c <= state.cols; c++) {
+          var gx = startX + c * state.cellPx;
+          ctx.moveTo(gx, startY);
+          ctx.lineTo(gx, endY);
+        }
+        for (var r = 0; r <= state.rows; r++) {
+          var gy = startY + r * state.cellPx;
+          ctx.moveTo(startX, gy);
+          ctx.lineTo(endX, gy);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // 3. Tokens
+      var activeTurnKey = typeof opts.getActiveTurnKey === 'function' ? opts.getActiveTurnKey() : null;
+      var tokIds = Object.keys(state.tokens || {});
+      for (var i = 0; i < tokIds.length; i++) {
+        var t = state.tokens[tokIds[i]];
+        if (!t) continue;
+        if (!isGM && t.hidden) continue;
+
+        var meta = S ? S.equipeMeta(t.equipe, t.kind) : { color: '#fff' };
+        var fp = t.footprint || 1;
+        var px = state.offsetX + t.x * state.cellPx;
+        var py = state.offsetY + t.y * state.cellPx;
+        var sz = fp * state.cellPx;
+
+        ctx.save();
+        if (t.hidden) ctx.globalAlpha = 0.48;
+
+        // Corpo do token
+        ctx.fillStyle = (t.color || meta.color) + '55';
+        ctx.fillRect(px + 2, py + 2, sz - 4, sz - 4);
+
+        // Borda da equipe / turno ativo
+        var isTurn = activeTurnKey && activeTurnKey === t.id;
+        ctx.strokeStyle = isTurn ? '#fde047' : (selectedTokenId === t.id ? '#ffffff' : meta.color);
+        ctx.lineWidth = (isTurn || selectedTokenId === t.id) ? (3 / cam.zoom) : (2 / cam.zoom);
+        ctx.strokeRect(px + 2, py + 2, sz - 4, sz - 4);
+
+        // Barra de HP
+        var live = getLiveStatsForToken(t);
+        if (live && live.maxHp > 0) {
+          var pct = Math.max(0, Math.min(1, live.hp / live.maxHp));
+          ctx.fillStyle = 'rgba(0,0,0,0.72)';
+          ctx.fillRect(px + 4, py + sz - 9, sz - 8, 5);
+          ctx.fillStyle = pct > 0.35 ? '#4ade80' : '#ef4444';
+          ctx.fillRect(px + 4, py + sz - 9, (sz - 8) * pct, 5);
+        }
+
+        // Nome do token
+        ctx.fillStyle = '#fff';
+        ctx.font = 'bold ' + Math.max(10, Math.min(14, Math.round(state.cellPx * 0.28))) + 'px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(t.name.slice(0, 14), px + sz / 2, py + sz / 2 - 2);
+
+        ctx.restore();
+      }
+
+      // 3.5 Preview de movimento do jogador (arraste com custo em blocos 6/6)
+      if (!isGM && draggingToken && draggingToken.previewX != null) {
+        var dt = draggingToken.token;
+        var dfp = dt.footprint || 1;
+        var okMove = draggingToken.check && draggingToken.check.allowed;
+        var ppx = state.offsetX + draggingToken.previewX * state.cellPx;
+        var ppy = state.offsetY + draggingToken.previewY * state.cellPx;
+        var psz = dfp * state.cellPx;
+        ctx.save();
+        ctx.fillStyle = okMove ? 'rgba(74, 222, 128, 0.28)' : 'rgba(248, 113, 113, 0.30)';
+        ctx.strokeStyle = okMove ? '#4ade80' : '#f87171';
+        ctx.lineWidth = 2.5 / cam.zoom;
+        ctx.fillRect(ppx + 2, ppy + 2, psz - 4, psz - 4);
+        ctx.strokeRect(ppx + 2, ppy + 2, psz - 4, psz - 4);
+        // Linha tracejada da origem até o destino
+        var oCx = state.offsetX + (draggingToken.origX + dfp / 2) * state.cellPx;
+        var oCy = state.offsetY + (draggingToken.origY + dfp / 2) * state.cellPx;
+        var dCx = ppx + psz / 2;
+        var dCy = ppy + psz / 2;
+        ctx.setLineDash([6 / cam.zoom, 4 / cam.zoom]);
+        ctx.beginPath();
+        ctx.moveTo(oCx, oCy);
+        ctx.lineTo(dCx, dCy);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        // Etiqueta de custo
+        var lbl = okMove
+          ? ('👣 -' + draggingToken.check.cost + ' (sobra ' + draggingToken.check.remaining + ')')
+          : (draggingToken.check && draggingToken.check.reason === 'espaco_ocupado' ? '⛔ Ocupado' : '⛔ Sem mov.');
+        ctx.font = 'bold ' + Math.max(11, Math.round(12 / cam.zoom)) + 'px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#090b10';
+        ctx.fillRect(dCx - 54 / cam.zoom, ppy - 22 / cam.zoom, 108 / cam.zoom, 18 / cam.zoom);
+        ctx.fillStyle = okMove ? '#bbf7d0' : '#fecaca';
+        ctx.fillText(lbl, dCx, ppy - 10 / cam.zoom);
+        ctx.restore();
+      }
+
+      // 3.6 Preview de Mira / Alcance / Área (Fase 3)
+      if (targeting) {
+        var myCastTok = getMyCasterToken();
+        if (myCastTok && targeting.maxRange > 0 && targeting.origem !== 'conjurador' && M) {
+          var rCells = M.getRadiusCells(myCastTok, targeting.maxRange, { cols: state.cols, rows: state.rows }, { excludeOriginFootprint: true });
+          ctx.save();
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.08)';
+          for (var ri = 0; ri < rCells.length; ri++) {
+            ctx.fillRect(state.offsetX + rCells[ri].x * state.cellPx, state.offsetY + rCells[ri].y * state.cellPx, state.cellPx, state.cellPx);
+          }
+          ctx.restore();
+        }
+        if (targeting.preview && targeting.preview.cells && targeting.preview.cells.length) {
+          var tOk = targeting.preview.rangeCheck ? targeting.preview.rangeCheck.inRange : true;
+          ctx.save();
+          ctx.fillStyle = tOk ? 'rgba(245, 158, 11, 0.34)' : 'rgba(239, 68, 68, 0.35)';
+          ctx.strokeStyle = tOk ? '#fbbf24' : '#ef4444';
+          ctx.lineWidth = 2 / cam.zoom;
+          for (var ci = 0; ci < targeting.preview.cells.length; ci++) {
+            var cc = targeting.preview.cells[ci];
+            ctx.fillRect(state.offsetX + cc.x * state.cellPx + 1, state.offsetY + cc.y * state.cellPx + 1, state.cellPx - 2, state.cellPx - 2);
+            ctx.strokeRect(state.offsetX + cc.x * state.cellPx + 1, state.offsetY + cc.y * state.cellPx + 1, state.cellPx - 2, state.cellPx - 2);
+          }
+          if (targeting.preview.originPt) {
+            var opx = state.offsetX + (targeting.preview.originPt.parity === 'even' ? targeting.preview.originPt.x : (targeting.preview.originPt.x + 0.5)) * state.cellPx;
+            var opy = state.offsetY + (targeting.preview.originPt.parity === 'even' ? targeting.preview.originPt.y : (targeting.preview.originPt.y + 0.5)) * state.cellPx;
+            ctx.beginPath();
+            ctx.arc(opx, opy, 5 / cam.zoom, 0, Math.PI * 2);
+            ctx.fillStyle = tOk ? '#fef08a' : '#fca5a5';
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+      }
+
+      // 4. Retângulo de calibração 3×3
+      if (tool === 'calibrate3x3' && calibRect) {
+        var rx = Math.min(calibRect.x1, calibRect.x2);
+        var ry = Math.min(calibRect.y1, calibRect.y2);
+        var rw = Math.abs(calibRect.x2 - calibRect.x1);
+        var rh = Math.abs(calibRect.y2 - calibRect.y1);
+        ctx.save();
+        ctx.fillStyle = 'rgba(243, 195, 88, 0.20)';
+        ctx.strokeStyle = '#f3c358';
+        ctx.lineWidth = 2 / cam.zoom;
+        ctx.fillRect(rx, ry, rw, rh);
+        ctx.strokeRect(rx, ry, rw, rh);
+        // Subdivisões 3×3
+        ctx.beginPath();
+        for (var s = 1; s < 3; s++) {
+          ctx.moveTo(rx + (rw * s) / 3, ry); ctx.lineTo(rx + (rw * s) / 3, ry + rh);
+          ctx.moveTo(rx, ry + (rh * s) / 3); ctx.lineTo(rx + rw, ry + (rh * s) / 3);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      ctx.restore();
+    }
+
+    function hitTestToken(gx, gy) {
+      var ids = Object.keys(state.tokens || {});
+      for (var i = ids.length - 1; i >= 0; i--) {
+        var t = state.tokens[ids[i]];
+        if (!t) continue;
+        if (!isGM && t.hidden) continue;
+        var fp = t.footprint || 1;
+        if (gx >= t.x && gx < t.x + fp && gy >= t.y && gy < t.y + fp) {
+          return t;
+        }
+      }
+      return null;
+    }
+
+    // ── EVENTOS DE CANVAS ──
+    canvas.addEventListener('mousedown', function (ev) {
+      var rect = canvas.getBoundingClientRect();
+      var sx = ev.clientX - rect.left;
+      var sy = ev.clientY - rect.top;
+      var w = screenToWorld(sx, sy);
+
+      // Pan com botão do meio, botão direito, Espaço ou ferramenta Câmera
+      if (ev.button === 1 || ev.button === 2 || spaceDown || tool === 'pan') {
+        ev.preventDefault();
+        draggingPan = { startX: sx, startY: sy, origCamX: cam.x, origCamY: cam.y };
+        canvas.style.cursor = 'grabbing';
+        return;
+      }
+
+      if (tool === 'calibrate3x3' && isGM) {
+        calibRect = { x1: w.x, y1: w.y, x2: w.x, y2: w.y };
+        draw();
+        return;
+      }
+
+      var g = worldToGrid(w.x, w.y);
+
+      // Modo Mira (Fase 3): clicar confirma alvo ou área se dentro do alcance
+      if (targeting) {
+        ev.preventDefault();
+        var pv = computeTargetingPreview(g.x, g.y);
+        if (!pv) return;
+        if (pv.rangeCheck && !pv.rangeCheck.inRange) {
+          toast('⛔ <strong>Fora de alcance!</strong> Distância: ' + pv.rangeCheck.distance + ' / ' + pv.rangeCheck.maxRange + ' blocos.');
+          return;
+        }
+        if (targeting.mode === 'single') {
+          if (!pv.targetToken) {
+            toast('🎯 Clique diretamente em um token no mapa dentro do alcance.');
+            return;
+          }
+          var cbSingle = targeting.onConfirm;
+          stopTargeting(false);
+          if (typeof cbSingle === 'function') cbSingle({ targetToken: pv.targetToken, targets: [pv.targetToken], rangeCheck: pv.rangeCheck });
+          return;
+        } else {
+          var cbArea = targeting.onConfirm;
+          stopTargeting(false);
+          if (typeof cbArea === 'function') cbArea(pv);
+          return;
+        }
+      }
+
+      var hit = hitTestToken(g.x, g.y);
+      if (hit && canControlToken(hit)) {
+        selectedTokenId = hit.id;
+        draggingToken = {
+          token: hit,
+          origX: hit.x,
+          origY: hit.y,
+          previewX: hit.x,
+          previewY: hit.y,
+          check: null,
+          grabOffsetX: Math.floor(g.x) - hit.x,
+          grabOffsetY: Math.floor(g.y) - hit.y
+        };
+        renderTokenSideList();
+        draw();
+      } else {
+        selectedTokenId = null;
+        renderTokenSideList();
+        draw();
+      }
+    });
+
+    window.addEventListener('mousemove', function (ev) {
+      if (!draggingPan && !draggingToken && !calibRect && !targeting) return;
+      var rect = canvas.getBoundingClientRect();
+      var sx = ev.clientX - rect.left;
+      var sy = ev.clientY - rect.top;
+
+      if (draggingPan) {
+        cam.x = draggingPan.origCamX + (sx - draggingPan.startX);
+        cam.y = draggingPan.origCamY + (sy - draggingPan.startY);
+        draw();
+        return;
+      }
+
+      var w = screenToWorld(sx, sy);
+      if (targeting && !draggingToken) {
+        var tg = worldToGrid(w.x, w.y);
+        targeting.preview = computeTargetingPreview(tg.x, tg.y);
+        if (targetBannerTxt && targeting.preview) {
+          var rc = targeting.preview.rangeCheck;
+          var distTxt = rc ? (' · Dist: ' + rc.distance + '/' + rc.maxRange + 'b') : '';
+          var hitCount = targeting.preview.suggestion ? targeting.preview.suggestion.suggested.length : (targeting.preview.targetToken ? 1 : 0);
+          targetBannerTxt.innerHTML = (rc && !rc.inRange ? '⛔ <strong>Fora de alcance</strong>' : '🎯 <strong>' + (targeting.label || 'Mirando') + '</strong>') + distTxt + (targeting.mode === 'area' ? (' · ' + hitCount + ' alvo(s)') : '');
+        }
+        draw();
+        return;
+      }
+      if (calibRect) {
+        calibRect.x2 = w.x;
+        calibRect.y2 = w.y;
+        draw();
+        return;
+      }
+
+      if (draggingToken) {
+        var g = worldToGrid(w.x, w.y);
+        var fp = draggingToken.token.footprint || 1;
+        var nx = Math.max(0, Math.min(state.cols - fp, Math.floor(g.x) - draggingToken.grabOffsetX));
+        var ny = Math.max(0, Math.min(state.rows - fp, Math.floor(g.y) - draggingToken.grabOffsetY));
+        if (isGM) {
+          if (nx !== draggingToken.token.x || ny !== draggingToken.token.y) {
+            var collides = !gmFreedom && M && M.hasTokenCollision({ id: draggingToken.token.id, x: nx, y: ny, footprint: fp }, state.tokens, draggingToken.token.id);
+            if (!collides) {
+              draggingToken.token.x = nx;
+              draggingToken.token.y = ny;
+              draw();
+            }
+          }
+        } else {
+          if (nx !== draggingToken.previewX || ny !== draggingToken.previewY) {
+            draggingToken.previewX = nx;
+            draggingToken.previewY = ny;
+            var availMove = draggingToken.token.moveLeft != null ? draggingToken.token.moveLeft : (M ? M.DEFAULT_MOVE_BLOCKS : 6);
+            draggingToken.check = M ? M.canMoveToken(
+              { id: draggingToken.token.id, x: draggingToken.origX, y: draggingToken.origY, footprint: fp },
+              nx, ny, availMove, { cols: state.cols, rows: state.rows }, state.tokens
+            ) : { allowed: true, cost: 1, remaining: Math.max(0, availMove - 1), reason: 'ok' };
+            draw();
+          }
+        }
+      }
+    });
+
+    window.addEventListener('mouseup', function () {
+      if (draggingPan) {
+        draggingPan = null;
+        canvas.style.cursor = tool === 'pan' ? 'grab' : 'default';
+      }
+      if (calibRect) {
+        var rw = Math.abs(calibRect.x2 - calibRect.x1);
+        var rh = Math.abs(calibRect.y2 - calibRect.y1);
+        if (rw >= 24 && rh >= 24) {
+          var res = calibrateFrom3x3Rect(calibRect, state.imgWidth, state.imgHeight);
+          state.cellPx = res.cellPx;
+          state.offsetX = res.offsetX;
+          state.offsetY = res.offsetY;
+          state.cols = res.cols;
+          state.rows = res.rows;
+          syncInputsFromState();
+          pushMapMetaToFirebase();
+          toast('📐 Grid calibrado! Célula: <strong>' + res.cellPx + 'px</strong> · Offset (' + res.offsetX + ', ' + res.offsetY + ') · ' + res.cols + '×' + res.rows + ' blocos.');
+        }
+        calibRect = null;
+        setTool('select');
+      }
+      if (draggingToken) {
+        var dt = draggingToken;
+        var tok = dt.token;
+        draggingToken = null;
+        if (isGM) {
+          if (mapRef) {
+            mapRef.child('tokens/' + tok.id).update({ x: tok.x, y: tok.y });
+          }
+        } else if (dt.previewX !== dt.origX || dt.previewY !== dt.origY) {
+          if (dt.check && dt.check.allowed) {
+            tok.x = dt.previewX;
+            tok.y = dt.previewY;
+            tok.moveLeft = dt.check.remaining;
+            if (mapRef) {
+              mapRef.child('tokens/' + tok.id).update({ x: tok.x, y: tok.y, moveLeft: tok.moveLeft });
+            }
+            notifyMoveForMyToken();
+            toast('👣 Moveu <strong>' + dt.check.cost + '</strong> bloco(s) · restam <strong>' + tok.moveLeft + '/6</strong>.');
+          } else if (dt.check) {
+            var msg = dt.check.reason === 'espaco_ocupado'
+              ? '⛔ Espaço ocupado! Dois tokens não podem ocupar o mesmo bloco.'
+              : (dt.check.reason === 'sem_movimento'
+                ? '⛔ Sem movimento restante neste turno (0/6).'
+                : '⛔ Movimento insuficiente (' + dt.check.cost + ' blocos necessários, ' + (tok.moveLeft != null ? tok.moveLeft : 6) + ' disponíveis).');
+            toast(msg);
+          }
+        }
+        renderTokenSideList();
+        draw();
+      }
+    });
+
+    canvas.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
+    canvas.addEventListener('auxclick', function (ev) { if (ev.button === 1) ev.preventDefault(); });
+
+    canvas.addEventListener('wheel', function (ev) {
+      ev.preventDefault();
+      var rect = canvas.getBoundingClientRect();
+      var sx = ev.clientX - rect.left;
+      var sy = ev.clientY - rect.top;
+      var factor = ev.deltaY < 0 ? 1.12 : 0.89;
+      var nextZoom = Math.max(0.2, Math.min(3.5, cam.zoom * factor));
+      cam.x = sx - ((sx - cam.x) / cam.zoom) * nextZoom;
+      cam.y = sy - ((sy - cam.y) / cam.zoom) * nextZoom;
+      cam.zoom = nextZoom;
+      draw();
+    }, { passive: false });
+
+    window.addEventListener('keydown', function (ev) {
+      if (ev.code === 'Space' && container.classList.contains('active') && document.activeElement.tagName !== 'INPUT') {
+        spaceDown = true;
+      }
+      if (ev.key === 'Escape' && tool === 'calibrate3x3') {
+        setTool('select');
+      }
+      if (ev.key === 'Escape' && targeting) {
+        stopTargeting(true);
+      }
+    });
+    window.addEventListener('keyup', function (ev) {
+      if (ev.code === 'Space') spaceDown = false;
+    });
+    window.addEventListener('resize', function () {
+      if (container.classList.contains('active')) resizeCanvas();
+    });
+
+    // ── BIND CONTROLES DA TOOLBAR ──
+    function bind(sel, evt, fn) {
+      var el = container.querySelector(sel);
+      if (el) el.addEventListener(evt, fn);
+    }
+
+    bind('#vtt-tool-select', 'click', function () { setTool('select'); });
+    bind('#vtt-tool-pan', 'click', function () { setTool('pan'); });
+    bind('#vtt-fit-btn', 'click', fitToScreen);
+    bind('#vtt-target-cancel-btn', 'click', function () { stopTargeting(true); });
+
+    if (isGM) {
+      bind('#vtt-enabled-chk', 'change', function (ev) {
+        state.enabled = !!ev.target.checked;
+        pushMapMetaToFirebase();
+        toast(state.enabled ? '🗺️ Mapa Tático ATIVADO para a mesa!' : '🗺️ Mapa Tático ocultado (modo manual).');
+      });
+
+      bind('#vtt-gm-freedom-chk', 'change', function (ev) {
+        gmFreedom = !!ev.target.checked;
+        toast(gmFreedom ? '🔓 <strong>Liberdade do Mestre ATIVA</strong> — travas de alcance e colisão liberadas para você.' : '🔒 Liberdade do Mestre desativada — alcance real aplicado às criaturas.');
+      });
+
+      bind('#vtt-file-input', 'change', function (ev) {
+        var file = ev.target.files && ev.target.files[0];
+        if (!file) return;
+        compressImageFile(file, function (err, res) {
+          if (err) { toast('❌ ' + err.message); return; }
+          var kb = Math.round(res.bytes / 1024) + ' KB';
+          applyImportedImage(res.dataUrl, res.mime, res.width, res.height, kb);
+        });
+        ev.target.value = '';
+      });
+
+      bind('#vtt-url-btn', 'click', function () {
+        var url = prompt('Cole a URL HTTPS da imagem do mapa:');
+        if (!url || !/^https?:\/\//i.test(url.trim())) return;
+        applyImportedImage(url.trim(), 'url', 0, 0, 'URL');
+      });
+
+      bind('#vtt-calib-btn', 'click', function () {
+        setTool(tool === 'calibrate3x3' ? 'select' : 'calibrate3x3');
+      });
+
+      bind('#vtt-sync-tokens-btn', 'click', syncTokensFromEncounter);
+
+      bind('#vtt-reset-move-btn', 'click', function () {
+        Object.keys(state.tokens || {}).forEach(function (k) {
+          if (state.tokens[k]) state.tokens[k].moveLeft = M ? M.DEFAULT_MOVE_BLOCKS : 6;
+        });
+        pushTokensToFirebase();
+        renderTokenSideList();
+        toast('👣 Movimento de todos os tokens restaurado para 6/6.');
+      });
+
+      bind('#vtt-grid-vis', 'change', function (ev) {
+        state.gridVisible = !!ev.target.checked;
+        pushMapMetaToFirebase();
+        draw();
+      });
+
+      bind('#vtt-cell-px', 'input', function (ev) {
+        var v = parseInt(ev.target.value, 10);
+        if (!isNaN(v) && v >= 12 && v <= 240) {
+          state.cellPx = v;
+          state.cols = Math.max(4, Math.floor((state.imgWidth - state.offsetX) / state.cellPx));
+          state.rows = Math.max(4, Math.floor((state.imgHeight - state.offsetY) / state.cellPx));
+          updateStatusPill();
+          pushMapMetaToFirebase();
+          draw();
+        }
+      });
+
+      bind('#vtt-off-x', 'input', function (ev) {
+        var v = parseInt(ev.target.value, 10);
+        if (!isNaN(v)) { state.offsetX = v; pushMapMetaToFirebase(); draw(); }
+      });
+
+      bind('#vtt-off-y', 'input', function (ev) {
+        var v = parseInt(ev.target.value, 10);
+        if (!isNaN(v)) { state.offsetY = v; pushMapMetaToFirebase(); draw(); }
+      });
+
+      bind('#vtt-grid-op', 'input', function (ev) {
+        state.gridOpacity = Math.max(0, Math.min(1, parseInt(ev.target.value, 10) / 100));
+        pushMapMetaToFirebase();
+        draw();
+      });
+
+      bind('#vtt-grid-col', 'input', function (ev) {
+        state.gridColor = ev.target.value || '#f3c358';
+        pushMapMetaToFirebase();
+        draw();
+      });
+
+      bind('#vtt-tok-list', 'click', function (ev) {
+        var btn = ev.target.closest('button[data-act]');
+        if (btn) {
+          var tid = btn.getAttribute('data-tid');
+          var act = btn.getAttribute('data-act');
+          if (act === 'hide' && state.tokens[tid]) {
+            state.tokens[tid].hidden = !state.tokens[tid].hidden;
+            if (mapRef) mapRef.child('tokens/' + tid + '/hidden').set(state.tokens[tid].hidden);
+            renderTokenSideList();
+            draw();
+          } else if (act === 'del' && state.tokens[tid]) {
+            delete state.tokens[tid];
+            if (mapRef) mapRef.child('tokens/' + tid).remove();
+            renderTokenSideList();
+            draw();
+          }
+          return;
+        }
+        var row = ev.target.closest('.vtt-tok-row');
+        if (row) {
+          selectedTokenId = row.getAttribute('data-tid');
+          renderTokenSideList();
+          draw();
+        }
+      });
+    }
+
+    // ── CONEXÃO FIREBASE ──
+    function attachSession(code) {
+      if (mapRef) { mapRef.off(); mapRef = null; }
+      currentCode = S ? S.sanitizeCode(code) : String(code || '').trim().toUpperCase();
+      if (!currentCode || !S) return;
+      mapRef = S.getSessionRef(currentCode, 'map');
+      if (!mapRef) return;
+      mapRef.on('value', function (snap) {
+        var val = snap.val();
+        if (!val) return;
+        state.enabled = !!val.enabled;
+        if (val.mapId !== undefined) state.mapId = val.mapId || null;
+        if (val.imgWidth) state.imgWidth = val.imgWidth;
+        if (val.imgHeight) state.imgHeight = val.imgHeight;
+        if (val.cols) state.cols = val.cols;
+        if (val.rows) state.rows = val.rows;
+        if (val.cellPx) state.cellPx = val.cellPx;
+        if (val.offsetX != null) state.offsetX = val.offsetX;
+        if (val.offsetY != null) state.offsetY = val.offsetY;
+        if (val.gridVisible != null) state.gridVisible = !!val.gridVisible;
+        if (val.gridOpacity != null) state.gridOpacity = val.gridOpacity;
+        if (val.gridColor) state.gridColor = val.gridColor;
+        state.tokens = val.tokens || {};
+        syncInputsFromState();
+        renderTokenSideList();
+        notifyMoveForMyToken();
+        if (typeof opts.onMapStateChange === 'function') opts.onMapStateChange(state);
+        if (val.mapId !== activeImageId) {
+          loadMapAsset(val.mapId);
+        } else {
+          draw();
+        }
+      });
+    }
+
+    function getMyCasterToken() {
+      if (targeting && targeting.casterTokenId && state.tokens && state.tokens[targeting.casterTokenId]) {
+        return state.tokens[targeting.casterTokenId];
+      }
+      var myId = getMyPlayerId();
+      if (!myId || !state.tokens) return null;
+      return state.tokens['player:' + myId] || null;
+    }
+
+    function findTokenByRefId(refId) {
+      if (!refId || !state.tokens) return null;
+      var rid = String(refId);
+      if (state.tokens[rid]) return state.tokens[rid];
+      if (state.tokens['monster:' + rid]) return state.tokens['monster:' + rid];
+      if (state.tokens['player:' + rid]) return state.tokens['player:' + rid];
+      var keys = Object.keys(state.tokens);
+      for (var i = 0; i < keys.length; i++) {
+        var t = state.tokens[keys[i]];
+        if (t && String(t.refId) === rid) return t;
+      }
+      return null;
+    }
+
+    function checkTargetInRange(targetRefId, maxRange) {
+      if (!state.enabled || !M) return { inRange: true, enforced: false };
+      var caster = getMyCasterToken();
+      var target = findTokenByRefId(targetRefId);
+      if (!caster || !target) return { inRange: true, enforced: false };
+      var res = M.checkRange(caster, target, maxRange);
+      res.enforced = true;
+      return res;
+    }
+
+    function checkBetweenTokens(casterKey, targetKey, maxRange) {
+      if (!M || !state.tokens) return { inRange: true, enforced: false };
+      var caster = findTokenByRefId(casterKey);
+      var target = findTokenByRefId(targetKey);
+      if (!caster || !target) return { inRange: true, enforced: false };
+      var res = M.checkRange(caster, target, maxRange);
+      res.enforced = !gmFreedom;
+      res.freedom = gmFreedom;
+      return res;
+    }
+
+    function computeTargetingPreview(gx, gy) {
+      if (!targeting || !M) return null;
+      var caster = getMyCasterToken();
+      var bounds = { cols: state.cols, rows: state.rows };
+      var tokList = Object.keys(state.tokens || {}).map(function (k) { return state.tokens[k]; }).filter(function (t) { return t && (isGM || !t.hidden); });
+
+      if (targeting.mode === 'single') {
+        var cx = Math.floor(gx), cy = Math.floor(gy);
+        var hovered = hitTestToken(gx, gy);
+        var refTarget = hovered || { x: cx, y: cy, footprint: 1 };
+        var rc = caster ? M.checkRange(caster, refTarget, targeting.maxRange) : { inRange: true, distance: 0, maxRange: targeting.maxRange };
+        return {
+          mode: 'single',
+          targetToken: hovered,
+          cells: hovered ? M.getFootprintCells(hovered) : [{ x: cx, y: cy }],
+          rangeCheck: rc
+        };
+      }
+
+      var area = targeting.area || { forma: 'quadrado', tamanho: 3 };
+      var origem = targeting.origem || 'ponto';
+      var cells = [];
+      var originPt = null;
+      var dir = null;
+      var rangeCheck = { inRange: true, distance: 0, maxRange: targeting.maxRange };
+
+      if (origem === 'conjurador' && caster) {
+        if (area.forma === 'linha' || area.forma === 'cone') {
+          dir = M.getDirection8(caster, gx, gy);
+          if (dir.valid) {
+            cells = M.getAreaCells({ area: area, origem: origem, casterToken: caster, dir: dir, mouseGridX: gx, mouseGridY: gy, bounds: bounds });
+          }
+        } else {
+          cells = M.getAreaCells({ area: area, origem: origem, casterToken: caster, bounds: bounds });
+        }
+      } else {
+        originPt = M.snapOrigin(gx, gy, area);
+        if (caster) rangeCheck = M.checkRange(caster, originPt, targeting.maxRange, { origem: origem });
+        cells = M.getAreaCells({ area: area, origem: origem, casterToken: caster, pointOrigin: originPt, mouseGridX: gx, mouseGridY: gy, bounds: bounds });
+      }
+
+      var affected = M.findAffectedTokens(cells, tokList);
+      var suggestion = caster ? M.suggestTargets(targeting.mec, caster, affected) : { all: [], suggested: [], optional: [] };
+      return { mode: 'area', cells: cells, originPt: originPt, dir: dir, rangeCheck: rangeCheck, affected: affected, suggestion: suggestion };
+    }
+
+    function startTargeting(spec) {
+      targeting = Object.assign({ mode: 'single', maxRange: 1, origem: 'ponto', label: 'Alvo', preview: null }, spec || {});
+      if (targetBanner) targetBanner.style.display = 'flex';
+      if (targetBannerTxt) targetBannerTxt.innerHTML = '🎯 <strong>' + targeting.label + '</strong> (alcance: ' + (targeting.origem === 'conjurador' ? 'a partir de você' : (targeting.maxRange + ' bloco' + (targeting.maxRange > 1 ? 's' : ''))) + ')';
+      canvas.style.cursor = 'crosshair';
+      draw();
+    }
+
+    function stopTargeting(wasCancelled) {
+      var prev = targeting;
+      targeting = null;
+      if (targetBanner) targetBanner.style.display = 'none';
+      canvas.style.cursor = tool === 'pan' ? 'grab' : 'default';
+      draw();
+      if (wasCancelled && prev && typeof prev.onCancel === 'function') prev.onCancel();
+    }
+
+    function resolveSelfRadius(mec, radius) {
+      if (!state.enabled || !M) return null;
+      var caster = getMyCasterToken();
+      if (!caster) return null;
+      var bounds = { cols: state.cols, rows: state.rows };
+      var tokList = Object.keys(state.tokens || {}).map(function (k) { return state.tokens[k]; }).filter(function (t) { return t && (isGM || !t.hidden); });
+      var cells = M.getRadiusCells(caster, radius || 1, bounds, { excludeOriginFootprint: true });
+      var affected = M.findAffectedTokens(cells, tokList);
+      var suggestion = M.suggestTargets(mec, caster, affected);
+      return { cells: cells, affected: affected, suggestion: suggestion };
+    }
+
+    function resetTurnMoveFor(combatantKey) {
+      if (!combatantKey || !state.tokens || !state.tokens[combatantKey]) return;
+      var defMove = M ? M.DEFAULT_MOVE_BLOCKS : 6;
+      state.tokens[combatantKey].moveLeft = defMove;
+      if (mapRef) mapRef.child('tokens/' + combatantKey + '/moveLeft').set(defMove);
+      renderTokenSideList();
+    }
+
+    syncInputsFromState();
+    renderTokenSideList();
+
+    return {
+      attachSession: attachSession,
+      resize: resizeCanvas,
+      fitToScreen: fitToScreen,
+      redraw: draw,
+      syncTokens: syncTokensFromEncounter,
+      resetTurnMoveFor: resetTurnMoveFor,
+      refreshInspector: refreshInspector,
+      startTargeting: startTargeting,
+      stopTargeting: stopTargeting,
+      checkTargetInRange: checkTargetInRange,
+      checkBetweenTokens: checkBetweenTokens,
+      resolveSelfRadius: resolveSelfRadius,
+      isGmFreedom: function () { return gmFreedom; },
+      getState: function () { return state; }
+    };
+  }
+
+  return {
+    MAX_ASSET_BYTES: MAX_ASSET_BYTES,
+    calibrateFrom3x3Rect: calibrateFrom3x3Rect,
+    compressImageFile: compressImageFile,
+    mount: mount
+  };
+});

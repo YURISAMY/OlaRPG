@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Playground do Mapa Tático (Fase 0) — OlaRPG</title>
+  <script src="olarpg-catalog.js?v=20261214"></script>
+  <script src="olarpg-session.js?v=20261214"></script>
+  <script src="olarpg-map.js?v=20261214"></script>
+  <style>
+    :root {
+      --bg: #0b0d13;
+      --panel: #131722;
+      --border: rgba(201, 146, 26, 0.3);
+      --gold: #f3c358;
+      --text: #efe5d0;
+      --muted: rgba(239, 229, 208, 0.65);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 16px;
+      background: #0f121b;
+      border-bottom: 1px solid var(--border);
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    header h1 {
+      font-size: 15px;
+      letter-spacing: 0.06em;
+      color: var(--gold);
+      text-transform: uppercase;
+    }
+    .mode-group {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+    button, select {
+      background: #1a2030;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    button:hover { border-color: var(--gold); background: #22293d; }
+    button.active {
+      background: rgba(201, 146, 26, 0.28);
+      border-color: var(--gold);
+      color: #fff6db;
+      font-weight: 700;
+    }
+    main {
+      display: flex;
+      flex: 1;
+      min-height: 0;
+    }
+    .canvas-wrap {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: auto;
+      padding: 14px;
+      position: relative;
+      background: radial-gradient(circle at 50% 40%, #161b29, #090b10);
+    }
+    canvas {
+      border: 1px solid rgba(201, 146, 26, 0.45);
+      border-radius: 6px;
+      box-shadow: 0 12px 38px rgba(0, 0, 0, 0.65);
+      cursor: crosshair;
+      background: #0f131c;
+    }
+    aside {
+      width: 340px;
+      background: var(--panel);
+      border-left: 1px solid var(--border);
+      padding: 14px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .card {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .card h2 {
+      font-size: 12px;
+      color: var(--gold);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 8px;
+    }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 6px; font-size: 12px; }
+    .token-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 8px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      font-size: 12px;
+      margin-bottom: 4px;
+      background: rgba(0, 0, 0, 0.22);
+    }
+    .token-item.selected {
+      border-color: var(--gold);
+      background: rgba(201, 146, 26, 0.14);
+    }
+    .pill {
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 999px;
+      border: 1px solid currentColor;
+      font-weight: 700;
+    }
+    .status-banner {
+      font-size: 12px;
+      padding: 8px 10px;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(0, 0, 0, 0.35);
+      line-height: 1.45;
+    }
+    .status-banner.err { border-color: #f87171; color: #fecaca; background: rgba(127, 29, 29, 0.35); }
+    .status-banner.ok  { border-color: #4ade80; color: #dcfce7; background: rgba(20, 83, 45, 0.3); }
+    .target-check {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      padding: 5px 6px;
+      border-radius: 5px;
+      background: rgba(0, 0, 0, 0.25);
+      margin-bottom: 4px;
+    }
+    .hint { font-size: 11px; color: var(--muted); line-height: 1.4; }
+    a.back-link { color: var(--gold); text-decoration: none; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="mode-group">
+      <h1>🗺️ Playground do Mapa (Fase 0)</h1>
+      <a href="escudo-mestre.html" class="back-link">← Escudo do Mestre</a>
+    </div>
+    <div class="mode-group">
+      <button id="btn-mode-cast" class="active" onclick="setMode('cast')">🔥 Mirar Magia / Área</button>
+      <button id="btn-mode-move" onclick="setMode('move')">👣 Mover Token (6 blocos)</button>
+      <button onclick="resetTurnMove()">🔄 Novo Turno (6/6)</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="canvas-wrap">
+      <canvas id="map-canvas" width="840" height="600"></canvas>
+    </div>
+
+    <aside>
+      <div class="card">
+        <h2>Magia / Habilidade Real do Catálogo</h2>
+        <select id="spell-select" style="width:100%;margin-bottom:8px;" onchange="onSpellChange()"></select>
+        <div id="spell-meta" class="hint"></div>
+      </div>
+
+      <div class="card">
+        <h2>Status em Tempo Real</h2>
+        <div id="live-status" class="status-banner">Mova o mouse sobre o grid para testar alcance, snap e área.</div>
+      </div>
+
+      <div class="card">
+        <h2>Alvos Confirmados (Sugestão Editável)</h2>
+        <div id="confirmed-targets" class="hint">Clique no mapa para travar a área e ver os alvos pré-marcados.</div>
+      </div>
+
+      <div class="card">
+        <h2>Tokens no Grid (clique para selecionar conjurador)</h2>
+        <div id="token-list"></div>
+        <div class="hint" style="margin-top:6px;">
+          Clique na etiqueta de equipe para alternar entre Jogadores / Inimigos / Neutro.
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    const M = window.OlaRPGMap;
+    const S = window.OlaRPGSession;
+    const CAT = window.OLARPG_MEC_CATALOG || {};
+
+    const COLS = 21;
+    const ROWS = 15;
+    const CELL = 40;
+    const BOUNDS = { cols: COLS, rows: ROWS };
+
+    const canvas = document.getElementById('map-canvas');
+    const ctx = canvas.getContext('2d');
+
+    const FEATURED_SPELLS = [
+      'bola-de-fogo',
+      'nuvem-toxica',
+      'campo-antimagia',
+      'circulo-de-cura',
+      'explosao',
+      'ventania-glacial',
+      'mao-elemental',
+      'raio-concentrado',
+      'cruz-da-justica',
+      'onda-de-choque',
+      'redemoinho-de-aco',
+      'dreno-de-mana',
+      'relampago'
+    ];
+
+    const tokens = [
+      { id: 'mago',      name: 'Kaely (1×1)',     x: 3,  y: 7,  footprint: 1, equipe: 'jogadores', moveLeft: 6, color: '#60a5fa' },
+      { id: 'guerreiro', name: 'Dante (1×1)',     x: 9,  y: 6,  footprint: 1, equipe: 'jogadores', moveLeft: 6, color: '#34d399' },
+      { id: 'neutro',    name: 'Sera NPC (1×1)',  x: 10, y: 8,  footprint: 1, equipe: 'neutro',    moveLeft: 6, color: '#fbbf24' },
+      { id: 'minotauro', name: 'Minotauro (2×2)', x: 11, y: 2,  footprint: 2, equipe: 'inimigos',  moveLeft: 6, color: '#fb923c' },
+      { id: 'hidra',     name: 'Hidra (3×3)',     x: 4,  y: 1,  footprint: 3, equipe: 'inimigos',  moveLeft: 6, color: '#c084fc' },
+      { id: 'dragao',    name: 'Dragão (4×4)',    x: 13, y: 8,  footprint: 4, equipe: 'inimigos',  moveLeft: 6, color: '#f87171' }
+    ];
+
+    let activeTokenId = 'mago';
+    let mode = 'cast'; // 'cast' | 'move'
+    let activeSpellId = 'bola-de-fogo';
+    let mouseGrid = null;
+    let lockedPreview = null;
+
+    function getActiveToken() {
+      return tokens.find(t => t.id === activeTokenId) || tokens[0];
+    }
+
+    function populateSpells() {
+      const sel = document.getElementById('spell-select');
+      sel.innerHTML = '';
+      FEATURED_SPELLS.forEach(id => {
+        const mec = CAT[id];
+        if (!mec) return;
+        const a0 = (mec.alvos && mec.alvos[0]) || {};
+        const shapeTxt = a0.area ? `${a0.area.forma} ${a0.area.tamanho}` : 'alvo único';
+        const alcTxt = a0.origem === 'conjurador' ? 'origem: conjurador' : `alcance: ${a0.alcance ?? 12}`;
+        const opt = document.createElement('option');
+        opt.value = id;
+        opt.textContent = `${id} (${shapeTxt} · ${alcTxt})`;
+        sel.appendChild(opt);
+      });
+      sel.value = activeSpellId;
+      onSpellChange();
+    }
+
+    function onSpellChange() {
+      activeSpellId = document.getElementById('spell-select').value;
+      lockedPreview = null;
+      const mec = CAT[activeSpellId];
+      const a0 = (mec && mec.alvos && mec.alvos[0]) || {};
+      const hasDano = M.hasDamageEffect(mec);
+      document.getElementById('spell-meta').innerHTML =
+        `<strong>Papel:</strong> ${a0.papel || 'qualquer'} · ` +
+        `<strong>Dano:</strong> ${hasDano ? 'Sim (Fogo Amigo)' : 'Não (Sugestão por Equipe)'}<br>` +
+        `<strong>Origem:</strong> ${a0.origem || 'ponto'} · ` +
+        `<strong>Alcance:</strong> ${a0.origem === 'conjurador' ? 'Próprio conjurador' : (M.resolveMaxRange(mec) + ' blocos')}`;
+      document.getElementById('confirmed-targets').innerHTML = '<span class="hint">Clique no mapa para travar e ver a lista de alvos.</span>';
+      draw();
+    }
+
+    function setMode(m) {
+      mode = m;
+      document.getElementById('btn-mode-cast').classList.toggle('active', m === 'cast');
+      document.getElementById('btn-mode-move').classList.toggle('active', m === 'move');
+      lockedPreview = null;
+      draw();
+    }
+
+    function resetTurnMove() {
+      tokens.forEach(t => { t.moveLeft = M.DEFAULT_MOVE_BLOCKS; });
+      renderTokenList();
+      setStatus('Movimento de todos os tokens restaurado para 6/6 blocos.', 'ok');
+      draw();
+    }
+
+    function toggleTokenEquipe(id, ev) {
+      ev.stopPropagation();
+      const t = tokens.find(x => x.id === id);
+      if (!t || !S) return;
+      t.equipe = S.nextEquipe(t.equipe);
+      renderTokenList();
+      draw();
+    }
+
+    function selectToken(id) {
+      activeTokenId = id;
+      lockedPreview = null;
+      renderTokenList();
+      draw();
+    }
+
+    function renderTokenList() {
+      const box = document.getElementById('token-list');
+      box.innerHTML = tokens.map(t => {
+        const meta = S ? S.equipeMeta(t.equipe) : { icon: '●', short: t.equipe, color: '#fff' };
+        return `<div class="token-item ${t.id === activeTokenId ? 'selected' : ''}" onclick="selectToken('${t.id}')">
+          <span><strong>${t.name}</strong> <span style="opacity:0.65;">(${t.moveLeft}/6 👣)</span></span>
+          <span class="pill" style="color:${meta.color};" onclick="toggleTokenEquipe('${t.id}', event)">${meta.icon} ${meta.short}</span>
+        </div>`;
+      }).join('');
+    }
+
+    function setStatus(msg, cls) {
+      const el = document.getElementById('live-status');
+      el.className = 'status-banner ' + (cls || '');
+      el.innerHTML = msg;
+    }
+
+    function computeCastPreview(gx, gy) {
+      const caster = getActiveToken();
+      const mec = CAT[activeSpellId];
+      if (!mec) return null;
+      const a0 = (mec.alvos && mec.alvos[0]) || {};
+      const maxRange = M.resolveMaxRange(mec);
+
+      if (a0.area) {
+        const origem = a0.origem || 'ponto';
+        let cells = [];
+        let rangeCheck = { inRange: true, distance: 0, maxRange };
+        let originPt = null;
+        let dir = null;
+
+        if (origem === 'conjurador') {
+          if (a0.area.forma === 'linha' || a0.area.forma === 'cone') {
+            dir = M.getDirection8(caster, gx, gy);
+            if (dir.valid) {
+              cells = M.getAreaCells({ area: a0.area, origem, casterToken: caster, dir, mouseGridX: gx, mouseGridY: gy, bounds: BOUNDS });
+            }
+          } else {
+            cells = M.getAreaCells({ area: a0.area, origem, casterToken: caster, bounds: BOUNDS });
+          }
+        } else {
+          originPt = M.snapOrigin(gx, gy, a0.area);
+          rangeCheck = M.checkRange(caster, originPt, maxRange, { origem });
+          cells = M.getAreaCells({ area: a0.area, origem, casterToken: caster, pointOrigin: originPt, mouseGridX: gx, mouseGridY: gy, bounds: BOUNDS });
+        }
+
+        const affected = M.findAffectedTokens(cells, tokens);
+        const suggestion = M.suggestTargets(mec, caster, affected);
+        return { kind: 'area', cells, rangeCheck, originPt, dir, suggestion, mec };
+      } else {
+        // Alvo único
+        const cx = Math.floor(gx), cy = Math.floor(gy);
+        const hovered = M.findAffectedTokens([{ x: cx, y: cy }], tokens);
+        const target = hovered.length ? hovered[0].token : { x: cx, y: cy, footprint: 1 };
+        const rangeCheck = M.checkRange(caster, target, maxRange);
+        const suggestion = hovered.length ? M.suggestTargets(mec, caster, hovered) : { all: [], suggested: [], optional: [] };
+        return { kind: 'single', cells: hovered.length ? M.getFootprintCells(hovered[0].token) : [{ x: cx, y: cy }], rangeCheck, target: hovered.length ? hovered[0].token : null, suggestion, mec };
+      }
+    }
+
+    function renderConfirmedTargets(preview) {
+      const box = document.getElementById('confirmed-targets');
+      if (!preview || !preview.suggestion.all.length) {
+        box.innerHTML = '<span class="hint">Nenhum token atingido na área selecionada.</span>';
+        return;
+      }
+      box.innerHTML = preview.suggestion.all.map((item, i) => `
+        <label class="target-check">
+          <input type="checkbox" ${item.selected ? 'checked' : ''} data-idx="${i}">
+          <span>
+            <strong>${item.token.name}</strong>
+            <span style="opacity:0.65;">(${item.touchedCells} bloco${item.touchedCells > 1 ? 's' : ''} · ${item.reason})</span>
+          </span>
+        </label>
+      `).join('');
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // 1. Grid
+      ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+      ctx.lineWidth = 1;
+      for (let x = 0; x <= COLS; x++) {
+        ctx.beginPath(); ctx.moveTo(x * CELL, 0); ctx.lineTo(x * CELL, ROWS * CELL); ctx.stroke();
+      }
+      for (let y = 0; y <= ROWS; y++) {
+        ctx.beginPath(); ctx.moveTo(0, y * CELL); ctx.lineTo(COLS * CELL, y * CELL); ctx.stroke();
+      }
+
+      const caster = getActiveToken();
+
+      // 2. Preview layer
+      if (mode === 'move' && mouseGrid) {
+        const dx = Math.floor(mouseGrid.x);
+        const dy = Math.floor(mouseGrid.y);
+        const check = M.canMoveToken(caster, dx, dy, caster.moveLeft, BOUNDS, tokens);
+        const destCells = M.getFootprintCells({ x: dx, y: dy, footprint: caster.footprint });
+        ctx.fillStyle = check.allowed ? 'rgba(74, 222, 128, 0.28)' : 'rgba(248, 113, 113, 0.30)';
+        ctx.strokeStyle = check.allowed ? '#4ade80' : '#f87171';
+        destCells.forEach(c => {
+          ctx.fillRect(c.x * CELL + 1, c.y * CELL + 1, CELL - 2, CELL - 2);
+          ctx.strokeRect(c.x * CELL + 1, c.y * CELL + 1, CELL - 2, CELL - 2);
+        });
+      } else if (mode === 'cast') {
+        const prev = lockedPreview || (mouseGrid ? computeCastPreview(mouseGrid.x, mouseGrid.y) : null);
+        if (prev) {
+          const ok = prev.rangeCheck.inRange;
+          ctx.fillStyle = ok ? 'rgba(245, 158, 11, 0.28)' : 'rgba(239, 68, 68, 0.30)';
+          ctx.strokeStyle = ok ? '#f59e0b' : '#ef4444';
+          ctx.lineWidth = 1.5;
+          prev.cells.forEach(c => {
+            ctx.fillRect(c.x * CELL + 1, c.y * CELL + 1, CELL - 2, CELL - 2);
+            ctx.strokeRect(c.x * CELL + 1, c.y * CELL + 1, CELL - 2, CELL - 2);
+          });
+          // Ponto de snap (cruzamento ou centro)
+          if (prev.originPt) {
+            const px = prev.originPt.parity === 'even' ? prev.originPt.x * CELL : (prev.originPt.x + 0.5) * CELL;
+            const py = prev.originPt.parity === 'even' ? prev.originPt.y * CELL : (prev.originPt.y + 0.5) * CELL;
+            ctx.beginPath();
+            ctx.arc(px, py, 5, 0, Math.PI * 2);
+            ctx.fillStyle = ok ? '#fef08a' : '#fca5a5';
+            ctx.fill();
+          }
+        }
+      }
+
+      // 3. Tokens
+      tokens.forEach(t => {
+        const meta = S ? S.equipeMeta(t.equipe) : { color: '#fff' };
+        const px = t.x * CELL;
+        const py = t.y * CELL;
+        const sizePx = t.footprint * CELL;
+
+        ctx.fillStyle = t.color + '44';
+        ctx.fillRect(px + 2, py + 2, sizePx - 4, sizePx - 4);
+
+        ctx.strokeStyle = t.id === activeTokenId ? '#f3c358' : meta.color;
+        ctx.lineWidth = t.id === activeTokenId ? 3 : 2;
+        ctx.strokeRect(px + 2, py + 2, sizePx - 4, sizePx - 4);
+
+        ctx.fillStyle = '#fff';
+        ctx.font = 'bold 11px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(t.name, px + sizePx / 2, py + sizePx / 2);
+      });
+    }
+
+    canvas.addEventListener('mousemove', (ev) => {
+      const rect = canvas.getBoundingClientRect();
+      const gx = (ev.clientX - rect.left) / CELL;
+      const gy = (ev.clientY - rect.top) / CELL;
+      mouseGrid = { x: gx, y: gy };
+
+      if (mode === 'move') {
+        const caster = getActiveToken();
+        const check = M.canMoveToken(caster, Math.floor(gx), Math.floor(gy), caster.moveLeft, BOUNDS, tokens);
+        if (check.allowed) {
+          setStatus(`Mover <strong>${caster.name}</strong>: custa <strong>${check.cost}</strong> bloco(s) · restará ${check.remaining}/6.`, 'ok');
+        } else if (check.reason === 'espaco_ocupado') {
+          setStatus(`⛔ <strong>Espaço ocupado!</strong> Dois tokens não podem ocupar o mesmo bloco.`, 'err');
+        } else {
+          setStatus(`Movimento bloqueado (${check.reason}): custo ${check.cost}, disponível ${caster.moveLeft}/6.`, 'err');
+        }
+      } else if (!lockedPreview) {
+        const prev = computeCastPreview(gx, gy);
+        if (prev) {
+          if (!prev.rangeCheck.inRange) {
+            setStatus(`❌ <strong>Fora de alcance!</strong> Distância: ${prev.rangeCheck.distance} / ${prev.rangeCheck.maxRange} blocos.`, 'err');
+          } else {
+            const names = prev.suggestion.suggested.map(x => x.name).join(', ') || 'nenhum';
+            setStatus(`✅ Dentro do alcance (${prev.rangeCheck.distance}/${prev.rangeCheck.maxRange} blocos).<br>Pré-marcados: <strong>${names}</strong>`, 'ok');
+          }
+        }
+      }
+      draw();
+    });
+
+    canvas.addEventListener('click', (ev) => {
+      const rect = canvas.getBoundingClientRect();
+      const gx = (ev.clientX - rect.left) / CELL;
+      const gy = (ev.clientY - rect.top) / CELL;
+
+      if (mode === 'move') {
+        const caster = getActiveToken();
+        const dx = Math.floor(gx), dy = Math.floor(gy);
+        const check = M.canMoveToken(caster, dx, dy, caster.moveLeft, BOUNDS, tokens);
+        if (!check.allowed) {
+          setStatus(`❌ Não é possível mover (${check.reason}).`, 'err');
+          return;
+        }
+        caster.x = dx;
+        caster.y = dy;
+        caster.moveLeft = check.remaining;
+        renderTokenList();
+        setStatus(`✅ <strong>${caster.name}</strong> moveu ${check.cost} bloco(s). Restam ${caster.moveLeft}/6.`, 'ok');
+        draw();
+        return;
+      }
+
+      const prev = computeCastPreview(gx, gy);
+      if (!prev) return;
+      if (!prev.rangeCheck.inRange) {
+        setStatus(`⛔ Lançamento impedido: fora de alcance (${prev.rangeCheck.distance} / ${prev.rangeCheck.maxRange} blocos).`, 'err');
+        return;
+      }
+      lockedPreview = prev;
+      renderConfirmedTargets(prev);
+      setStatus(`🎯 Área travada (${prev.cells.length} blocos). Ajuste os alvos na lista abaixo ou clique novamente para reposicionar.`, 'ok');
+      draw();
+    });
+
+    populateSpells();
+    renderTokenList();
+    draw();
+  </script>
+</body>
+</html>

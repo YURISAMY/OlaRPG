@@ -933,7 +933,7 @@ testCase('Efeitos', '8.10 Sangramento rola dado automaticamente no início do tu
 
   const fs = require('fs');
   const path = require('path');
-  const bestHtml = fs.readFileSync(path.join(__dirname, 'bestiario.html'), 'utf8');
+  const bestHtml = fs.readFileSync(path.join(__dirname, 'escudo-mestre.html'), 'utf8');
   const fichaHtml = fs.readFileSync(path.join(__dirname, 'Ficha final.html'), 'utf8');
   assert.ok(bestHtml.includes('rollBleedDamage(ef.texto'), 'Bestiário deve rolar Sangramento no turno do monstro');
   assert.ok(fichaHtml.includes('rollBleedDamage(src.texto'), 'Ficha deve rolar Sangramento e Veneno no turno do jogador');
@@ -1095,7 +1095,7 @@ testCase('Dados FX', '9.4 Ficha final.html e bestiario.html disparam setDamage({
   const fs = require('fs');
   const path = require('path');
   const fichaHtml = fs.readFileSync(path.join(__dirname, 'Ficha final.html'), 'utf8');
-  const bestHtml = fs.readFileSync(path.join(__dirname, 'bestiario.html'), 'utf8');
+  const bestHtml = fs.readFileSync(path.join(__dirname, 'escudo-mestre.html'), 'utf8');
   assert.ok(fichaHtml.includes('OlaDiceFX.setDamage({ miss: true'), 'Ficha deve chamar setDamage({ miss: true }) em erro de ataque');
   assert.ok(bestHtml.includes('OlaDiceFX.setDamage({ miss: true'), 'Bestiário deve chamar setDamage({ miss: true }) em erro de ataque');
 });
@@ -1146,7 +1146,7 @@ testCase('QTE', '10.2 summarizeQte classifica corretamente quem passou, quem fal
 testCase('QTE', '10.3 Bestiário e Ficha têm janela lateral QTE, alerta.mp3, modal TESTE SURPRESA! e log qte_summary', () => {
   const fs = require('fs');
   const path = require('path');
-  const bestHtml = fs.readFileSync(path.join(__dirname, 'bestiario.html'), 'utf8');
+  const bestHtml = fs.readFileSync(path.join(__dirname, 'escudo-mestre.html'), 'utf8');
   const fichaHtml = fs.readFileSync(path.join(__dirname, 'Ficha final.html'), 'utf8');
   assert.ok(bestHtml.includes('id="qte-drawer"') && bestHtml.includes('lancarTesteSurpresa'), 'Bestiário deve possuir gaveta lateral QTE');
   assert.ok(bestHtml.includes('sons/alerta.mp3') && fichaHtml.includes('sons/alerta.mp3'), 'Ambos devem tocar sons/alerta.mp3');
@@ -1157,7 +1157,7 @@ testCase('QTE', '10.3 Bestiário e Ficha têm janela lateral QTE, alerta.mp3, mo
 testCase('QTE', '10.4 Teste Surpresa direcionado (1 ou alguns jogadores) filtra por targetIds e resume só os alvos', () => {
   const fs = require('fs');
   const path = require('path');
-  const bestHtml = fs.readFileSync(path.join(__dirname, 'bestiario.html'), 'utf8');
+  const bestHtml = fs.readFileSync(path.join(__dirname, 'escudo-mestre.html'), 'utf8');
   const fichaHtml = fs.readFileSync(path.join(__dirname, 'Ficha final.html'), 'utf8');
   assert.ok(bestHtml.includes('id="qte-targets-list"') && bestHtml.includes('targetIds: targetIds'), 'Bestiário deve permitir selecionar jogadores alvo e enviar targetIds');
   assert.ok(fichaHtml.includes('q.targetIds.includes(state.syncId)'), 'Ficha deve ignorar QTE quando não estiver em targetIds');
@@ -1180,7 +1180,7 @@ testCase('QTE', '10.5 Focos de Luz coletados somam +1 cada no Teste Surpresa e e
 
   const fs = require('fs');
   const path = require('path');
-  const bestHtml = fs.readFileSync(path.join(__dirname, 'bestiario.html'), 'utf8');
+  const bestHtml = fs.readFileSync(path.join(__dirname, 'escudo-mestre.html'), 'utf8');
   const fichaHtml = fs.readFileSync(path.join(__dirname, 'Ficha final.html'), 'utf8');
   assert.ok(bestHtml.includes('id="qte-orbs"') && bestHtml.includes('orbsCount: orbsCount'), 'Bestiário deve configurar número de Focos de Luz');
   assert.ok(fichaHtml.includes('_qteSpawnOrbs') && fichaHtml.includes('_qteBurstGoldSparks'), 'Ficha deve gerar Focos de Luz e explosão de faíscas douradas');
@@ -1194,7 +1194,7 @@ testCase('QTE', '10.6 Focos Malignos subtraem -1 cada do Teste Surpresa e explod
 
   const fs = require('fs');
   const path = require('path');
-  const bestHtml = fs.readFileSync(path.join(__dirname, 'bestiario.html'), 'utf8');
+  const bestHtml = fs.readFileSync(path.join(__dirname, 'escudo-mestre.html'), 'utf8');
   const fichaHtml = fs.readFileSync(path.join(__dirname, 'Ficha final.html'), 'utf8');
   assert.ok(bestHtml.includes('id="qte-cursed-orbs"') && bestHtml.includes('cursedOrbsCount: cursedOrbsCount'), 'Bestiário deve configurar Focos Malignos');
   assert.ok(fichaHtml.includes('_qteBurstEvilSmile') && fichaHtml.includes('qte-evil-smile'), 'Ficha deve renderizar sorriso maligno de fumaça nos Focos Malignos');
@@ -1229,7 +1229,7 @@ testCase('Eventos', '11.1 applyEventDelta acumula testes até a meta (ex: 40), r
 testCase('Eventos', '11.2 Bestiário tem gaveta lateral de Evento com dados/ações e Ficha renderiza barra lava sem vazar total', () => {
   const fs = require('fs');
   const path = require('path');
-  const bestHtml = fs.readFileSync(path.join(__dirname, 'bestiario.html'), 'utf8');
+  const bestHtml = fs.readFileSync(path.join(__dirname, 'escudo-mestre.html'), 'utf8');
   const fichaHtml = fs.readFileSync(path.join(__dirname, 'Ficha final.html'), 'utf8');
   assert.ok(bestHtml.includes('id="evt-drawer"') && bestHtml.includes('rolarDadoEvento(10)'), 'Bestiário deve ter gaveta de evento com atalho d10');
   assert.ok(bestHtml.includes('carregarPresetDragao'), 'Bestiário deve incluir preset rápido das ações de exemplo');
@@ -1247,7 +1247,8 @@ testCase('Integridade', '12.1 HTMLs principais não estão truncados e terminam 
   const path = require('path');
   const specs = [
     { file: 'Ficha final.html', minLines: 15000 },
-    { file: 'bestiario.html', minLines: 13000 },
+    { file: 'bestiario.html', minLines: 9000 },
+    { file: 'escudo-mestre.html', minLines: 9000 },
     { file: 'Livro base.html', minLines: 20000 }
   ];
   specs.forEach(s => {
@@ -1267,7 +1268,7 @@ testCase('Integridade', '12.2 Todos os módulos JS e todos os <script> inline co
     const src = fs.readFileSync(path.join(__dirname, js), 'utf8');
     new vm.Script(src, { filename: js });
   });
-  ['Ficha final.html', 'bestiario.html', 'Livro base.html'].forEach(file => {
+  ['Ficha final.html', 'bestiario.html', 'escudo-mestre.html', 'Livro base.html'].forEach(file => {
     const html = fs.readFileSync(path.join(__dirname, file), 'utf8');
     const re = /<script\b([^>]*)>([\s\S]*?)<\/script>/gi;
     let m, count = 0;
@@ -1400,7 +1401,7 @@ testCase('Flanquear', '13.3 Ficha final.html e bestiario.html implementam disput
   const fs = require('fs');
   const path = require('path');
   const fichaHtml = fs.readFileSync(path.join(__dirname, 'Ficha final.html'), 'utf8');
-  const bestHtml = fs.readFileSync(path.join(__dirname, 'bestiario.html'), 'utf8');
+  const bestHtml = fs.readFileSync(path.join(__dirname, 'escudo-mestre.html'), 'utf8');
   assert.ok(fichaHtml.includes('function conjurarDisputa') && fichaHtml.includes('function castConfirmarDisputa'), 'Ficha deve ter conjurarDisputa e castConfirmarDisputa');
   assert.ok(fichaHtml.includes("getPericiaBonus('acrobacia')"), 'Ficha deve enviar/usar bônus de Acrobacia');
   assert.ok(bestHtml.includes("c.regra === 'disputa'") && bestHtml.includes('E.resolveDisputa'), 'Bestiário deve resolver disputa de Acrobacia');
@@ -1552,7 +1553,7 @@ console.log('\n--- 15. JANELA DE REAÇÃO DE COMBATE (5s) ---');
 testCase('Reações', '15.1 Bestiário envia attackerId/targetId no combatFeed e Ficha implementa as 8 reações com toggle na engrenagem', () => {
   const fs = require('fs');
   const path = require('path');
-  const bestHtml = fs.readFileSync(path.join(__dirname, 'bestiario.html'), 'utf8');
+  const bestHtml = fs.readFileSync(path.join(__dirname, 'escudo-mestre.html'), 'utf8');
   const fichaHtml = fs.readFileSync(path.join(__dirname, 'Ficha final.html'), 'utf8');
   const diceJs = fs.readFileSync(path.join(__dirname, 'olarpg-dice-fx.js'), 'utf8');
 
@@ -1629,6 +1630,140 @@ testCase('Reações', '15.2 Runtime: quando A Onda causa dano em Arlo Nailo, Kae
   `, ctx);
   assert.ok(elMap['react-win-dock'], 'Popup #react-win-dock deve ser criado quando aliado leva dano');
   assert.ok(elMap['react-win-dock'].innerHTML.includes('Ajudinha em Arlo Nailo'), 'Popup deve oferecer botão de Ajudinha em Arlo Nailo');
+});
+
+console.log('\n--- 16. ESCUDO DO MESTRE, EQUIPES E ALCANCES DO CATÁLOGO ---');
+
+testCase('Escudo', '16.1 olarpg-session.js normaliza equipes, cicla 3 estados e calcula footprint por tamanho', () => {
+  const S = require('./olarpg-session.js');
+  assert.strictEqual(S.getDefaultEquipe('player'), 'jogadores');
+  assert.strictEqual(S.getDefaultEquipe('monster'), 'inimigos');
+  assert.strictEqual(S.normalizeEquipe(null, 'player'), 'jogadores');
+  assert.strictEqual(S.normalizeEquipe('NEUTRO', 'monster'), 'neutro');
+  assert.strictEqual(S.nextEquipe('jogadores'), 'inimigos');
+  assert.strictEqual(S.nextEquipe('inimigos'), 'neutro');
+  assert.strictEqual(S.nextEquipe('neutro'), 'jogadores');
+  assert.strictEqual(S.parseMonsterSize('Humanoide Médio').blocks, 1);
+  assert.strictEqual(S.parseMonsterSize('Fera Grande').blocks, 2);
+  assert.strictEqual(S.parseMonsterSize('Dragão Enorme').blocks, 3);
+  assert.strictEqual(S.parseMonsterSize('Titã Colossal').blocks, 4);
+  assert.strictEqual(S.sanitizeCode(' mesa 01! '), 'MESA01');
+});
+
+testCase('Catálogo', '16.2 dreno-de-mana tem alcance 1 e 100% das habilidades com área têm origem e alcance definidos', () => {
+  const vm = require('vm');
+  const fs = require('fs');
+  const path = require('path');
+  const sb = { window: {} };
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'olarpg-catalog.js'), 'utf8'), sb);
+  const cat = sb.window.OLARPG_MEC_CATALOG;
+  assert.strictEqual(cat['dreno-de-mana'].alvos[0].alcance, 1, 'dreno-de-mana deve ter alcance 1 (toque)');
+  assert.strictEqual(cat['bola-de-fogo'].alvos[0].alcance, 12, 'bola-de-fogo deve ter alcance 12');
+  assert.strictEqual(cat['bola-de-fogo'].alvos[0].origem, 'ponto', 'bola-de-fogo deve ter origem ponto');
+  assert.strictEqual(cat['ventania-glacial'].alvos[0].origem, 'conjurador', 'cone deve sair do conjurador');
+  const seen = new Set();
+  for (const [k, v] of Object.entries(cat)) {
+    if (!v || typeof v !== 'object' || k === '_ambiguous' || !v.id || seen.has(v.id)) continue;
+    seen.add(v.id);
+    for (const a of (v.alvos || [])) {
+      if (a.area) {
+        assert.ok(['conjurador', 'ponto', 'alvo'].includes(a.origem), `${v.id} sem origem válida`);
+        assert.strictEqual(typeof a.alcance, 'number', `${v.id} sem alcance numérico`);
+      }
+    }
+  }
+});
+
+testCase('Escudo', '16.3 escudo-mestre.html íntegro, scripts compilam sem SyntaxError e navegação integrada nas 5 páginas', () => {
+  const fs = require('fs');
+  const path = require('path');
+  const vm = require('vm');
+  const escudoHtml = fs.readFileSync(path.join(__dirname, 'escudo-mestre.html'), 'utf8');
+  assert.ok(/<\/html>\s*$/i.test(escudoHtml), 'escudo-mestre.html deve terminar com </html>');
+  assert.ok(escudoHtml.includes('olarpg-session.js'), 'escudo-mestre.html deve carregar olarpg-session.js');
+  assert.ok(escudoHtml.includes('id="shield-map-stage"'), 'escudo-mestre.html deve reservar palco #shield-map-stage');
+  assert.ok(escudoHtml.includes('function toggleEquipeMonstro('), 'escudo-mestre.html deve ter toggleEquipeMonstro');
+  assert.ok(escudoHtml.includes('function toggleEquipeJogador('), 'escudo-mestre.html deve ter toggleEquipeJogador');
+  assert.ok(escudoHtml.includes('subscribeBattleMonsters'), 'escudo-mestre.html deve escutar ponte Bestiário -> Escudo');
+
+  const re = /<script([^>]*)>([\s\S]*?)<\/script>/gi;
+  let m, idx = 0;
+  while ((m = re.exec(escudoHtml)) !== null) {
+    if (/\bsrc\s*=/.test(m[1]) || /application\/json/.test(m[1])) continue;
+    idx++;
+    new vm.Script(m[2], { filename: 'escudo-mestre.html#script' + idx });
+  }
+  assert.ok(idx >= 3, 'escudo-mestre.html deve compilar seus blocos <script> inline');
+
+  ['index.html', 'Ficha final.html', 'Livro base.html', 'bestiario.html', 'forja.html'].forEach(f => {
+    const content = fs.readFileSync(path.join(__dirname, f), 'utf8');
+    assert.ok(content.includes('escudo-mestre.html'), `${f} deve conter link para escudo-mestre.html`);
+  });
+});
+
+testCase('Mapa VTT', '16.4 Calibração visual 3×3 calcula cellPx/offset/cols/rows com precisão e respeita limite de 1.5 MB', () => {
+  const UI = require('./olarpg-map-ui.js');
+  assert.strictEqual(UI.MAX_ASSET_BYTES, 1536 * 1024);
+  const r = UI.calibrateFrom3x3Rect({ x1: 15, y1: 22, x2: 165, y2: 172 }, 1015, 772);
+  assert.strictEqual(r.cellPx, 50);
+  assert.strictEqual(r.offsetX, 15);
+  assert.strictEqual(r.offsetY, 22);
+  assert.strictEqual(r.cols, 20);
+  assert.strictEqual(r.rows, 15);
+  const rev = UI.calibrateFrom3x3Rect({ x1: 165, y1: 172, x2: 15, y2: 22 }, 1015, 772);
+  assert.deepStrictEqual(rev, r);
+});
+
+testCase('Mapa VTT', '16.5 mapAssets isolado fora de sessions/{code}, sync bidirecional de monstros e VTT montado no Escudo', () => {
+  const fs = require('fs');
+  const path = require('path');
+  const sessSrc = fs.readFileSync(path.join(__dirname, 'olarpg-session.js'), 'utf8');
+  assert.ok(sessSrc.includes("db.ref('mapAssets/' + clean + '/' + mid)"), 'mapAssets deve ficar fora de sessions/{code}');
+  assert.ok(sessSrc.includes('function fetchMonstersFromFirebase('), 'olarpg-session.js deve suportar hidratação bidirecional de monstros');
+
+  const escudoHtml = fs.readFileSync(path.join(__dirname, 'escudo-mestre.html'), 'utf8');
+  assert.ok(escudoHtml.includes('olarpg-map.js'), 'escudo-mestre.html deve carregar olarpg-map.js');
+  assert.ok(escudoHtml.includes('olarpg-map-ui.js'), 'escudo-mestre.html deve carregar olarpg-map-ui.js');
+  assert.ok(escudoHtml.includes('OlaRPGMapUI.mount('), 'escudo-mestre.html deve montar o VTT');
+  assert.ok(escudoHtml.includes('fetchMonstersFromFirebase('), 'escudo-mestre.html deve hidratar monstros do Firebase');
+  assert.ok(escudoHtml.includes('resetTurnMoveFor('), 'escudo-mestre.html deve resetar 6/6 blocos ao avançar turno');
+});
+
+testCase('Mapa VTT', '16.6 Ficha final.html integra HUD BG3, #ficha-map-viewport, movimento 6/6 e modo jogador no olarpg-map-ui.js', () => {
+  const fs = require('fs');
+  const path = require('path');
+  const fichaHtml = fs.readFileSync(path.join(__dirname, 'Ficha final.html'), 'utf8');
+  assert.ok(fichaHtml.includes('olarpg-map-ui.js'), 'Ficha deve carregar olarpg-map-ui.js');
+  assert.ok(fichaHtml.includes('id="ficha-map-viewport"'), 'Ficha deve ter palco #ficha-map-viewport');
+  assert.ok(fichaHtml.includes('id="bg3-move-pill"'), 'Ficha deve exibir indicador de movimento 6/6');
+  assert.ok(fichaHtml.includes('function toggleBg3Hud('), 'Ficha deve ter alternador HUD BG3 / Clássico');
+  assert.ok(fichaHtml.includes("role: 'player'"), 'Ficha deve montar OlaRPGMapUI em modo player');
+  const mapUiSrc = fs.readFileSync(path.join(__dirname, 'olarpg-map-ui.js'), 'utf8');
+  assert.ok(mapUiSrc.includes('function canControlToken('), 'olarpg-map-ui.js deve restringir arraste ao próprio token do jogador');
+  assert.ok(mapUiSrc.includes('espaco_ocupado'), 'olarpg-map-ui.js deve avisar colisão em espaço ocupado');
+});
+
+testCase('Mapa VTT', '16.7 Fase 3: OlaWeapons.getRange retorna alcances corretos e Ficha bloqueia ataques fora de alcance mesmo pela Ordem de Turno', () => {
+  const fs = require('fs');
+  const path = require('path');
+  const vm = require('vm');
+  const sb = { window: {} };
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'olarpg-weapons.js'), 'utf8'), sb);
+  const W = sb.window.OlaWeapons;
+  assert.strictEqual(W.getRange(W.find('Espada Longa')), 1, 'Espada Longa corpo a corpo = 1 bloco');
+  assert.strictEqual(W.getRange(W.find('Faca')), 1, 'Faca corpo a corpo = 1 bloco');
+  assert.strictEqual(W.getRange(W.find('Faca'), W.find('Faca').skill), 4, 'Faca arremessada = 4 blocos');
+  assert.strictEqual(W.getRange(W.find('Lança Curta')), 2, 'Lança Curta = 2 blocos');
+  assert.strictEqual(W.getRange(W.find('Lança Longa')), 2, 'Lança Longa = 2 blocos');
+  assert.strictEqual(W.getRange(W.find('Arco Curto')), 10, 'Arco Curto = 10 blocos');
+  assert.strictEqual(W.getRange(W.find('Arco Longo')), 15, 'Arco Longo = 15 blocos');
+  assert.strictEqual(W.getRange(W.find('Besta Leve')), 12, 'Besta Leve = 12 blocos');
+  assert.strictEqual(W.getRange(W.find('Besta Pesada')), 20, 'Besta Pesada = 20 blocos');
+
+  const fichaHtml = fs.readFileSync(path.join(__dirname, 'Ficha final.html'), 'utf8');
+  assert.ok(fichaHtml.includes('checkTargetInRange(id, maxRange)'), 'wpnAtacarAlvo deve validar alcance antes de disparar ataque');
+  assert.ok(fichaHtml.includes("mode: 'area'"), 'castAbrirJanela deve abrir mira em área no mapa');
+  assert.ok(fichaHtml.includes('ctx.mapPreselectedIds'), 'castAbrirJanela deve pré-marcar alvos vindos do mapa');
 });
 
 // ─────────────────────────────────────────────────────────────────────────────

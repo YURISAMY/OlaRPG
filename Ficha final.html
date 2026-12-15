@@ -6695,6 +6695,351 @@
       color: #ffd978;
       font-size: 11.5px;
     }
+  
+    /* ═══════════════════════════════════════════════════════════════════════
+       MODO DE COMBATE — HUD TÁTICA ESTILO BALDUR'S GATE 3 (FASE 2)
+       ═══════════════════════════════════════════════════════════════════════ */
+    #ficha-map-viewport {
+      display: none;
+    }
+    .bg3-move-pill {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 5px 10px;
+      margin-top: 6px;
+      border-radius: 7px;
+      border: 1px solid rgba(74, 222, 128, 0.45);
+      background: rgba(20, 83, 45, 0.28);
+      color: #bbf7d0;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+    .bg3-move-pill.zero {
+      border-color: rgba(248, 113, 113, 0.55);
+      background: rgba(127, 29, 29, 0.35);
+      color: #fecaca;
+    }
+    .bg3-map-placeholder {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: radial-gradient(circle at 50% 45%, rgba(24, 29, 44, 0.92), rgba(9, 11, 16, 0.98));
+      color: rgba(245, 234, 214, 0.72);
+      text-align: center;
+      padding: 20px;
+      pointer-events: none;
+    }
+    .bg3-map-placeholder h3 {
+      font-family: 'Cinzel', serif;
+      color: #f3c358;
+      font-size: 17px;
+      letter-spacing: 0.08em;
+    }
+    .bg3-map-placeholder p {
+      font-size: 13px;
+      max-width: 460px;
+      opacity: 0.8;
+    }
+
+    /* Oculta a topbar de navegação para maximizar área útil do mapa */
+    body.combat-mode.bg3-hud .dark-topbar {
+      display: none !important;
+    }
+
+    body.combat-mode.bg3-hud {
+      overflow: hidden !important;
+      height: 100vh !important;
+      padding-top: 0 !important;
+    }
+    body.combat-mode.bg3-hud .container,
+    body.combat-mode.bg3-hud .page-wrap {
+      max-width: 100% !important;
+      padding: 0 !important;
+      margin: 0 !important;
+    }
+
+    /* Barra Superior Única (substitui a topbar): Ações de Combate + Ordem de Turno */
+    body.combat-mode.bg3-hud #col-combat-side {
+      position: fixed !important;
+      top: 0 !important;
+      left: 0 !important;
+      right: 0 !important;
+      height: 44px !important;
+      width: 100% !important;
+      max-width: none !important;
+      z-index: 45 !important;
+      display: flex !important;
+      flex-direction: row !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      gap: 10px !important;
+      padding: 0 12px !important;
+      margin: 0 !important;
+      background: linear-gradient(180deg, rgba(14, 16, 25, 0.98), rgba(10, 12, 19, 0.96)) !important;
+      border: none !important;
+      border-bottom: 1px solid rgba(201, 146, 26, 0.45) !important;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.55);
+      pointer-events: auto;
+    }
+    body.combat-mode.bg3-hud #combat-side-actions {
+      display: flex !important;
+      flex-direction: row !important;
+      flex-wrap: nowrap !important;
+      align-items: center !important;
+      gap: 6px !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      background: transparent !important;
+      border: none !important;
+      box-shadow: none !important;
+      width: auto !important;
+      flex-shrink: 0;
+    }
+    body.combat-mode.bg3-hud #combat-side-actions .combat-mode-btn,
+    body.combat-mode.bg3-hud #combat-side-actions .combat-only-btn,
+    body.combat-mode.bg3-hud #combat-side-actions button {
+      padding: 5px 10px !important;
+      font-size: 11px !important;
+      line-height: 1.2 !important;
+      width: auto !important;
+      min-height: 0 !important;
+      margin: 0 !important;
+      white-space: nowrap;
+    }
+    body.combat-mode.bg3-hud #combat-side-turn {
+      display: flex !important;
+      flex-direction: row !important;
+      align-items: center !important;
+      gap: 8px !important;
+      padding: 3px 10px !important;
+      background: rgba(255, 255, 255, 0.03) !important;
+      border: 1px solid rgba(201, 146, 26, 0.28) !important;
+      border-radius: 7px !important;
+      max-width: 55vw;
+      overflow-x: auto;
+      margin: 0 !important;
+      flex-shrink: 1;
+    }
+    body.combat-mode.bg3-hud #combat-side-turn .combat-turn-head {
+      font-size: 10px !important;
+      margin: 0 !important;
+      padding-right: 7px;
+      border-right: 1px solid rgba(201, 146, 26, 0.25);
+      white-space: nowrap;
+    }
+    body.combat-mode.bg3-hud #col-combat-side #turn-order-mini {
+      display: flex !important;
+      flex-direction: row !important;
+      align-items: center !important;
+      gap: 5px !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      background: transparent !important;
+      border: none !important;
+    }
+    body.combat-mode.bg3-hud #col-combat-side #turn-order-mini .turn-order-mini-list {
+      display: flex !important;
+      flex-direction: row !important;
+      gap: 5px !important;
+      flex-wrap: nowrap !important;
+    }
+    body.combat-mode.bg3-hud #col-combat-side #turn-order-mini .turn-order-mini-item {
+      padding: 3px 8px !important;
+      font-size: 11px !important;
+      white-space: nowrap;
+    }
+    body.combat-mode.bg3-hud #col-combat-side #turn-status-bar {
+      display: none !important;
+    }
+
+    /* Palco do Mapa ocupando toda a tela livre entre top:44px e bottom:220px */
+    body.combat-mode.bg3-hud #ficha-map-viewport {
+      display: block;
+      position: fixed;
+      top: 44px;
+      left: 0;
+      right: 0;
+      bottom: 220px;
+      z-index: 20;
+      background: #080a0f;
+      border-bottom: 2px solid rgba(201, 146, 26, 0.55);
+      box-shadow: inset 0 -16px 32px rgba(0, 0, 0, 0.5);
+    }
+    body.combat-mode.bg3-hud #ficha-map-stage {
+      width: 100%;
+      height: 100%;
+      display: flex !important;
+    }
+
+    /* Dock Inferior estilo Baldur's Gate 3 (220px) */
+    body.combat-mode.bg3-hud .sheet-grid {
+      position: fixed !important;
+      left: 0 !important;
+      right: 0 !important;
+      bottom: 0 !important;
+      height: 220px !important;
+      z-index: 40 !important;
+      display: grid !important;
+      grid-template-columns: 210px 300px 1fr !important;
+      gap: 8px !important;
+      padding: 8px 12px !important;
+      margin: 0 !important;
+      max-width: 100% !important;
+      background: linear-gradient(180deg, rgba(16, 18, 28, 0.98), rgba(9, 10, 16, 0.99)) !important;
+      border-top: 2px solid rgba(201, 146, 26, 0.6) !important;
+      box-shadow: 0 -10px 32px rgba(0, 0, 0, 0.75);
+      align-items: stretch !important;
+    }
+    body.combat-mode.bg3-hud .col-left,
+    body.combat-mode.bg3-hud .col-right {
+      display: contents !important;
+    }
+
+    /* Esquerda do Dock: Arma + Movimento 6/6 */
+    body.combat-mode.bg3-hud #panel-arma {
+      grid-column: 1 !important;
+      grid-row: 1 !important;
+      margin: 0 !important;
+      padding: 8px !important;
+      height: 100% !important;
+      display: flex !important;
+      flex-direction: column !important;
+      justify-content: center !important;
+      overflow-y: auto;
+      background: rgba(20, 22, 34, 0.9) !important;
+      border: 1px solid rgba(201, 146, 26, 0.35) !important;
+      border-radius: 8px !important;
+    }
+    body.combat-mode.bg3-hud .bg3-move-pill {
+      display: flex !important;
+    }
+
+    /* Centro do Dock: Núcleo Vital (Nome, CA/CD, HP/ST/FO, Buffs) */
+    body.combat-mode.bg3-hud #panel-recursos {
+      grid-column: 2 !important;
+      grid-row: 1 !important;
+      margin: 0 !important;
+      padding: 7px 9px !important;
+      height: 100% !important;
+      overflow-y: auto !important;
+      background: linear-gradient(180deg, rgba(28, 24, 34, 0.95), rgba(14, 15, 22, 0.96)) !important;
+      border: 1px solid rgba(243, 195, 88, 0.48) !important;
+      border-radius: 9px !important;
+      box-shadow: 0 0 18px rgba(201, 146, 26, 0.14);
+    }
+    body.combat-mode.bg3-hud #panel-recursos .panel-title {
+      display: none !important;
+    }
+    body.combat-mode.bg3-hud #panel-recursos .res-row {
+      margin-bottom: 4px !important;
+    }
+
+    /* Direita do Dock: Hotbar Compacta em Grade Multi-Coluna (sem espaço vazio!) */
+    body.combat-mode.bg3-hud #panel-magias-skills {
+      grid-column: 3 !important;
+      grid-row: 1 !important;
+      margin: 0 !important;
+      padding: 6px 9px !important;
+      height: 100% !important;
+      overflow-y: auto !important;
+      background: rgba(18, 20, 31, 0.92) !important;
+      border: 1px solid rgba(201, 146, 26, 0.35) !important;
+      border-radius: 8px !important;
+    }
+    body.combat-mode.bg3-hud #panel-magias-skills .panel-title {
+      font-size: 11px !important;
+      margin-bottom: 4px !important;
+      padding-bottom: 4px !important;
+    }
+    body.combat-mode.bg3-hud #panel-magias-skills .sub-label {
+      font-size: 10px !important;
+      margin: 5px 0 3px !important;
+    }
+    body.combat-mode.bg3-hud #panel-magias-skills .divider {
+      margin: 5px 0 !important;
+    }
+    body.combat-mode.bg3-hud #panel-magias-skills .list-area {
+      display: grid !important;
+      grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)) !important;
+      gap: 5px !important;
+    }
+    body.combat-mode.bg3-hud #panel-magias-skills .list-area .empty-state {
+      grid-column: 1 / -1;
+      font-size: 11px !important;
+      padding: 4px !important;
+    }
+    body.combat-mode.bg3-hud #panel-magias-skills .list-item {
+      padding: 5px 7px !important;
+      margin: 0 !important;
+      border-radius: 6px !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      gap: 6px !important;
+      min-width: 0 !important;
+    }
+    body.combat-mode.bg3-hud #panel-magias-skills .list-item-content {
+      min-width: 0 !important;
+      flex: 1 1 auto !important;
+      gap: 4px !important;
+    }
+    body.combat-mode.bg3-hud #panel-magias-skills .list-item-name {
+      font-size: 11px !important;
+      white-space: nowrap !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
+    }
+    body.combat-mode.bg3-hud #panel-magias-skills .list-item-tags {
+      flex-shrink: 0 !important;
+      gap: 3px !important;
+    }
+    body.combat-mode.bg3-hud #panel-magias-skills .list-use-btn {
+      padding: 3px 7px !important;
+      font-size: 10px !important;
+      flex-shrink: 0 !important;
+    }
+    body.combat-mode.bg3-hud.combat-show-descs #panel-magias-skills .list-area {
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)) !important;
+    }
+    body.combat-mode.bg3-hud.combat-show-descs #panel-magias-skills .list-item-name {
+      white-space: normal !important;
+    }
+
+    /* Ajustes de sobreposição (Barra de Lava, Reações 5s e Relações fora das skills) */
+    body.combat-mode.bg3-hud #player-event-bar {
+      bottom: 226px !important;
+      z-index: 45 !important;
+    }
+    body.combat-mode.bg3-hud #react-win-dock {
+      bottom: 230px !important;
+      z-index: 60 !important;
+    }
+    body.combat-mode.bg3-hud .relacoes-fab,
+    body.combat-mode.bg3-hud #relacoes-fab {
+      bottom: 228px !important;
+      right: 12px !important;
+      z-index: 44 !important;
+    }
+
+    @media (max-width: 980px) {
+      body.combat-mode.bg3-hud #ficha-map-viewport { bottom: 280px; }
+      body.combat-mode.bg3-hud .sheet-grid {
+        height: 280px !important;
+        grid-template-columns: 180px 1fr !important;
+        grid-template-rows: auto 1fr !important;
+      }
+      body.combat-mode.bg3-hud #panel-magias-skills {
+        grid-column: 1 / -1 !important;
+        grid-row: 2 !important;
+      }
+    }
   </style>
 
   <!-- Firebase (sincronização em tempo real com o Mestre) -->
@@ -6704,6 +7049,9 @@
   <script src="olarpg-catalog.js"></script>
   <script src="olarpg-dice-fx.js?v=20261214"></script>
   <script src="olarpg-weapons.js?v=20261214"></script>
+  <script src="olarpg-session.js?v=20261214"></script>
+  <script src="olarpg-map.js?v=20261214"></script>
+  <script src="olarpg-map-ui.js?v=20261214"></script>
   <style>
     /* ══════════════ GAVETA DE DADOS + 20 NATURAL ══════════════ */
     .dx-drawer {
@@ -8635,6 +8983,10 @@
           <span class="link-icon">💀</span>
           <span class="link-text">Bestiário</span>
         </a>
+        <a href="escudo-mestre.html" class="topbar-link">
+          <span class="link-icon">🛡️</span>
+          <span class="link-text">Escudo do Mestre</span>
+        </a>
         <a href="forja.html" class="topbar-link">
           <span class="link-icon">⚒️</span>
           <span class="link-text">A Forja</span>
@@ -8678,6 +9030,7 @@
       <button type="button" class="combat-mode-btn" id="combat-mode-btn" onclick="toggleCombatMode()">⚔️ Entrar em Modo de Combate</button>
     </div>
     <div class="combat-hud-right" id="combat-hud-right">
+      <button type="button" class="hud-util-btn combat-only-btn" id="hud-bg3-toggle" onclick="toggleBg3Hud()" title="Alternar entre HUD estilo Baldur's Gate 3 (com Mapa) e Layout Clássico">🎮 HUD BG3</button>
       <button type="button" class="hud-util-btn combat-only-btn" id="hud-init-btn" onclick="rolarIniciativa()" title="Rolar iniciativa (d20 + bônus)">🎲 Iniciativa</button>
       <div class="heal-pop-wrap combat-only-btn" id="heal-pop-wrap">
         <button type="button" class="hud-util-btn hud-heal-btn" id="hud-heal-toggle" onclick="toggleCombatHeal(event)" title="Abrir ou fechar o painel de Curar Rápido">💚 Curar ▾</button>
@@ -8757,6 +9110,15 @@
         <button class="add-btn danger" onclick="fecharRenomear()">Cancelar</button>
         <button class="add-btn" onclick="confirmarRenomear()">Salvar</button>
       </div>
+    </div>
+  </div>
+
+  <!-- ═══ PALCO DO MAPA TÁTICO (VISÍVEL NO MODO COMBATE BG3) ═══ -->
+  <div id="ficha-map-viewport">
+    <div id="ficha-map-stage"></div>
+    <div class="bg3-map-placeholder" id="bg3-map-placeholder">
+      <h3>🗺️ Mapa Tático</h3>
+      <p>Conecte-se à mesa e aguarde o Mestre ativar o mapa no Escudo do Mestre (ou clique em <strong>📋 Clássico</strong> acima para o modo tradicional).</p>
     </div>
   </div>
 
@@ -9319,6 +9681,7 @@
         </div>
         <div class="wpn-preview" id="wpn-preview"></div>
         <button class="rec-btn" id="wpn-atk-btn" onclick="wpnAtacar()">⚔ ATACAR (4🟡)</button>
+        <div class="bg3-move-pill" id="bg3-move-pill" title="Movimento restante neste turno (padrão 6 blocos)">👣 Mov: 6/6</div>
       </div>
 
       <!-- MAGIAS, HABILIDADES E PASSIVAS -->
@@ -12364,6 +12727,8 @@
           if (initBtn) sideActions.appendChild(initBtn);
           if (healWrap) sideActions.appendChild(healWrap);
           if (qtWrap) sideActions.appendChild(qtWrap);
+          const bg3Btn = document.getElementById('hud-bg3-toggle');
+          if (bg3Btn) sideActions.appendChild(bg3Btn);
         }
         if (colCombatSide && panelArma && sideTurn) {
           colCombatSide.insertBefore(panelArma, sideTurn);
@@ -12391,6 +12756,8 @@
           if (initBtn) hudRight.appendChild(initBtn);
           if (healWrap) hudRight.appendChild(healWrap);
           if (qtWrap) hudRight.appendChild(qtWrap);
+          const bg3Btn = document.getElementById('hud-bg3-toggle');
+          if (bg3Btn) hudRight.appendChild(bg3Btn);
         }
         if (turnBanner && turnBanner.parentElement) {
           if (turnBar) turnBanner.parentElement.insertBefore(turnBar, turnBanner);
@@ -12412,7 +12779,109 @@
       }
       atualizarCombatHud();
       atualizarVisibilidadeFragmentos();
+      if (typeof syncBg3HudLayout === 'function') syncBg3HudLayout();
       if (ativo && animar) dispararTransicaoCombate();
+    }
+
+    /* ── HUD BG3 + MAPA TÁTICO DO JOGADOR (FASE 2) ── */
+    let _fichaMapEnabled = false;
+    let _fichaMapFittedOnce = false;
+
+    function isBg3HudPreferred() {
+      try {
+        const pref = localStorage.getItem('rpg-ficha-bg3-hud');
+        if (pref === 'true') return true;
+        if (pref === 'false') return false;
+      } catch (_) {}
+      return _fichaMapEnabled;
+    }
+
+    function updateBg3MovePill(moveLeft) {
+      const el = document.getElementById('bg3-move-pill');
+      if (!el) return;
+      if (moveLeft == null) {
+        el.textContent = '👣 Mov: 6/6';
+        el.classList.remove('zero');
+        return;
+      }
+      el.textContent = '👣 Mov: ' + moveLeft + '/6';
+      el.classList.toggle('zero', moveLeft <= 0);
+    }
+
+    function syncBg3HudLayout() {
+      const inCombat = document.body.classList.contains('combat-mode');
+      const useBg3 = inCombat && isBg3HudPreferred();
+      document.body.classList.toggle('bg3-hud', useBg3);
+
+      // Reposiciona #panel-arma entre o Dock BG3 (sheet-grid) e a coluna lateral clássica
+      const panelArma = document.getElementById('panel-arma');
+      const sheetGrid = document.querySelector('.sheet-grid');
+      const colCombatSide = document.getElementById('col-combat-side');
+      const sideTurn = document.getElementById('combat-side-turn');
+      if (inCombat && panelArma) {
+        if (useBg3 && sheetGrid && panelArma.parentElement !== sheetGrid) {
+          sheetGrid.appendChild(panelArma);
+        } else if (!useBg3 && colCombatSide && sideTurn && panelArma.parentElement !== colCombatSide) {
+          colCombatSide.insertBefore(panelArma, sideTurn);
+        }
+      }
+
+      const btn = document.getElementById('hud-bg3-toggle');
+      if (btn) {
+        btn.classList.toggle('active', useBg3);
+        btn.textContent = useBg3 ? '📋 Clássico' : '🎮 HUD BG3';
+      }
+
+      const ph = document.getElementById('bg3-map-placeholder');
+      if (ph) ph.style.display = _fichaMapEnabled ? 'none' : 'flex';
+
+      if (useBg3) {
+        ensureFichaMapMounted();
+        if (window.fichaMapCtrl) {
+          requestAnimationFrame(function () {
+            window.fichaMapCtrl.resize();
+            if (!_fichaMapFittedOnce) {
+              _fichaMapFittedOnce = true;
+              window.fichaMapCtrl.fitToScreen();
+            }
+          });
+        }
+      }
+    }
+
+    function toggleBg3Hud() {
+      const cur = document.body.classList.contains('bg3-hud');
+      try { localStorage.setItem('rpg-ficha-bg3-hud', cur ? 'false' : 'true'); } catch (_) {}
+      syncBg3HudLayout();
+    }
+
+    function onFichaMapStateChange(mapState) {
+      const wasEnabled = _fichaMapEnabled;
+      _fichaMapEnabled = Boolean(mapState && mapState.enabled);
+      if (_fichaMapEnabled && !wasEnabled) {
+        try {
+          if (localStorage.getItem('rpg-ficha-bg3-hud') === null) {
+            localStorage.setItem('rpg-ficha-bg3-hud', 'true');
+          }
+        } catch (_) {}
+      }
+      syncBg3HudLayout();
+    }
+
+    function ensureFichaMapMounted() {
+      if (window.fichaMapCtrl || !window.OlaRPGMapUI) return;
+      const stage = document.getElementById('ficha-map-stage');
+      if (!stage) return;
+      window.fichaMapCtrl = window.OlaRPGMapUI.mount({
+        container: stage,
+        role: 'player',
+        getPlayerId: function () { return state && state.syncId ? state.syncId : ''; },
+        getPlayers: function () { return lastRosterPlayers || {}; },
+        getActiveTurnKey: function () { return null; },
+        onMoveChange: function (left) { updateBg3MovePill(left); },
+        onMapStateChange: onFichaMapStateChange,
+        onToast: function (html) { if (typeof syncShowToast === 'function') syncShowToast(html); }
+      });
     }
 
     function toggleCombatMode() {
@@ -13103,7 +13572,7 @@
         ? (inCombat ? '🎯 ESCOLHA O ALVO ABAIXO (cancelar)' : '🎯 ESCOLHA O ALVO NA ORDEM DE TURNO (cancelar)')
         : '⚔ ATACAR (4🟡)';
     }
-    function wpnDisarm() { castPend = null; wpnCustomAtk = null; wpnArmed = false; wpnSetBtn(); renderTurnOrderMini(lastTurnOrderData); }
+    function wpnDisarm() { castPend = null; wpnCustomAtk = null; wpnArmed = false; if (window.fichaMapCtrl && typeof window.fichaMapCtrl.stopTargeting === 'function') window.fichaMapCtrl.stopTargeting(false); wpnSetBtn(); renderTurnOrderMini(lastTurnOrderData); }
     function _alvosEmCombate() {
       const seen = new Set();
       const out = [];
@@ -13137,6 +13606,21 @@
       if (!wpnRead().dano.trim()) { wpnToast('Defina o dano da arma primeiro.'); return; }
       if (getCurAndMaxByResource('st').cur < CUSTO_ACAO_PADRAO_ST) { wpnToast('⚠️ Stamina insuficiente para atacar (precisa de ' + CUSTO_ACAO_PADRAO_ST + '🟡).'); return; }
       wpnArmed = true; wpnSetBtn(); renderTurnOrderMini(lastTurnOrderData);
+      if (typeof _fichaMapEnabled !== 'undefined' && _fichaMapEnabled && window.fichaMapCtrl) {
+        const wDefNow = typeof getEquippedWeaponDef === 'function' ? getEquippedWeaponDef() : null;
+        const maxR = (window.OlaWeapons && window.OlaWeapons.getRange) ? window.OlaWeapons.getRange(wDefNow, wpnCustomAtk) : 1;
+        window.fichaMapCtrl.startTargeting({
+          mode: 'single',
+          maxRange: maxR,
+          label: 'Ataque · ' + (wpnRead().name || 'Arma'),
+          onConfirm: function (res) {
+            if (res && res.targetToken) {
+              wpnAtacarAlvo(res.targetToken.refId, res.targetToken.name, res.targetToken.kind);
+            }
+          },
+          onCancel: function () { if (wpnArmed) wpnDisarm(); }
+        });
+      }
     }
     // Soma de bônus (buffs do tipo "bonus") por chave, ex.: bonus_acerto
     function buffBonus(chave) {
@@ -13179,11 +13663,16 @@
       });
       wpnPending = { nonce: nonce, d20: o.d20, groups: o.dm.groups, flat: o.dm.flat, dmgText: o.dm.text || '', consumidos: o.consumidos || o.dm.consumidos || [], consumidosOnHit: hitOnlyIds, vampiricHeal: hasVampBuff, label: (o.d20 === 20 ? 'Dano crítico · ' : 'Dano · ') + o.nome, recuperaStOnKill: o.recuperaStOnKill || 0, critEffect: o.critEffect || '' };
       const send = () => {
-        if (!syncRef) return;
+        if (!syncRef) { if (typeof o.onSent === 'function') o.onSent(); return; }
         syncRef.child('atk').set({
           nonce: nonce, targetId: o.id, targetName: o.alvo, targetType: o.targetType || 'monster', d20: o.d20, total: o.d20 + o.bonus, dmg: o.dm.total, dmgText: o.dm.text,
           weapon: o.nome, skill: o.skill || '', efeitos: efeitosFinais, ts: Date.now()
-        }).catch(e => console.error('Erro ao enviar ataque:', e));
+        }).then(() => {
+          if (typeof o.onSent === 'function') o.onSent();
+        }).catch(e => {
+          console.error('Erro ao enviar ataque:', e);
+          if (typeof o.onSent === 'function') o.onSent();
+        });
       };
       const label = 'Ataque · ' + o.nome;
       if (window.dxAttackRoll) window.dxAttackRoll(o.d20, label, o.bonus, send, { parts: o.parts || null });
@@ -13193,6 +13682,18 @@
       if (!(wpnArmed || wpnFabOpen) || !syncRef) return;
       if (typeof estaDerrubado === 'function' && estaDerrubado()) { wpnDisarm(); wpnToast('⛓️ Você está Derrubado! Clique em "Levantar-se (4🟡)" primeiro.'); return; }
       if (window.dxCineBusy && window.dxCineBusy()) { wpnToast('Espere a animação terminar.'); return; }
+      if (typeof _fichaMapEnabled !== 'undefined' && _fichaMapEnabled && window.fichaMapCtrl && typeof window.fichaMapCtrl.checkTargetInRange === 'function') {
+        const wDefChk = typeof getEquippedWeaponDef === 'function' ? getEquippedWeaponDef() : null;
+        const wpnRange = (window.OlaWeapons && window.OlaWeapons.getRange) ? window.OlaWeapons.getRange(wDefChk, wpnCustomAtk) : 1;
+        const maxRange = (castPend && castPend.mec && window.OlaRPGMap)
+          ? window.OlaRPGMap.resolveMaxRange(castPend.mec, wpnRange)
+          : wpnRange;
+        const rngChk = window.fichaMapCtrl.checkTargetInRange(id, maxRange);
+        if (rngChk && rngChk.enforced && !rngChk.inRange) {
+          wpnToast('⛔ <strong>Fora de alcance!</strong> ' + name + ' está a ' + rngChk.distance + ' bloco(s) (alcance máximo: ' + rngChk.maxRange + ').');
+          return;
+        }
+      }
       const cp = castPend; const customSk = wpnCustomAtk; const w = wpnRead(); wpnDisarm();
       const tType = targetType || ((lastRosterPlayers && lastRosterPlayers[id]) ? 'player' : 'monster');
       const d20 = 1 + Math.floor(Math.random() * 20), attrM = getModValue(w.attr);
@@ -13448,23 +13949,26 @@
       }
       let bonus;
       const parts = [{ label: 'Rolagem natural do d20', val: d20, isDie: true }];
-      if (a.mec.resolucao.atributo === 'arma') {
-        const am = getModValue(w.attr);
-        bonus = am + w.mod + w.bAtk;
-        if (am) parts.push({ label: 'Atributo (' + String(w.attr || 'for').toUpperCase() + ')', val: am });
-        if (w.mod) parts.push({ label: 'Modificação da arma', val: w.mod });
-        if (w.bAtk) parts.push({ label: 'Bônus extra de ataque', val: w.bAtk });
-      } else if (a.mec.resolucao.atributo === 'luta') {
-        const lm = Math.max(getModValue('for'), getModValue('des'));
-        const pr = getProfBonus(state.level || 1);
-        bonus = lm + pr;
-        if (lm) parts.push({ label: 'Atributo de Luta', val: lm });
-        if (pr) parts.push({ label: 'Proficiência', val: pr });
-      } else {
-        const cm = Math.max(getModValue('int'), getModValue('sab'), getModValue('car'));
+      const isMagiaAtk = (c.recurso === 'fo' || cp.cat === 'magias');
+      if (isMagiaAtk) {
+        // Regra global: MAGIAS sempre usam o maior modificador entre CAR, INT e SAB + Proficiência
+        const cm = Math.max(getModValue('car'), getModValue('int'), getModValue('sab'));
         const pr = getProfBonus(state.level || 1);
         bonus = cm + pr;
-        if (cm) parts.push({ label: 'Atributo de Conjuração', val: cm });
+        if (cm) parts.push({ label: 'Mod. Arcano (CAR/INT/SAB)', val: cm });
+        if (pr) parts.push({ label: 'Proficiência', val: pr });
+      } else if (a.mec.resolucao.atributo === 'arma') {
+        // Regra global: TÉCNICAS sempre usam o maior modificador entre FOR e DES
+        const fm = Math.max(getModValue('for'), getModValue('des'));
+        bonus = fm + w.mod + w.bAtk;
+        if (fm) parts.push({ label: 'Mod. Físico (FOR/DES)', val: fm });
+        if (w.mod) parts.push({ label: 'Modificação da arma', val: w.mod });
+        if (w.bAtk) parts.push({ label: 'Bônus extra de ataque', val: w.bAtk });
+      } else {
+        const fm = Math.max(getModValue('for'), getModValue('des'));
+        const pr = getProfBonus(state.level || 1);
+        bonus = fm + pr;
+        if (fm) parts.push({ label: 'Mod. Físico (FOR/DES)', val: fm });
         if (pr) parts.push({ label: 'Proficiência', val: pr });
       }
       const bAcerto = buffBonus('bonus_acerto');
@@ -13485,7 +13989,8 @@
       addHitEfs(a.mec && a.mec.efeitos);
       if (opts.opcao && opts.opcao.efeitos) addHitEfs(opts.opcao.efeitos);
       if (opts.extraEfeitos) addHitEfs(opts.extraEfeitos);
-      wpnDisparar({ id: id, alvo: name, targetType: opts.targetType || ((lastRosterPlayers && lastRosterPlayers[id]) ? 'player' : 'monster'), d20: d20, bonus: bonus, parts: parts, nome: item.name + (elemNome ? ' (' + elemNome + ')' : '') + sufixoGolpe, skill: '', dm: dm, label: labelDano, tipo: elemNome, recuperaStOnKill: recuperaStOnKill, efeitos: skillAtkEfs });
+      const alvoLabel = opts.multiTarget ? (' → ' + name) : '';
+      wpnDisparar({ id: id, alvo: name, targetType: opts.targetType || ((lastRosterPlayers && lastRosterPlayers[id]) ? 'player' : 'monster'), d20: d20, bonus: bonus, parts: parts, nome: item.name + (elemNome ? ' (' + elemNome + ')' : '') + sufixoGolpe + alvoLabel, skill: '', dm: dm, label: labelDano, tipo: elemNome, recuperaStOnKill: recuperaStOnKill, efeitos: skillAtkEfs, onSent: opts.onSent });
       if (a.dano.alt && a.dano.alt.condicao) wpnToast('Atenção: ' + a.dano.alt.condicao + ' → ' + (a.dano.alt.efeito || 'efeito alternativo') + ' (manual).');
     }
 
@@ -13506,13 +14011,24 @@
       playSkillAudio(c.recurso, costReal);
 
       const saltos = a.mec.dano && a.mec.dano.saltos;
-      alvos.forEach((tgt, idx) => {
-        setTimeout(() => {
-          const d20 = 1 + Math.floor(Math.random() * 20);
-          const exprDano = opts.exprDano || ((saltos && saltos[idx]) ? saltos[idx] : a.dano.expr);
-          wpnConjurarAlvo(cp, tgt.id, tgt.name, d20, w, { skipCost: true, exprDano: exprDano, elemento: opts.elemento });
-        }, idx * 400);
-      });
+      function dispararProximoAlvo(idx) {
+        if (idx >= alvos.length) return;
+        const tgt = alvos[idx];
+        const d20 = 1 + Math.floor(Math.random() * 20);
+        const exprDano = opts.exprDano || ((saltos && saltos[idx]) ? saltos[idx] : a.dano.expr);
+        wpnConjurarAlvo(cp, tgt.id, tgt.name, d20, w, {
+          skipCost: true,
+          multiTarget: alvos.length > 1,
+          exprDano: exprDano,
+          elemento: opts.elemento,
+          onSent: function () {
+            if (idx + 1 < alvos.length) {
+              setTimeout(function () { dispararProximoAlvo(idx + 1); }, 750);
+            }
+          }
+        });
+      }
+      dispararProximoAlvo(0);
     }
 
     // ─── MAGIAS E TÉCNICAS COM TESTE DE RESISTÊNCIA (dano em área, debuffs) ───
@@ -13756,6 +14272,46 @@
     function castAbrirJanela(cat, i, ctx) {
       castFecharPainel(); wpnDisarm();
       const E = window.OlaEngine, item = state[cat][i], isAtk = ctx.tipo === 'ataque', isAut = ctx.tipo === 'automatico', isSup = ctx.tipo === 'suporte', isDisp = ctx.tipo === 'disputa', info = isAtk ? ctx.a : isAut ? ctx.aut : isSup ? ctx.sup : isDisp ? ctx.disp : ctx.s, mec = info.mec, w = wpnRead();
+      if (typeof _fichaMapEnabled !== 'undefined' && _fichaMapEnabled && window.fichaMapCtrl && !(ctx && ctx.fromMap) && mec && Array.isArray(mec.alvos) && mec.alvos[0] && mec.alvos[0].area && window.OlaRPGMap) {
+        const a0 = mec.alvos[0];
+        // Auras centradas no próprio conjurador (ex.: Lâmina Elemental) detectam alvos automaticamente sem precisar clicar no mapa
+        if (a0.area.forma === 'raio' && a0.origem === 'conjurador' && typeof window.fichaMapCtrl.resolveSelfRadius === 'function') {
+          const resSelf = window.fichaMapCtrl.resolveSelfRadius(mec, a0.area.tamanho || 1);
+          if (resSelf) {
+            const preIds = (resSelf.suggestion && Array.isArray(resSelf.suggestion.suggested))
+              ? resSelf.suggestion.suggested.map(function (t) { return String(t.refId); })
+              : [];
+            const affIds = a0.apenasInimigos
+              ? preIds
+              : (resSelf.affected || []).map(function (a) { return String(a.token.refId); });
+            if (!affIds.length) {
+              wpnToast('⛔ Nenhum ' + (a0.apenasInimigos ? 'inimigo' : 'alvo') + ' adjacente em ' + (a0.area.tamanho || 1) + ' bloco(s) para ' + (item.name || 'esta habilidade') + '.');
+              return;
+            }
+            castAbrirJanela(cat, i, Object.assign({}, ctx, { fromMap: true, mapAffectedIds: affIds, mapPreselectedIds: preIds }));
+            return;
+          }
+        }
+        const maxR = window.OlaRPGMap.resolveMaxRange(mec);
+        window.fichaMapCtrl.startTargeting({
+          mode: 'area',
+          area: a0.area,
+          origem: a0.origem || 'ponto',
+          maxRange: maxR,
+          mec: mec,
+          label: item.name || 'Magia em Área',
+          onConfirm: function (res) {
+            const affIds = (res && Array.isArray(res.affected))
+              ? res.affected.map(function (a) { return String(a.token.refId); })
+              : [];
+            const preIds = (res && res.suggestion && Array.isArray(res.suggestion.suggested))
+              ? res.suggestion.suggested.map(function (t) { return String(t.refId); })
+              : affIds;
+            castAbrirJanela(cat, i, Object.assign({}, ctx, { fromMap: true, mapAffectedIds: affIds, mapPreselectedIds: preIds }));
+          }
+        });
+        return;
+      }
       const isAutDardos = isAut && !!(mec.dano && (mec.dano.dardos || mec.distribuicao === 'livre'));
       const esc = t => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
       if (!document.getElementById('cast-style')) { const st = document.createElement('style'); st.id = 'cast-style'; st.textContent = CAST_CSS; document.head.appendChild(st); }
@@ -13764,13 +14320,16 @@
       // resolução
       let regra;
       if (isAtk) {
-        const isLuta = mec.resolucao.atributo === 'luta';
-        const bonus = (mec.resolucao.atributo === 'arma' ? getModValue(w.attr) + w.mod + w.bAtk
-          : isLuta ? Math.max(getModValue('for'), getModValue('des')) + getProfBonus(state.level || 1)
-            : Math.max(getModValue('int'), getModValue('sab'), getModValue('car')) + getProfBonus(state.level || 1)) + buffBonus('bonus_acerto');
+        const isMagiaPreview = (c.recurso === 'fo' || cat === 'magias');
+        const isArmaTec = !isMagiaPreview && mec.resolucao.atributo === 'arma';
+        const bonus = (isMagiaPreview
+          ? Math.max(getModValue('car'), getModValue('int'), getModValue('sab')) + getProfBonus(state.level || 1)
+          : isArmaTec
+            ? Math.max(getModValue('for'), getModValue('des')) + w.mod + w.bAtk
+            : Math.max(getModValue('for'), getModValue('des')) + getProfBonus(state.level || 1)) + buffBonus('bonus_acerto');
         const numG = (info.dano && info.dano.golpes) || 1;
         const gTexto = numG > 1 ? '<b>' + numG + ' ataques sucessivos</b> · ' : '';
-        regra = gTexto + '<b>Ataque ' + (mec.resolucao.atributo === 'arma' ? 'com a arma' : isLuta ? 'corpo a corpo (luta)' : 'mágico') + '</b> · d20 ' + _sg(bonus) + ' contra a CA do alvo. 20 natural dobra os dados.';
+        regra = gTexto + '<b>Ataque ' + (isMagiaPreview ? 'mágico (CAR/INT/SAB)' : isArmaTec ? 'técnico com arma (FOR/DES)' : 'técnico (FOR/DES)') + '</b> · d20 ' + _sg(bonus) + ' contra a CA do alvo. 20 natural dobra os dados.';
       } else if (isDisp) {
         const pId = info.pericia || 'acrobacia';
         const pObj = (typeof PERICIAS_LIST !== 'undefined' ? PERICIAS_LIST : []).find(x => x.id === pId);
@@ -14035,7 +14594,37 @@
         }));
       };
       bindBoxListeners();
-      if (isSup && boxes().some(o => o.checked)) {
+      if (ctx && Array.isArray(ctx.mapAffectedIds)) {
+        const affSet = new Set(ctx.mapAffectedIds.map(String));
+        const preSet = new Set((ctx.mapPreselectedIds || ctx.mapAffectedIds).map(String));
+        boxes().forEach(o => {
+          const tid = String(o.dataset.id || o.value || '');
+          const inArea = affSet.has(tid) || (o.dataset.self === '1' && state.syncId && affSet.has(String(state.syncId)));
+          const lbl = o.closest('label');
+          if (inArea) {
+            o.disabled = false;
+            o.checked = preSet.has(tid) || (o.dataset.self === '1' && state.syncId && preSet.has(String(state.syncId)));
+            if (lbl) {
+              const tag = document.createElement('span');
+              tag.style.cssText = 'margin-left:auto;font-size:10px;color:#86efac;';
+              tag.textContent = '🎯 na área';
+              lbl.appendChild(tag);
+            }
+          } else {
+            o.checked = false;
+            o.disabled = true;
+            if (lbl) {
+              lbl.style.opacity = '0.42';
+              lbl.style.cursor = 'not-allowed';
+              const tag = document.createElement('span');
+              tag.style.cssText = 'margin-left:auto;font-size:10px;color:#fca5a5;';
+              tag.textContent = '⛔ fora da área';
+              lbl.appendChild(tag);
+            }
+          }
+        });
+        ok.disabled = !boxes().some(o => o.checked && !o.disabled);
+      } else if (isSup && boxes().some(o => o.checked)) {
         ok.disabled = false;
       } else if (!isAutDardos && !isSup && mons.length === 1 && boxes().length) {
         boxes()[0].checked = true;
@@ -15539,6 +16128,9 @@
       if (combatFeedRef) { combatFeedRef.off(); combatFeedRef = null; }
       if (qteRef) { qteRef.off(); qteRef = null; }
       if (eventBarRef) { eventBarRef.off(); eventBarRef = null; }
+      if (window.fichaMapCtrl) window.fichaMapCtrl.attachSession('');
+      _fichaMapEnabled = false;
+      if (typeof syncBg3HudLayout === 'function') syncBg3HudLayout();
       if (typeof renderPlayerEventBar === 'function') renderPlayerEventBar(null);
       if (incomingBuffRef) { incomingBuffRef.off(); incomingBuffRef = null; }
       if (incomingCuraRef) { incomingCuraRef.off(); incomingCuraRef = null; }
@@ -15582,6 +16174,8 @@
       if (!db) { syncSetStatus('offline', 'erro de conexão'); return; }
 
       syncSetStatus('connecting', 'conectando a ' + code + '...');
+      if (typeof ensureFichaMapMounted === 'function') ensureFichaMapMounted();
+      if (window.fichaMapCtrl) window.fichaMapCtrl.attachSession(code);
 
       if (syncRef) syncRef.off();
       syncRef = db.ref('sessions/' + code + '/players/' + state.syncId);
