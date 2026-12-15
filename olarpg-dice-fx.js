@@ -12,6 +12,51 @@
   var K_PEERS = 'rpg-d20-peers';
   var K_PIN = 'rpg-d20-pin';
   var K_REACT = 'rpg-reaction-windows';
+  var K_TOKEN = 'olarpg_my_token_style_v1';
+
+  function getTokenStyle() {
+    try {
+      var raw = localStorage.getItem(K_TOKEN);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          return { color: parsed.color || '#38bdf8', avatar: parsed.avatar || null };
+        }
+      }
+    } catch (e) {}
+    return { color: '#38bdf8', avatar: null };
+  }
+
+  function saveTokenStyle(style) {
+    var clean = { color: (style && style.color) || '#38bdf8', avatar: (style && style.avatar) || null };
+    try { localStorage.setItem(K_TOKEN, JSON.stringify(clean)); } catch (e) {}
+    try { window.dispatchEvent(new CustomEvent('olarpg-token-style-changed', { detail: clean })); } catch (e) {}
+    return clean;
+  }
+
+  function compressTokenAvatar(file, cb) {
+    var reader = new FileReader();
+    reader.onerror = function () { cb(null); };
+    reader.onload = function (ev) {
+      var img = new Image();
+      img.onerror = function () { cb(null); };
+      img.onload = function () {
+        var size = 128;
+        var off = document.createElement('canvas');
+        off.width = size; off.height = size;
+        var octx = off.getContext('2d');
+        var minSide = Math.min(img.naturalWidth || img.width, img.naturalHeight || img.height);
+        var sx = Math.floor(((img.naturalWidth || img.width) - minSide) / 2);
+        var sy = Math.floor(((img.naturalHeight || img.height) - minSide) / 2);
+        octx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+        var url = off.toDataURL('image/webp', 0.82);
+        if (url.indexOf('data:image/webp') !== 0) url = off.toDataURL('image/jpeg', 0.82);
+        cb(url);
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
 
   function getBool(k, def) {
     try {
@@ -168,6 +213,17 @@
           '<input type="color" class="odx-color-inp" id="odx-col-inp" value="#c9921a" title="Cor personalizada">' +
         '</div>' +
         '<button type="button" class="odx-test-btn" id="odx-test-btn">🎲 Testar Animação</button>' +
+        '<div class="odx-sec" style="margin-top:12px;padding-top:10px;border-top:1px solid rgba(201,146,26,0.22);">🎭 Meu Token no Mapa</div>' +
+        '<div style="display:flex;align-items:center;gap:10px;margin-top:6px;">' +
+          '<div id="odx-tok-preview" style="width:42px;height:42px;border-radius:6px;border:2px solid #38bdf8;background:#38bdf844;background-size:cover;background-position:center;flex-shrink:0;"></div>' +
+          '<div style="display:flex;flex-direction:column;gap:5px;flex:1;">' +
+            '<div style="display:flex;align-items:center;gap:6px;">' +
+              '<input type="color" class="odx-color-inp" id="odx-tok-col" value="#38bdf8" title="Cor da borda/fundo do token">' +
+              '<label class="odx-mode-btn" style="flex:1;text-align:center;cursor:pointer;padding:4px 6px;font-size:11px;">🖼️ Foto<input type="file" id="odx-tok-file" accept="image/*" style="display:none;"></label>' +
+              '<button type="button" class="odx-mode-btn" id="odx-tok-clear" style="padding:4px 7px;font-size:11px;" title="Remover foto do token">✕</button>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
       '</div>';
     vol.parentElement.insertBefore(wrap, vol.nextSibling);
 
@@ -194,6 +250,30 @@
       sw.addEventListener('click', function () { setVal(K_COLOR, sw.dataset.col); syncUI(); });
     });
     wrap.querySelector('#odx-col-inp').addEventListener('input', function () { setVal(K_COLOR, this.value); syncUI(); });
+    wrap.querySelector('#odx-tok-col').addEventListener('input', function () {
+      var cur = getTokenStyle();
+      cur.color = this.value;
+      saveTokenStyle(cur);
+      syncUI();
+    });
+    wrap.querySelector('#odx-tok-file').addEventListener('change', function () {
+      var f = this.files && this.files[0];
+      if (!f) return;
+      compressTokenAvatar(f, function (dataUrl) {
+        if (!dataUrl) return;
+        var cur = getTokenStyle();
+        cur.avatar = dataUrl;
+        saveTokenStyle(cur);
+        syncUI();
+      });
+      this.value = '';
+    });
+    wrap.querySelector('#odx-tok-clear').addEventListener('click', function () {
+      var cur = getTokenStyle();
+      cur.avatar = null;
+      saveTokenStyle(cur);
+      syncUI();
+    });
     wrap.querySelector('#odx-test-btn').addEventListener('click', function () {
       pop.classList.remove('open'); btn.classList.remove('active');
       var sample = 2 + Math.floor(Math.random() * 18);
@@ -238,6 +318,14 @@
     var c2 = document.getElementById('odx-chk-peers'); if (c2) c2.checked = peers;
     var c3 = document.getElementById('odx-chk-pin'); if (c3) c3.checked = pin;
     var c4 = document.getElementById('odx-chk-react'); if (c4) c4.checked = isReactionsEnabled();
+    var ts = getTokenStyle();
+    var tc = document.getElementById('odx-tok-col'); if (tc) tc.value = ts.color;
+    var tp = document.getElementById('odx-tok-preview');
+    if (tp) {
+      tp.style.borderColor = ts.color;
+      tp.style.backgroundColor = ts.color + '44';
+      tp.style.backgroundImage = ts.avatar ? ('url(' + ts.avatar + ')') : 'none';
+    }
     var b2 = document.getElementById('odx-btn-2d'); if (b2) b2.classList.toggle('active', mode === '2d');
     var b3 = document.getElementById('odx-btn-3d'); if (b3) b3.classList.toggle('active', mode === '3d');
     var ci = document.getElementById('odx-col-inp'); if (ci) ci.value = col;
@@ -604,6 +692,17 @@
     isPeersEnabled: isPeersEnabled,
     isPinned: isPinned,
     isReactionsEnabled: isReactionsEnabled,
+    getTokenStyle: getTokenStyle,
+    saveTokenStyle: saveTokenStyle,
+    openSettings: function () {
+      var pop = document.getElementById('odx-popover');
+      var btn = document.getElementById('odx-gear-btn');
+      if (pop) {
+        var open = pop.classList.toggle('open');
+        if (btn) btn.classList.toggle('active', open);
+        if (open) syncUI();
+      }
+    },
     getMode: getMode,
     getColor: getColor,
     play: play,

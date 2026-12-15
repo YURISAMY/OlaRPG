@@ -9030,6 +9030,7 @@
       <button type="button" class="combat-mode-btn" id="combat-mode-btn" onclick="toggleCombatMode()">⚔️ Entrar em Modo de Combate</button>
     </div>
     <div class="combat-hud-right" id="combat-hud-right">
+      <button type="button" class="hud-util-btn combat-only-btn" id="hud-bg3-gear" onclick="event.stopPropagation();abrirConfigNoBg3()" title="Configurações de Dados e Personalização do Token">⚙️</button>
       <button type="button" class="hud-util-btn combat-only-btn" id="hud-bg3-toggle" onclick="toggleBg3Hud()" title="Alternar entre HUD estilo Baldur's Gate 3 (com Mapa) e Layout Clássico">🎮 HUD BG3</button>
       <button type="button" class="hud-util-btn combat-only-btn" id="hud-init-btn" onclick="rolarIniciativa()" title="Rolar iniciativa (d20 + bônus)">🎲 Iniciativa</button>
       <div class="heal-pop-wrap combat-only-btn" id="heal-pop-wrap">
@@ -12729,6 +12730,8 @@
           if (qtWrap) sideActions.appendChild(qtWrap);
           const bg3Btn = document.getElementById('hud-bg3-toggle');
           if (bg3Btn) sideActions.appendChild(bg3Btn);
+          const bg3Gear = document.getElementById('hud-bg3-gear');
+          if (bg3Gear) sideActions.appendChild(bg3Gear);
         }
         if (colCombatSide && panelArma && sideTurn) {
           colCombatSide.insertBefore(panelArma, sideTurn);
@@ -12758,6 +12761,8 @@
           if (qtWrap) hudRight.appendChild(qtWrap);
           const bg3Btn = document.getElementById('hud-bg3-toggle');
           if (bg3Btn) hudRight.appendChild(bg3Btn);
+          const bg3Gear = document.getElementById('hud-bg3-gear');
+          if (bg3Gear) hudRight.appendChild(bg3Gear);
         }
         if (turnBanner && turnBanner.parentElement) {
           if (turnBar) turnBanner.parentElement.insertBefore(turnBar, turnBanner);
@@ -12849,6 +12854,26 @@
       }
     }
 
+    function abrirConfigNoBg3() {
+      const pop = document.getElementById('odx-popover');
+      if (!pop) return;
+      if (document.body.classList.contains('bg3-hud')) {
+        if (pop.parentElement !== document.body) document.body.appendChild(pop);
+        pop.style.position = 'fixed';
+        pop.style.top = '48px';
+        pop.style.right = '14px';
+        pop.style.zIndex = '9999';
+      } else {
+        const wrap = document.getElementById('odx-cfg-wrap');
+        if (wrap && pop.parentElement !== wrap) wrap.appendChild(pop);
+        pop.style.position = '';
+        pop.style.top = '';
+        pop.style.right = '';
+        pop.style.zIndex = '';
+      }
+      if (window.OlaDiceFX && window.OlaDiceFX.openSettings) window.OlaDiceFX.openSettings();
+    }
+
     function toggleBg3Hud() {
       const cur = document.body.classList.contains('bg3-hud');
       try { localStorage.setItem('rpg-ficha-bg3-hud', cur ? 'false' : 'true'); } catch (_) {}
@@ -12876,12 +12901,22 @@
         container: stage,
         role: 'player',
         getPlayerId: function () { return state && state.syncId ? state.syncId : ''; },
+        getPlayerName: function () { return (state && state.char && state.char.name) || 'Jogador'; },
+        getTokenStyle: function () { return window.OlaDiceFX && window.OlaDiceFX.getTokenStyle ? window.OlaDiceFX.getTokenStyle() : {}; },
         getPlayers: function () { return lastRosterPlayers || {}; },
         getActiveTurnKey: function () { return null; },
         onMoveChange: function (left) { updateBg3MovePill(left); },
         onMapStateChange: onFichaMapStateChange,
         onToast: function (html) { if (typeof syncShowToast === 'function') syncShowToast(html); }
       });
+      if (!window._tokenStyleBound) {
+        window._tokenStyleBound = true;
+        window.addEventListener('olarpg-token-style-changed', function (ev) {
+          if (window.fichaMapCtrl && typeof window.fichaMapCtrl.updateMyTokenStyle === 'function') {
+            window.fichaMapCtrl.updateMyTokenStyle(ev.detail);
+          }
+        });
+      }
     }
 
     function toggleCombatMode() {

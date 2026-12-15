@@ -5638,7 +5638,8 @@
       </h2>
       <p style="font-size:14px;font-style:italic;opacity:.7;margin-top:4px;">
         Cada raça carrega a marca do deus que a criou — ou que a amaldiçoou.
-        <br><span style="font-size: 13px; color: #5bb7a2;">Nota: Habilidades ativas listadas nas raças podem ser usadas uma vez
+        <br><span style="font-size: 13px; color: #5bb7a2;">Nota: Habilidades ativas listadas nas raças podem ser usadas
+          uma vez
           por combate e não possuem custos de recurso. Passivas mais simples como aumentar curas recebidas ou
           imunidades seguem sem cooldown.</span>
       </p>
@@ -6798,8 +6799,7 @@
                       </span>
                     </div>
                     <div class="skill-desc">
-                      Enquanto em Fúria, ataques corpo a corpo contra você causam 1d4 do seu elemento ao atacante
-                      automaticamente.
+                      Enquanto em Fúria, inimigos adjascentes tem 1 a menos de CA.
                     </div>
                     <script type="application/json"
                       class="mec">{"v":1,"id":"invoker-da-tempestade-armadura-da-furia","revisado":false,"origem":"classe","acao":"passiva","manual":"Enquanto em Fúria, ataques corpo a corpo contra você causam 1d4 do seu elemento ao atacante automaticamente.","automacao":"texto"}</script>
@@ -13313,7 +13313,8 @@
           </div>
           <div class="spell-card-body">
             <div class="spell-desc">
-              Amaldiçoa um alvo a até 8 blocos com energia necrótica. O alvo faz teste de CON contra sua CD Mágica; se falhar, recebe Corta Cura por 2 turnos — qualquer cura direcionada a ele é anulada.
+              Amaldiçoa um alvo a até 8 blocos com energia necrótica. O alvo faz teste de CON contra sua CD Mágica; se
+              falhar, recebe Corta Cura por 2 turnos — qualquer cura direcionada a ele é anulada.
             </div>
             <script type="application/json"
               class="mec">{"v":1,"id":"corta-cura","revisado":true,"origem":"magia-livro","acao":"padrao","recurso":"fo","custo":3,"alvos":[{"papel":"inimigo","qtd":1,"alcance":8}],"resolucao":{"tipo":"save","save":"con","cd":"magica","passou":"anula"},"efeitos":[{"quando":"falha","em":"alvo","tipo":"status","chave":"corta_cura","texto":"🩸 Corta Cura (cura anulada)","duracao":2}],"automacao":"total"}</script>
@@ -19517,7 +19518,7 @@
                 Mágico
               </span>
               1d8 cortante. Mágica. Uma vez por combate, por 2🔵 repete o último
-              ataque gratuitamente com metade do dano.
+              ataque com metade do dano.
             </td>
             <td>
               350 PO
@@ -19526,7 +19527,7 @@
 
           <tr data-cat="armas">
             <td>
-              Punhal Sombrio
+              Manopla Do Leão
             </td>
             <td>
               <span class="item-tag magico">

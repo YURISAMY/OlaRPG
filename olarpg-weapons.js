@@ -126,6 +126,26 @@
       }
     },
     {
+      id: 'manoplas',
+      name: 'Manoplas',
+      dano: '1d6',
+      attr: 'versatil',
+      bAtk: 0,
+      skillLabel: 'FOR ou DES · 2º Soco (2🟡)',
+      skill: {
+        name: 'Segundo Soco (Manoplas)',
+        custoText: '2🟡',
+        custoVal: 2,
+        recurso: 'st',
+        tipo: 'rapida',
+        requiresPriorAttack: true,
+        desc: 'Após realizar um ataque neste turno, gasta 2🟡 para desferir um segundo soco com as Manoplas (1d6 contundente).',
+        action: 'attack_custom',
+        attackCostSt: 2,
+        attackTag: '2º Soco'
+      }
+    },
+    {
       id: 'espada-curta',
       name: 'Espada Curta',
       dano: '1d6',

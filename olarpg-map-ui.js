@@ -154,8 +154,23 @@
     };
 
     var assetCache = {}; // { mapId: HTMLImageElement }
+    var avatarCache = {}; // { src: HTMLImageElement }
     var activeImage = null;
     var activeImageId = null;
+
+    function getAvatarImg(src) {
+      if (!src) return null;
+      if (avatarCache[src]) {
+        return avatarCache[src]._ready ? avatarCache[src] : null;
+      }
+      var img = new Image();
+      if (!/^data:/i.test(src)) img.crossOrigin = 'anonymous';
+      img._ready = false;
+      img.onload = function () { img._ready = true; draw(); };
+      img.src = src;
+      avatarCache[src] = img;
+      return null;
+    }
 
     // Camera (pan & zoom)
     var cam = { x: 24, y: 24, zoom: 1 };
@@ -216,6 +231,9 @@
         '<div class="vtt-canvas-host" id="vtt-canvas-host">' +
           '<canvas id="vtt-canvas"></canvas>' +
           (!isGM ? (
+            '<div class="vtt-player-left-bar">' +
+              '<button type="button" class="vtt-btn" id="vtt-my-token-btn" title="Colocar seu token no centro da tela ou centralizar a câmera onde ele está">📍 Colocar Token</button>' +
+            '</div>' +
             '<div class="vtt-player-float-bar">' +
               '<button type="button" class="vtt-btn active" id="vtt-tool-select" title="Arrastar seu token (gasta movimento 6/6)">🖱️ Mover</button>' +
               '<button type="button" class="vtt-btn" id="vtt-tool-pan" title="Arrastar a câmera (ou botão direito / Espaço)">✋ Câmera</button>' +
@@ -299,6 +317,7 @@
         '.vtt-mini{background:rgba(0,0,0,0.35);color:#e5dcc5;border:1px solid rgba(255,255,255,0.16);border-radius:4px;padding:2px 5px;font-size:11px;cursor:pointer;}' +
         '.vtt-mini:hover{border-color:#f3c358;}' +
         '.vtt-root.vtt-player-mode{max-width:none;margin:0;border:none;border-radius:0;height:100%;min-height:0;}' +
+        '.vtt-player-left-bar{position:absolute;top:12px;left:14px;display:flex;gap:6px;background:rgba(12,15,24,0.88);border:1px solid rgba(201,146,26,0.45);padding:5px 7px;border-radius:8px;backdrop-filter:blur(6px);z-index:5;}' +
         '.vtt-player-float-bar{position:absolute;top:12px;right:14px;display:flex;gap:6px;background:rgba(12,15,24,0.86);border:1px solid rgba(201,146,26,0.4);padding:5px 7px;border-radius:8px;backdrop-filter:blur(6px);z-index:5;}' +
         '.vtt-target-banner{position:absolute;top:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:rgba(15,23,42,0.94);border:1px solid #f59e0b;color:#fef3c7;padding:7px 12px;border-radius:8px;font-size:12px;box-shadow:0 6px 24px rgba(0,0,0,0.65);z-index:6;}';
       document.head.appendChild(st);
@@ -716,14 +735,24 @@
         ctx.save();
         if (t.hidden) ctx.globalAlpha = 0.48;
 
-        // Corpo do token
-        ctx.fillStyle = (t.color || meta.color) + '55';
-        ctx.fillRect(px + 2, py + 2, sz - 4, sz - 4);
+        // Corpo do token (avatar personalizado ou cor sólida)
+        var avImg = t.avatar ? getAvatarImg(t.avatar) : null;
+        if (avImg) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(px + 2, py + 2, sz - 4, sz - 4);
+          ctx.clip();
+          ctx.drawImage(avImg, px + 2, py + 2, sz - 4, sz - 4);
+          ctx.restore();
+        } else {
+          ctx.fillStyle = (t.color || meta.color) + '66';
+          ctx.fillRect(px + 2, py + 2, sz - 4, sz - 4);
+        }
 
-        // Borda da equipe / turno ativo
+        // Borda da equipe / cor personalizada / turno ativo
         var isTurn = activeTurnKey && activeTurnKey === t.id;
-        ctx.strokeStyle = isTurn ? '#fde047' : (selectedTokenId === t.id ? '#ffffff' : meta.color);
-        ctx.lineWidth = (isTurn || selectedTokenId === t.id) ? (3 / cam.zoom) : (2 / cam.zoom);
+        ctx.strokeStyle = isTurn ? '#fde047' : (selectedTokenId === t.id ? '#ffffff' : (t.color || meta.color));
+        ctx.lineWidth = (isTurn || selectedTokenId === t.id) ? (3 / cam.zoom) : (2.2 / cam.zoom);
         ctx.strokeRect(px + 2, py + 2, sz - 4, sz - 4);
 
         // Barra de HP
@@ -737,11 +766,18 @@
         }
 
         // Nome do token
-        ctx.fillStyle = '#fff';
         ctx.font = 'bold ' + Math.max(10, Math.min(14, Math.round(state.cellPx * 0.28))) + 'px system-ui, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(t.name.slice(0, 14), px + sz / 2, py + sz / 2 - 2);
+        if (avImg) {
+          ctx.fillStyle = 'rgba(0,0,0,0.68)';
+          ctx.fillRect(px + 2, py + sz - 22, sz - 4, 13);
+          ctx.fillStyle = '#fff';
+          ctx.fillText(t.name.slice(0, 14), px + sz / 2, py + sz - 15);
+        } else {
+          ctx.fillStyle = '#fff';
+          ctx.fillText(t.name.slice(0, 14), px + sz / 2, py + sz / 2 - 2);
+        }
 
         ctx.restore();
       }
@@ -1091,6 +1127,7 @@
     bind('#vtt-tool-select', 'click', function () { setTool('select'); });
     bind('#vtt-tool-pan', 'click', function () { setTool('pan'); });
     bind('#vtt-fit-btn', 'click', fitToScreen);
+    bind('#vtt-my-token-btn', 'click', placeOrCenterMyToken);
     bind('#vtt-target-cancel-btn', 'click', function () { stopTargeting(true); });
 
     if (isGM) {
@@ -1229,6 +1266,7 @@
         state.tokens = val.tokens || {};
         syncInputsFromState();
         renderTokenSideList();
+        updateMyTokenBtnLabel();
         notifyMoveForMyToken();
         if (typeof opts.onMapStateChange === 'function') opts.onMapStateChange(state);
         if (val.mapId !== activeImageId) {
@@ -1346,6 +1384,77 @@
       if (wasCancelled && prev && typeof prev.onCancel === 'function') prev.onCancel();
     }
 
+    function updateMyTokenBtnLabel() {
+      var btn = container.querySelector('#vtt-my-token-btn');
+      if (!btn) return;
+      var exists = !!getMyCasterToken();
+      btn.textContent = exists ? '🎯 Ir ao Meu Token' : '📍 Colocar Token';
+    }
+
+    function placeOrCenterMyToken() {
+      var myId = getMyPlayerId();
+      if (!myId) { toast('⚠️ Conecte-se a uma mesa primeiro.'); return; }
+      var tid = 'player:' + myId;
+      var existing = state.tokens && state.tokens[tid];
+      var rect = canvasHost.getBoundingClientRect();
+      var cw = Math.max(320, rect.width);
+      var ch = Math.max(260, rect.height);
+
+      if (existing) {
+        var fp = existing.footprint || 1;
+        var worldCx = state.offsetX + (existing.x + fp / 2) * state.cellPx;
+        var worldCy = state.offsetY + (existing.y + fp / 2) * state.cellPx;
+        cam.x = Math.round(cw / 2 - worldCx * cam.zoom);
+        cam.y = Math.round(ch / 2 - worldCy * cam.zoom);
+        selectedTokenId = tid;
+        draw();
+        toast('🎯 Câmera centralizada em <strong>' + existing.name + '</strong>.');
+        return;
+      }
+
+      var wCenter = screenToWorld(cw / 2, ch / 2);
+      var gCenter = worldToGrid(wCenter.x, wCenter.y);
+      var prefX = Math.max(0, Math.min(state.cols - 1, Math.floor(gCenter.x)));
+      var prefY = Math.max(0, Math.min(state.rows - 1, Math.floor(gCenter.y)));
+      var spot = M ? M.findFreeSpot(1, prefX, prefY, state.tokens || {}, { cols: state.cols, rows: state.rows }) : { x: prefX, y: prefY };
+      var style = (typeof opts.getTokenStyle === 'function' ? opts.getTokenStyle() : null) || {};
+      var pName = (typeof opts.getPlayerName === 'function' ? opts.getPlayerName() : '') || 'Jogador';
+
+      var newTok = {
+        id: tid, kind: 'player', refId: myId,
+        name: pName,
+        x: spot.x, y: spot.y,
+        footprint: 1, equipe: 'jogadores',
+        moveLeft: M ? M.DEFAULT_MOVE_BLOCKS : 6,
+        hidden: false,
+        color: style.color || '#38bdf8',
+        avatar: style.avatar || null
+      };
+      if (!state.tokens) state.tokens = {};
+      state.tokens[tid] = newTok;
+      if (mapRef) mapRef.child('tokens/' + tid).set(newTok);
+      selectedTokenId = tid;
+      updateMyTokenBtnLabel();
+      notifyMoveForMyToken();
+      draw();
+      toast('📍 Token de <strong>' + pName + '</strong> colocado no mapa!');
+    }
+
+    function updateMyTokenStyle(style) {
+      if (!style) return;
+      var myId = getMyPlayerId();
+      if (!myId) return;
+      var tid = 'player:' + myId;
+      var tok = state.tokens && state.tokens[tid];
+      if (!tok) return;
+      if (style.color) tok.color = style.color;
+      tok.avatar = style.avatar || null;
+      if (mapRef) {
+        mapRef.child('tokens/' + tid).update({ color: tok.color, avatar: tok.avatar || null });
+      }
+      draw();
+    }
+
     function resolveSelfRadius(mec, radius) {
       if (!state.enabled || !M) return null;
       var caster = getMyCasterToken();
@@ -1382,6 +1491,8 @@
       checkTargetInRange: checkTargetInRange,
       checkBetweenTokens: checkBetweenTokens,
       resolveSelfRadius: resolveSelfRadius,
+      placeOrCenterMyToken: placeOrCenterMyToken,
+      updateMyTokenStyle: updateMyTokenStyle,
       isGmFreedom: function () { return gmFreedom; },
       getState: function () { return state; }
     };
