@@ -661,7 +661,7 @@
           '<div style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' +
             '<span style="color:' + meta.color + ';">' + meta.icon + '</span> ' +
             '<strong>' + t.name + '</strong>' + fpTxt +
-            '<div style="font-size:10px;opacity:0.65;">(' + t.x + ',' + t.y + ') · 👣 ' + (t.moveLeft != null ? t.moveLeft : 6) + '/6' + (t.hidden ? ' · oculto' : '') + '</div>' +
+            '<div style="font-size:10px;opacity:0.65;">(' + t.x + ',' + t.y + ') · 👣 ' + (t.moveLeft != null ? t.moveLeft : 6) + '/' + (t.moveMax || 6) + (t.hidden ? ' · oculto' : '') + '</div>' +
           '</div>' +
           '<div class="vtt-tok-actions">' +
             '<button type="button" class="vtt-mini" data-act="hide" data-tid="' + t.id + '" title="Ocultar/Mostrar para jogadores">' + (t.hidden ? '🙈' : '👁️') + '</button>' +
@@ -1069,7 +1069,7 @@
               mapRef.child('tokens/' + tok.id).update({ x: tok.x, y: tok.y, moveLeft: tok.moveLeft });
             }
             notifyMoveForMyToken();
-            toast('👣 <strong>' + tok.name + '</strong> moveu <strong>' + dt.check.cost + '</strong> bloco(s) · restam <strong>' + tok.moveLeft + '/6</strong>.');
+            toast('👣 <strong>' + tok.name + '</strong> moveu <strong>' + dt.check.cost + '</strong> bloco(s) · restam <strong>' + tok.moveLeft + '/' + (tok.moveMax || 6) + '</strong>.');
           } else if (dt.check) {
             var msg = dt.check.reason === 'espaco_ocupado'
               ? '⛔ Espaço ocupado! Dois tokens não podem ocupar o mesmo bloco.'
@@ -1166,12 +1166,17 @@
       bind('#vtt-sync-tokens-btn', 'click', syncTokensFromEncounter);
 
       bind('#vtt-reset-move-btn', 'click', function () {
+        var defM = M ? M.DEFAULT_MOVE_BLOCKS : 6;
         Object.keys(state.tokens || {}).forEach(function (k) {
-          if (state.tokens[k]) state.tokens[k].moveLeft = M ? M.DEFAULT_MOVE_BLOCKS : 6;
+          if (state.tokens[k]) {
+            state.tokens[k].moveLeft = defM;
+            state.tokens[k].moveMax = defM;
+            state.tokens[k].moveExtended = false;
+          }
         });
         pushTokensToFirebase();
         renderTokenSideList();
-        toast('👣 Movimento de todos os tokens restaurado para 6/6.');
+        toast('👣 Movimento de todos os tokens restaurado para ' + defM + '/' + defM + '.');
       });
 
       bind('#vtt-grid-vis', 'change', function (ev) {
@@ -1311,10 +1316,11 @@
     }
 
     function checkBetweenTokens(casterKey, targetKey, maxRange) {
-      if (!M || !state.tokens) return { inRange: true, enforced: false };
+      if (!M || !state.tokens || !state.enabled) return { inRange: true, enforced: false };
       var caster = findTokenByRefId(casterKey);
       var target = findTokenByRefId(targetKey);
-      if (!caster || !target) return { inRange: true, enforced: false };
+      if (!caster) return { inRange: true, enforced: false };
+      if (!target) return { inRange: false, enforced: !gmFreedom, freedom: gmFreedom, missingTarget: true };
       var res = M.checkRange(caster, target, maxRange);
       res.enforced = !gmFreedom;
       res.freedom = gmFreedom;
@@ -1471,8 +1477,30 @@
       if (!combatantKey || !state.tokens || !state.tokens[combatantKey]) return;
       var defMove = M ? M.DEFAULT_MOVE_BLOCKS : 6;
       state.tokens[combatantKey].moveLeft = defMove;
-      if (mapRef) mapRef.child('tokens/' + combatantKey + '/moveLeft').set(defMove);
+      state.tokens[combatantKey].moveMax = defMove;
+      state.tokens[combatantKey].moveExtended = false;
+      if (mapRef) mapRef.child('tokens/' + combatantKey).update({ moveLeft: defMove, moveMax: defMove, moveExtended: false });
       renderTokenSideList();
+    }
+
+    function extendMyMovement() {
+      var myId = getMyPlayerId();
+      if (!myId || !state.tokens) return { ok: false, reason: 'no_token' };
+      var myTok = state.tokens['player:' + myId];
+      if (!myTok) return { ok: false, reason: 'no_token' };
+      var baseMove = M ? M.DEFAULT_MOVE_BLOCKS : 6;
+      if (myTok.moveExtended) return { ok: false, reason: 'already_extended', moveLeft: myTok.moveLeft, moveMax: myTok.moveMax || (baseMove * 2) };
+      var curLeft = myTok.moveLeft != null ? myTok.moveLeft : baseMove;
+      myTok.moveLeft = curLeft + baseMove;
+      myTok.moveMax = baseMove * 2;
+      myTok.moveExtended = true;
+      if (mapRef) {
+        mapRef.child('tokens/' + myTok.id).update({ moveLeft: myTok.moveLeft, moveMax: myTok.moveMax, moveExtended: true });
+      }
+      notifyMoveForMyToken();
+      renderTokenSideList();
+      draw();
+      return { ok: true, moveLeft: myTok.moveLeft, moveMax: myTok.moveMax, added: baseMove };
     }
 
     syncInputsFromState();
@@ -1485,6 +1513,7 @@
       redraw: draw,
       syncTokens: syncTokensFromEncounter,
       resetTurnMoveFor: resetTurnMoveFor,
+      extendMyMovement: extendMyMovement,
       refreshInspector: refreshInspector,
       startTargeting: startTargeting,
       stopTargeting: stopTargeting,

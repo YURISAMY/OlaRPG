@@ -4919,9 +4919,9 @@
       justify-content: space-between;
       gap: 12px;
       flex-wrap: wrap;
-      max-width: 1680px;
-      margin: 10px auto 6px;
-      padding: 8px 16px;
+      max-width: 100%;
+      margin: 6px 12px 4px;
+      padding: 7px 14px;
       background: rgba(15, 17, 25, 0.85);
       border: 1px solid rgba(201, 146, 26, 0.25);
       border-radius: 10px;
@@ -5017,13 +5017,14 @@
     }
     .shield-map-stage {
       display: none;
-      max-width: 1680px;
-      margin: 10px auto;
-      padding: 24px;
-      min-height: 540px;
+      max-width: 100%;
+      width: calc(100% - 24px);
+      margin: 4px 12px 10px;
+      padding: 0;
+      min-height: calc(100vh - 150px);
       background: radial-gradient(circle at 50% 30%, rgba(28, 33, 48, 0.85), rgba(10, 12, 18, 0.96));
-      border: 1px dashed rgba(201, 146, 26, 0.4);
-      border-radius: 12px;
+      border: 1px solid rgba(201, 146, 26, 0.3);
+      border-radius: 10px;
       text-align: center;
       color: rgba(245, 234, 214, 0.8);
     }
@@ -5943,6 +5944,9 @@
           }
           if (window.shieldMapCtrl && window.shieldMapCtrl.checkBetweenTokens) {
             const chk = window.shieldMapCtrl.checkBetweenTokens('monster:' + m.id, 'player:' + pid, skillRangeSpec.range || 1);
+            if (chk.missingTarget) {
+              return { allowed: !chk.enforced, badge: chk.enforced ? ' · ⛔ fora do mapa' : ' · 🔓 fora do mapa' };
+            }
             if (chk.enforced && !chk.inRange) {
               return { allowed: false, badge: ' · ⛔ ' + chk.distance + 'b (máx ' + chk.maxRange + 'b)' };
             }
@@ -7684,17 +7688,51 @@
       if (!playersRef) return;
       const p = sessionPlayers[id];
       const pNome = (p && p.name) || 'Jogador';
-      playersRef.child(id).child('incomingBuff').set({
-        tipo: tipo,
+      const now = Date.now();
+      const newEntry = {
+        id: 'gm_' + now + '_' + Math.random().toString(36).slice(2, 6),
+        tipo: tipo || 'status',
         valor: valor || 0,
-        texto: texto || '',
+        texto: texto || 'Status',
+        chave: (tipo || 'status') + ':' + (texto || ''),
         consome: consome || null,
-        duracao: duracao || null,
-        origem: 'Mestre',
-        skillName: texto || 'Efeito do Mestre',
-        ts: Date.now()
+        duracao: duracao != null ? duracao : null
+      };
+      const curList = (p && Array.isArray(p.buffs))
+        ? p.buffs.slice()
+        : (p && p.buffs && typeof p.buffs === 'object' ? Object.values(p.buffs) : []);
+      const idxExist = curList.findIndex(b => b && ((b.chave && b.chave === newEntry.chave) || (String(b.texto || '').toLowerCase() === String(newEntry.texto).toLowerCase())));
+      if (idxExist >= 0) curList[idxExist] = Object.assign({}, curList[idxExist], newEntry);
+      else curList.push(newEntry);
+      if (p) p.buffs = curList;
+      playersRef.child(id).update({
+        buffs: curList,
+        incomingBuff: {
+          tipo: newEntry.tipo,
+          valor: newEntry.valor,
+          texto: newEntry.texto,
+          consome: newEntry.consome,
+          duracao: newEntry.duracao,
+          origem: 'Mestre',
+          skillName: newEntry.texto || 'Efeito do Mestre',
+          ts: now
+        }
       });
+      if (window.shieldMapCtrl && window.shieldMapCtrl.refreshInspector) window.shieldMapCtrl.refreshInspector();
       addBattleLog('⚡ Mestre', 'aplicou <strong>' + _esc(texto) + '</strong> em <span class="log-skill-name">' + _esc(pNome) + '</span>');
+    }
+
+    function removerBuffJogador(id, idx) {
+      if (!playersRef || !sessionPlayers[id]) return;
+      const p = sessionPlayers[id];
+      const curList = Array.isArray(p.buffs)
+        ? p.buffs.slice()
+        : (p.buffs && typeof p.buffs === 'object' ? Object.values(p.buffs) : []);
+      if (idx < 0 || idx >= curList.length) return;
+      curList.splice(idx, 1);
+      p.buffs = curList;
+      playersRef.child(id).child('buffs').set(curList);
+      if (window.shieldMapCtrl && window.shieldMapCtrl.refreshInspector) window.shieldMapCtrl.refreshInspector();
     }
 
     function darPontoRelacaoJogador(id, delta) {
@@ -8814,6 +8852,20 @@
     loadBattleState();
     renderBattle();
 
+    function promptEfeitoMonstro(monsterId) {
+      const m = battleMonsters.find(x => x && String(x.id) === String(monsterId));
+      if (!m) return;
+      const nome = prompt('Nome do Buff/Debuff para ' + (m.displayName || m.name) + ' (ex.: Derrubado, Corta Cura, Sangramento, Vantagem):');
+      if (!nome || !nome.trim()) return;
+      const durStr = prompt('Duração em turnos (0 = até remover):', '2');
+      const dur = Math.max(0, parseInt(durStr, 10) || 0);
+      if (!Array.isArray(m.effects)) m.effects = [];
+      m.effects.push({ tipo: 'status', texto: nome.trim(), duracao: dur });
+      saveBattleState();
+      renderBattle();
+      if (window.shieldMapCtrl && window.shieldMapCtrl.refreshInspector) window.shieldMapCtrl.refreshInspector();
+    }
+
     function renderMapTokenInspector(tok, el) {
       if (!tok || !el) return;
       if (tok.kind === 'monster') {
@@ -8882,16 +8934,30 @@
           html += '</div>';
         }
 
-        // Efeitos ativos
+        // Buffs & Debuffs ativos da criatura
+        html += '<div style="margin:7px 0 4px;">' +
+          '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">' +
+            '<span style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#f3c358;">✨ Buffs &amp; Debuffs</span>' +
+            '<button type="button" class="vtt-mini" style="font-size:10px;padding:1px 6px;" onclick="promptEfeitoMonstro(\'' + m.id + '\')">+ Status</button>' +
+          '</div>';
         if (Array.isArray(m.effects) && m.effects.length) {
-          html += '<div style="display:flex;flex-wrap:wrap;gap:4px;margin:6px 0;">';
+          html += '<div style="display:flex;flex-wrap:wrap;gap:4px;">';
           m.effects.forEach((ef, eIdx) => {
-            html += '<span style="font-size:10px;padding:2px 6px;border-radius:999px;background:rgba(248,113,113,0.18);border:1px solid rgba(248,113,113,0.45);color:#fecaca;">' +
-              _esc(ef.texto || ef.nome || 'Status') +
-              ' <button type="button" style="background:none;border:none;color:#fecaca;cursor:pointer;padding:0 2px;" onclick="removerEfeitoMonstro(\'' + m.id + '\',' + eIdx + ')">×</button></span>';
+            const txt = String(ef.texto || ef.nome || 'Status');
+            const isBuff = /vantagem|b[oô]nus|\+|escudo|regenera|f[uú]ria|inspira/i.test(txt) && !/desvantagem|reduzid|cortas*cura|sangra|derrub|ca[ií]d|venen|atordo|paralis|medo|ceg|exaust/i.test(txt);
+            const bg = isBuff ? 'rgba(74,222,128,0.16)' : 'rgba(248,113,113,0.18)';
+            const bd = isBuff ? 'rgba(74,222,128,0.45)' : 'rgba(248,113,113,0.45)';
+            const fg = isBuff ? '#bbf7d0' : '#fecaca';
+            const durTxt = (ef.duracao != null && ef.duracao > 0) ? (' (' + ef.duracao + 't)') : '';
+            html += '<span style="font-size:10px;padding:2px 6px;border-radius:999px;background:' + bg + ';border:1px solid ' + bd + ';color:' + fg + ';">' +
+              _esc(txt + durTxt) +
+              ' <button type="button" style="background:none;border:none;color:' + fg + ';cursor:pointer;padding:0 2px;" onclick="removerEfeitoMonstro(\'' + m.id + '\',' + eIdx + ')">×</button></span>';
           });
           html += '</div>';
+        } else {
+          html += '<div style="font-size:10px;opacity:0.55;">Nenhum buff ou debuff ativo.</div>';
         }
+        html += '</div>';
 
         // Skills clicáveis direto no mapa!
         if (Array.isArray(m.skills) && m.skills.length) {
@@ -8934,7 +9000,7 @@
         html += '<div class="vtt-insp-meta">';
         html += '<span>🛡️ CA <strong>' + (p.ca || 10) + '</strong></span>';
         html += '<span>🎲 Inic <strong>' + (p.initiative != null ? p.initiative : '—') + '</strong></span>';
-        html += '<span>👣 Mov <strong>' + (tok.moveLeft != null ? tok.moveLeft : 6) + '/6</strong></span>';
+        html += '<span>👣 Mov <strong>' + (tok.moveLeft != null ? tok.moveLeft : 6) + '/' + (tok.moveMax || 6) + '</strong></span>';
         html += '</div>';
 
         [['hp', '❤️ HP', hpCur, hpMax, hpPct, '#ef4444'], ['st', '🟡 ST', stCur, stMax, stPct, '#facc15'], ['fo', '🔵 FO', foCur, foMax, foPct, '#60a5fa']].forEach(([k, lbl, cur, max, pct, col]) => {
@@ -8949,6 +9015,44 @@
             '<div class="vtt-insp-bar"><div class="vtt-insp-fill" style="width:' + pct + '%;background:' + col + ';"></div></div>' +
           '</div>';
         });
+
+        // Buffs & Debuffs ativos do jogador (sincronizados da Ficha)
+        const pBuffs = Array.isArray(p.buffs) ? p.buffs : (p.buffs && typeof p.buffs === 'object' ? Object.values(p.buffs) : []);
+        const pStatuses = Array.isArray(p.statuses) ? p.statuses : (p.statuses && typeof p.statuses === 'object' ? Object.values(p.statuses) : []);
+        const seenLabels = new Set();
+        const combinedP = [];
+        pBuffs.forEach(b => {
+          if (!b) return;
+          const lbl = String(b.texto || b.chave || b.tipo || 'Efeito').trim();
+          if (!lbl) return;
+          seenLabels.add(lbl.toLowerCase());
+          combinedP.push({ texto: lbl, tipo: b.tipo || 'status', chave: b.chave || '', duracao: b.duracao });
+        });
+        pStatuses.forEach(s => {
+          const lbl = String(s || '').trim();
+          if (!lbl || seenLabels.has(lbl.toLowerCase())) return;
+          combinedP.push({ texto: lbl, tipo: 'status', chave: '', duracao: null });
+        });
+        html += '<div style="margin:8px 0 4px;">' +
+          '<div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#f3c358;margin-bottom:4px;">✨ Buffs &amp; Debuffs</div>';
+        if (combinedP.length) {
+          html += '<div style="display:flex;flex-wrap:wrap;gap:4px;">';
+          combinedP.forEach(ef => {
+            const raw = (ef.texto + ' ' + ef.chave + ' ' + ef.tipo).toLowerCase();
+            const isDebuff = ef.tipo === 'desvantagem' || /desvantagem|corta[s_-]*cura|cas*reduz|derrub|ca[ií]d|sangra|venen|atordo|paralis|medo|ceg|exaust|imobiliz|queima|lento|maldi/i.test(raw);
+            const bg = isDebuff ? 'rgba(248,113,113,0.18)' : 'rgba(74,222,128,0.16)';
+            const bd = isDebuff ? 'rgba(248,113,113,0.48)' : 'rgba(74,222,128,0.45)';
+            const fg = isDebuff ? '#fecaca' : '#bbf7d0';
+            const durTxt = (ef.duracao != null && ef.duracao > 0) ? (' (' + ef.duracao + 't)') : '';
+            const bIdx = pBuffs.findIndex(b => b && String(b.texto || b.chave || b.tipo || '').trim().toLowerCase() === ef.texto.toLowerCase());
+            const rmBtn = bIdx >= 0 ? (' <button type="button" style="background:none;border:none;color:' + fg + ';cursor:pointer;padding:0 2px;" onclick="removerBuffJogador(\'' + pid + '\',' + bIdx + ')">×</button>') : '';
+            html += '<span style="font-size:10px;padding:2px 6px;border-radius:999px;background:' + bg + ';border:1px solid ' + bd + ';color:' + fg + ';">' + _esc(ef.texto + durTxt) + rmBtn + '</span>';
+          });
+          html += '</div>';
+        } else {
+          html += '<div style="font-size:10px;opacity:0.55;">Nenhum buff ou debuff ativo.</div>';
+        }
+        html += '</div>';
 
         html += '<div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:8px;">';
         html += '<button type="button" class="vtt-mini" onclick="promptStatusJogador(\'' + pid + '\')">✨ Status</button>';

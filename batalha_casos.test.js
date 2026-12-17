@@ -1766,6 +1766,56 @@ testCase('Mapa VTT', '16.7 Fase 3: OlaWeapons.getRange retorna alcances corretos
   assert.ok(fichaHtml.includes('ctx.mapPreselectedIds'), 'castAbrirJanela deve pré-marcar alvos vindos do mapa');
 });
 
+testCase('Progressão', '16.8 Arquétipos aplicam status de Nível 1 automaticamente e escalam HP/ST/FO ao subir/descer de nível', () => {
+  const fs = require('fs');
+  const path = require('path');
+  const vm = require('vm');
+  const html = fs.readFileSync(path.join(__dirname, 'Ficha final.html'), 'utf8');
+  const m = html.match(/const ARQUETIPO_SCALING = \{[\s\S]*?window\.calcArquetipoStepGain = calcArquetipoStepGain;/);
+  assert.ok(m, 'Bloco ARQUETIPO_SCALING / calcArquetipoNivel1 / calcArquetipoStepGain deve existir na Ficha');
+
+  const sb = { window: {}, Math };
+  vm.runInNewContext(m[0], sb);
+  const { calcArquetipoNivel1, calcArquetipoStepGain } = sb.window;
+
+  // Nível 1 de cada arquétipo
+  const marcial1 = calcArquetipoNivel1('marcial', 3);
+  assert.deepStrictEqual([marcial1.hpMax, marcial1.stMax, marcial1.foMax, marcial1.recSt, marcial1.recFo], [24, 8, 6, 6, 2], 'Marcial Nv 1');
+  const arcano1 = calcArquetipoNivel1('arcano', 3);
+  assert.deepStrictEqual([arcano1.hpMax, arcano1.stMax, arcano1.foMax, arcano1.recSt, arcano1.recFo], [16, 5, 15, 2, 5], 'Arcano Nv 1 (Rec FO 2 + mod arcano 3 = 5)');
+  const agil1 = calcArquetipoNivel1('agil', 2);
+  assert.deepStrictEqual([agil1.hpMax, agil1.stMax, agil1.foMax, agil1.recSt, agil1.recFo], [20, 8, 8, 6, 3], 'Ágil Nv 1');
+  const semblante1 = calcArquetipoNivel1('semblante', 4);
+  assert.deepStrictEqual([semblante1.hpMax, semblante1.stMax, semblante1.foMax, semblante1.recSt, semblante1.recFo], [20, 6, 10, 4, 5], 'Bom Semblante Nv 1 (Rec FO 1 + mod arcano 4 = 5)');
+  const estranho1 = calcArquetipoNivel1('estranho', 3);
+  assert.deepStrictEqual([estranho1.hpMax, estranho1.stMax, estranho1.foMax, estranho1.recSt, estranho1.recFo], [20, 7, 7, 5, 4], 'O Estranho Nv 1');
+
+  // Escalamento por nível: Marcial Nv 2 (par -> +1 ST, 1d10[7] + 1.5*CON[2] = +10 HP), Nv 3 (múltiplo 3 -> +1 FO)
+  const m2 = calcArquetipoStepGain('marcial', 2, 2, 7);
+  assert.strictEqual(m2.hp, 10, 'Marcial Nv 2 HP = 7 + 1.5*2 = 10');
+  assert.strictEqual(m2.st, 1, 'Marcial Nv 2 ganha +1 ST');
+  assert.strictEqual(m2.fo, 0, 'Marcial Nv 2 não ganha FO');
+  const m3 = calcArquetipoStepGain('marcial', 3, 2, 5);
+  assert.strictEqual(m3.st, 0, 'Marcial Nv 3 não ganha ST');
+  assert.strictEqual(m3.fo, 1, 'Marcial Nv 3 ganha +1 FO');
+
+  // Bom Semblante Nv 4 (múltiplo 4 -> +2 ST), Nv 3 (múltiplo 3 -> +2 FO)
+  const s3 = calcArquetipoStepGain('semblante', 3, 1, 6);
+  assert.strictEqual(s3.hp, 7, 'Bom Semblante Nv 3 HP = 6 + 1 = 7');
+  assert.strictEqual(s3.fo, 2, 'Bom Semblante Nv 3 ganha +2 FO');
+  const s4 = calcArquetipoStepGain('semblante', 4, 1, 4);
+  assert.strictEqual(s4.st, 2, 'Bom Semblante Nv 4 ganha +2 ST');
+
+  // O Estranho Nv 4 (par -> +1 ST e múltiplo 4 -> +2 FO)
+  const e4 = calcArquetipoStepGain('estranho', 4, 0, 5);
+  assert.strictEqual(e4.st, 1, 'Estranho Nv 4 ganha +1 ST');
+  assert.strictEqual(e4.fo, 2, 'Estranho Nv 4 ganha +2 FO');
+
+  // Verificar hooks na Ficha
+  assert.ok(html.includes('onchange="onArquetipoChange(true); save()"'), 'Select de arquétipo deve passar fromUser=true');
+  assert.ok(html.includes('setLevelWithScaling((state.level || 1) + delta)'), 'changeLevel deve usar setLevelWithScaling');
+});
+
 // ─────────────────────────────────────────────────────────────────────────────
 // RESUMO FINAL
 // ─────────────────────────────────────────────────────────────────────────────

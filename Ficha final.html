@@ -6722,6 +6722,38 @@
       background: rgba(127, 29, 29, 0.35);
       color: #fecaca;
     }
+    .bg3-dash-btn {
+      display: none;
+      width: 100%;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 5px 8px;
+      margin-top: 5px;
+      border-radius: 7px;
+      border: 1px solid rgba(250, 204, 21, 0.45);
+      background: linear-gradient(180deg, rgba(161, 98, 7, 0.28), rgba(113, 63, 18, 0.34));
+      color: #fef08a;
+      font-family: 'Cinzel', serif;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .bg3-dash-btn:hover:not(:disabled) {
+      border-color: rgba(250, 204, 21, 0.85);
+      background: linear-gradient(180deg, rgba(202, 138, 4, 0.42), rgba(133, 77, 14, 0.48));
+      box-shadow: 0 0 10px rgba(250, 204, 21, 0.22);
+    }
+    .bg3-dash-btn.used,
+    .bg3-dash-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      border-color: rgba(148, 163, 184, 0.32);
+      background: rgba(30, 41, 59, 0.45);
+      color: #cbd5e1;
+    }
     .bg3-map-placeholder {
       position: absolute;
       inset: 0;
@@ -6917,7 +6949,8 @@
       border: 1px solid rgba(201, 146, 26, 0.35) !important;
       border-radius: 8px !important;
     }
-    body.combat-mode.bg3-hud .bg3-move-pill {
+    body.combat-mode.bg3-hud .bg3-move-pill,
+    body.combat-mode.bg3-hud .bg3-dash-btn {
       display: flex !important;
     }
 
@@ -9174,7 +9207,7 @@
           </div>
           <div class="field">
             <label>Arquétipo</label>
-            <select id="char-arquetipo" onchange="onArquetipoChange(); save()">
+            <select id="char-arquetipo" onchange="onArquetipoChange(true); save()">
               <option value="">—</option>
               <option value="marcial">⚔️ Marcial</option>
               <option value="arcano">🧙 Arcano</option>
@@ -9688,6 +9721,7 @@
         <div class="wpn-preview" id="wpn-preview"></div>
         <button class="rec-btn" id="wpn-atk-btn" onclick="wpnAtacar()">⚔ ATACAR (4🟡)</button>
         <div class="bg3-move-pill" id="bg3-move-pill" title="Movimento restante neste turno (padrão 6 blocos)">👣 Mov: 6/6</div>
+        <button class="bg3-dash-btn" id="bg3-dash-btn" type="button" onclick="wpnAlongarMovimento()" title="Gasta 2🟡 de Stamina para dobrar seu movimento neste turno (+6 blocos)">💨 Alongar Mov. (2🟡)</button>
       </div>
 
       <!-- MAGIAS, HABILIDADES E PASSIVAS -->
@@ -10268,15 +10302,148 @@
       initCombatMode();
     });
 
+    // ─── ESCALAMENTO POR ARQUÉTIPO (LIVRO BASE) ──────────────────────────
+    const ARQUETIPO_SCALING = {
+      marcial:   { label: '⚔️ Marcial',         hpBase: 24, hpDie: 10, conMult: 1.5, stBase: 8, stStep: 2, stGain: 1, foBase: 6,  foStep: 3, foGain: 1, recSt: 6, recFo: 2, recFoAddArc: false },
+      arcano:    { label: '🧙 Arcano',          hpBase: 16, hpDie: 6,  conMult: 1,   stBase: 5, stStep: 3, stGain: 1, foBase: 15, foStep: 2, foGain: 1, recSt: 2, recFo: 2, recFoAddArc: true  },
+      agil:      { label: '🪃 Ágil (Astuto)',   hpBase: 20, hpDie: 8,  conMult: 1,   stBase: 8, stStep: 2, stGain: 1, foBase: 8,  foStep: 3, foGain: 2, recSt: 6, recFo: 3, recFoAddArc: false },
+      semblante: { label: '✨ Bom Semblante',   hpBase: 20, hpDie: 8,  conMult: 1,   stBase: 6, stStep: 4, stGain: 2, foBase: 10, foStep: 3, foGain: 2, recSt: 4, recFo: 1, recFoAddArc: true  },
+      estranho:  { label: '🎭 O Estranho',      hpBase: 20, hpDie: 8,  conMult: 1,   stBase: 7, stStep: 2, stGain: 1, foBase: 7,  foStep: 4, foGain: 2, recSt: 5, recFo: 4, recFoAddArc: false }
+    };
+    window.ARQUETIPO_SCALING = ARQUETIPO_SCALING;
+
+    function calcArquetipoNivel1(arq, arcMod) {
+      const p = ARQUETIPO_SCALING[arq];
+      if (!p) return null;
+      const recFo = Math.max(1, p.recFo + (p.recFoAddArc ? Math.max(0, arcMod || 0) : 0));
+      return {
+        hpMax: p.hpBase, hpCur: p.hpBase,
+        stMax: p.stBase, stCur: p.stBase,
+        foMax: p.foBase, foCur: p.foBase,
+        recSt: p.recSt, recFo: recFo,
+        label: p.label
+      };
+    }
+
+    function calcArquetipoStepGain(arq, level, conMod, dieRollOverride) {
+      const p = ARQUETIPO_SCALING[arq];
+      if (!p || level < 2) return { hp: 0, st: 0, fo: 0, die: 0, hpDie: 0, conMult: 1 };
+      const die = (typeof dieRollOverride === 'number' && dieRollOverride >= 1)
+        ? dieRollOverride
+        : (1 + Math.floor(Math.random() * p.hpDie));
+      const hp = Math.max(1, Math.floor(die + (conMod || 0) * p.conMult));
+      const st = (level % p.stStep === 0) ? p.stGain : 0;
+      const fo = (level % p.foStep === 0) ? p.foGain : 0;
+      return { hp, st, fo, die, hpDie: p.hpDie, conMult: p.conMult };
+    }
+    window.calcArquetipoNivel1 = calcArquetipoNivel1;
+    window.calcArquetipoStepGain = calcArquetipoStepGain;
+
+    function aplicarStatusNivel1Arquetipo(arq, silent) {
+      const p = ARQUETIPO_SCALING[arq];
+      if (!p) return false;
+      const arcMod = Math.max(getModValue('int'), getModValue('sab'), getModValue('car'));
+      const base = calcArquetipoNivel1(arq, arcMod);
+      const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+      setVal('hp-max', base.hpMax); setVal('hp-cur', base.hpCur);
+      setVal('st-max', base.stMax); setVal('st-cur', base.stCur);
+      setVal('fo-max', base.foMax); setVal('fo-cur', base.foCur);
+      setVal('rec-st', base.recSt); setVal('rec-fo', base.recFo);
+      state.levelHpGains = {};
+      updateBar('hp'); updateBar('st'); updateBar('fo');
+      updateRecPreview();
+      syncPushState(true);
+      if (!silent && typeof wpnToast === 'function') {
+        wpnToast(base.label + ' (Nv 1): ❤️ ' + base.hpMax + ' HP · 🟡 ' + base.stMax + ' ST · 🔵 ' + base.foMax + ' FO · Rec ' + base.recSt + '🟡/' + base.recFo + '🔵');
+      }
+      return true;
+    }
+
     // ─── LEVEL ────────────────────────────────────────────────────────────
-    function changeLevel(delta) {
-      state.level = Math.min(20, Math.max(1, state.level + delta));
+    function setLevelWithScaling(targetLevel) {
+      const oldLevel = state.level || 1;
+      const newLevel = Math.min(20, Math.max(1, targetLevel));
+      if (newLevel === oldLevel) return;
+      state.level = newLevel;
       document.getElementById('level-display').textContent = state.level;
+
+      const arq = document.getElementById('char-arquetipo')?.value || (state.char && state.char.arquetipo) || '';
+      const p = ARQUETIPO_SCALING[arq];
+      if (p) {
+        if (!state.levelHpGains || typeof state.levelHpGains !== 'object') state.levelHpGains = {};
+        const conMod = getModValue('con');
+        const hpCurEl = document.getElementById('hp-cur'), hpMaxEl = document.getElementById('hp-max');
+        const stCurEl = document.getElementById('st-cur'), stMaxEl = document.getElementById('st-max');
+        const foCurEl = document.getElementById('fo-cur'), foMaxEl = document.getElementById('fo-max');
+        let hpCur = parseInt(hpCurEl?.value, 10) || 0, hpMax = parseInt(hpMaxEl?.value, 10) || 0;
+        let stCur = parseInt(stCurEl?.value, 10) || 0, stMax = parseInt(stMaxEl?.value, 10) || 0;
+        let foCur = parseInt(foCurEl?.value, 10) || 0, foMax = parseInt(foMaxEl?.value, 10) || 0;
+
+        if (newLevel > oldLevel) {
+          let totHp = 0, totSt = 0, totFo = 0;
+          let singleDetail = '';
+          for (let lv = oldLevel + 1; lv <= newLevel; lv++) {
+            const g = calcArquetipoStepGain(arq, lv, conMod);
+            state.levelHpGains[lv] = { die: g.die, conMod: conMod, gain: g.hp };
+            totHp += g.hp; totSt += g.st; totFo += g.fo;
+            if (newLevel - oldLevel === 1) {
+              const conStr = conMod >= 0 ? '+' + conMod : String(conMod);
+              const multStr = p.conMult !== 1 ? (p.conMult + '×') : '';
+              singleDetail = ' (1d' + g.hpDie + '[' + g.die + '] + ' + multStr + 'CON[' + conStr + '])';
+            }
+          }
+          hpMax += totHp; hpCur += totHp;
+          stMax += totSt; stCur += totSt;
+          foMax += totFo; foCur += totFo;
+          if (hpMaxEl) hpMaxEl.value = hpMax; if (hpCurEl) hpCurEl.value = hpCur;
+          if (stMaxEl) stMaxEl.value = stMax; if (stCurEl) stCurEl.value = stCur;
+          if (foMaxEl) foMaxEl.value = foMax; if (foCurEl) foCurEl.value = foCur;
+          updateBar('hp'); updateBar('st'); updateBar('fo');
+          const parts = ['❤️ +' + totHp + ' HP' + singleDetail];
+          if (totSt > 0) parts.push('🟡 +' + totSt + ' ST');
+          if (totFo > 0) parts.push('🔵 +' + totFo + ' FO');
+          const lvLabel = (newLevel - oldLevel === 1) ? ('Nível ' + newLevel) : ('Nível ' + oldLevel + ' → ' + newLevel);
+          if (typeof wpnToast === 'function') wpnToast('⬆️ ' + lvLabel + ' (' + p.label + '): ' + parts.join(' · '));
+        } else {
+          let totHp = 0, totSt = 0, totFo = 0;
+          for (let lv = oldLevel; lv >= newLevel + 1; lv--) {
+            const saved = state.levelHpGains[lv];
+            const hpLoss = (saved && typeof saved.gain === 'number')
+              ? saved.gain
+              : Math.max(1, Math.floor((p.hpDie / 2 + 0.5) + conMod * p.conMult));
+            delete state.levelHpGains[lv];
+            const stLoss = (lv % p.stStep === 0) ? p.stGain : 0;
+            const foLoss = (lv % p.foStep === 0) ? p.foGain : 0;
+            totHp += hpLoss; totSt += stLoss; totFo += foLoss;
+          }
+          const minHp = newLevel === 1 ? p.hpBase : 1;
+          hpMax = Math.max(minHp, hpMax - totHp);
+          hpCur = Math.min(hpMax, Math.max(0, hpCur - totHp));
+          stMax = Math.max(1, stMax - totSt);
+          stCur = Math.min(stMax, Math.max(0, stCur - totSt));
+          foMax = Math.max(0, foMax - totFo);
+          foCur = Math.min(foMax, Math.max(0, foCur - totFo));
+          if (hpMaxEl) hpMaxEl.value = hpMax; if (hpCurEl) hpCurEl.value = hpCur;
+          if (stMaxEl) stMaxEl.value = stMax; if (stCurEl) stCurEl.value = stCur;
+          if (foMaxEl) foMaxEl.value = foMax; if (foCurEl) foCurEl.value = foCur;
+          updateBar('hp'); updateBar('st'); updateBar('fo');
+          const parts = ['❤️ -' + totHp + ' HP'];
+          if (totSt > 0) parts.push('🟡 -' + totSt + ' ST');
+          if (totFo > 0) parts.push('🔵 -' + totFo + ' FO');
+          if (typeof wpnToast === 'function') wpnToast('⬇️ Nível ' + newLevel + ' (' + p.label + '): ' + parts.join(' · '));
+        }
+      }
+
       updateLevelTrack();
       updateArtefatoLocks();
       updateProfBonus();
       renderPericias();
       save();
+      syncPushState(true);
+    }
+
+    function changeLevel(delta) {
+      setLevelWithScaling((state.level || 1) + delta);
     }
 
     function buildLevelTrack() {
@@ -10286,7 +10453,7 @@
         const pip = document.createElement('div');
         pip.className = 'lvl-pip' + (MILESTONES.includes(i) ? ' milestone' : '');
         pip.id = 'lvl-pip-' + i;
-        pip.onclick = () => { state.level = i; document.getElementById('level-display').textContent = i; updateLevelTrack(); updateArtefatoLocks(); updateProfBonus(); renderPericias(); save(); };
+        pip.onclick = () => { setLevelWithScaling(i); };
         pip.innerHTML = `${i}<div class="lvl-pip-tooltip">${LEVEL_LABELS[i]}</div>`;
         track.appendChild(pip);
       }
@@ -10922,7 +11089,7 @@
     }
 
     // ─── ARQUETIPO ────────────────────────────────────────────────────────
-    function onArquetipoChange() {
+    function onArquetipoChange(fromUser) {
       const val = document.getElementById('char-arquetipo').value;
       const badge = document.getElementById('archetype-badge-container');
       const labels = {
@@ -10930,6 +11097,20 @@
         semblante: '✨ Bom Semblante', estranho: '🎭 O Estranho'
       };
       badge.innerHTML = val ? `<div class="archetype-badge ${val}">${labels[val]}</div>` : '';
+      if (fromUser && val && ARQUETIPO_SCALING[val]) {
+        const lv = state.level || 1;
+        if (lv <= 1) {
+          aplicarStatusNivel1Arquetipo(val, false);
+        } else {
+          const p = ARQUETIPO_SCALING[val];
+          const arcMod = Math.max(getModValue('int'), getModValue('sab'), getModValue('car'));
+          const b = calcArquetipoNivel1(val, arcMod);
+          const ok = typeof window.confirm === 'function'
+            ? window.confirm('Aplicar os status base de Nível 1 de ' + p.label + ' (HP ' + b.hpMax + ' · ST ' + b.stMax + ' · FO ' + b.foMax + ' · Rec ' + b.recSt + '🟡/' + b.recFo + '🔵)? Isso substituirá seus valores atuais de HP/ST/FO.')
+            : false;
+          if (ok) aplicarStatusNivel1Arquetipo(val, false);
+        }
+      }
       updateProfBonus();
       renderPericias();
     }
@@ -12806,16 +12987,59 @@
       return _fichaMapEnabled;
     }
 
-    function updateBg3MovePill(moveLeft) {
+    function updateBg3MovePill(moveLeft, tok) {
       const el = document.getElementById('bg3-move-pill');
-      if (!el) return;
-      if (moveLeft == null) {
-        el.textContent = '👣 Mov: 6/6';
-        el.classList.remove('zero');
+      const dashBtn = document.getElementById('bg3-dash-btn');
+      const moveMax = (tok && tok.moveMax) ? tok.moveMax : 6;
+      const extended = !!(tok && tok.moveExtended);
+      if (el) {
+        if (moveLeft == null) {
+          el.textContent = '👣 Mov: 6/6';
+          el.classList.remove('zero');
+        } else {
+          el.textContent = '👣 Mov: ' + moveLeft + '/' + moveMax;
+          el.classList.toggle('zero', moveLeft <= 0);
+        }
+      }
+      if (dashBtn) {
+        dashBtn.classList.toggle('used', extended);
+        dashBtn.disabled = extended;
+        dashBtn.textContent = extended ? '💨 Mov. Dobrado' : '💨 Alongar Mov. (2🟡)';
+      }
+    }
+
+    function wpnAlongarMovimento() {
+      if (typeof estaDerrubado === 'function' && estaDerrubado()) {
+        wpnToast('⛓️ Você está Derrubado! Clique em "Levantar-se (4🟡)" primeiro.');
         return;
       }
-      el.textContent = '👣 Mov: ' + moveLeft + '/6';
-      el.classList.toggle('zero', moveLeft <= 0);
+      if (!window.fichaMapCtrl || typeof window.fichaMapCtrl.extendMyMovement !== 'function') {
+        wpnToast('🗺️ Mapa tático não conectado.');
+        return;
+      }
+      const stInfo = typeof getCurAndMaxByResource === 'function' ? getCurAndMaxByResource('st') : { cur: parseFloat(document.getElementById('st-cur')?.value) || 0 };
+      if ((stInfo.cur || 0) < 2) {
+        wpnToast('⚠️ Stamina insuficiente para alongar movimento (precisa de 2🟡).');
+        return;
+      }
+      const res = window.fichaMapCtrl.extendMyMovement();
+      if (!res || !res.ok) {
+        if (res && res.reason === 'no_token') {
+          wpnToast('📍 Coloque seu token no mapa primeiro (botão "Colocar Token" no canto superior esquerdo).');
+        } else if (res && res.reason === 'already_extended') {
+          wpnToast('💨 Você já dobrou seu movimento neste turno!');
+        }
+        return;
+      }
+      spendResource('st', 2);
+      if (typeof playSkillAudio === 'function') playSkillAudio('st', 2);
+      refreshUseButtons();
+      save();
+      syncPushState(true);
+      if (typeof syncSendAction === 'function') {
+        syncSendAction('Alongar Movimento', 'Gastou 2🟡 para dobrar o movimento neste turno (+' + res.added + ' blocos · ' + res.moveLeft + '/' + res.moveMax + ').');
+      }
+      wpnToast('💨 Movimento dobrado! +' + res.added + ' blocos (' + res.moveLeft + '/' + res.moveMax + ') · −2🟡');
     }
 
     function syncBg3HudLayout() {
@@ -12910,7 +13134,7 @@
         getTokenStyle: function () { return window.OlaDiceFX && window.OlaDiceFX.getTokenStyle ? window.OlaDiceFX.getTokenStyle() : {}; },
         getPlayers: function () { return lastRosterPlayers || {}; },
         getActiveTurnKey: function () { return null; },
-        onMoveChange: function (left) { updateBg3MovePill(left); },
+        onMoveChange: function (left, tok) { updateBg3MovePill(left, tok); },
         onMapStateChange: onFichaMapStateChange,
         onToast: function (html) { if (typeof syncShowToast === 'function') syncShowToast(html); }
       });
@@ -13736,7 +13960,7 @@
           : wpnRange;
         const rngChk = window.fichaMapCtrl.checkTargetInRange(id, maxRange);
         if (rngChk && rngChk.enforced && !rngChk.inRange) {
-          wpnToast('⛔ <strong>Fora de alcance!</strong> ' + name + ' está a ' + rngChk.distance + ' bloco(s) (alcance máximo: ' + rngChk.maxRange + ').');
+          wpnToast('⛔ Fora de alcance! ' + name + ' está a ' + rngChk.distance + ' bloco(s) (alcance máximo: ' + rngChk.maxRange + ').');
           return;
         }
       }
@@ -14694,11 +14918,48 @@
           }
         });
         ok.disabled = !boxes().some(o => o.checked && !o.disabled);
-      } else if (isSup && boxes().some(o => o.checked)) {
-        ok.disabled = false;
-      } else if (!isAutDardos && !isSup && mons.length === 1 && boxes().length) {
-        boxes()[0].checked = true;
-        ok.disabled = false;
+      } else {
+        if (typeof _fichaMapEnabled !== 'undefined' && _fichaMapEnabled && window.fichaMapCtrl && typeof window.fichaMapCtrl.checkTargetInRange === 'function' && window.OlaRPGMap) {
+          const wDefRng = typeof getEquippedWeaponDef === 'function' ? getEquippedWeaponDef() : null;
+          const wpnRng = (window.OlaWeapons && window.OlaWeapons.getRange) ? window.OlaWeapons.getRange(wDefRng) : 1;
+          const spellMaxRange = window.OlaRPGMap.resolveMaxRange(mec, wpnRng);
+          if (spellMaxRange > 0) {
+            boxes().forEach(o => {
+              if (o.dataset.self === '1') return;
+              const tid = String(o.dataset.id || o.value || '');
+              const rng = window.fichaMapCtrl.checkTargetInRange(tid, spellMaxRange);
+              const lbl = o.closest('label');
+              if (rng && rng.enforced && !rng.inRange) {
+                o.checked = false;
+                o.disabled = true;
+                if (lbl) {
+                  lbl.style.opacity = '0.42';
+                  lbl.style.cursor = 'not-allowed';
+                  const tag = document.createElement('span');
+                  tag.style.cssText = 'margin-left:auto;font-size:10px;color:#fca5a5;';
+                  tag.textContent = '⛔ ' + rng.distance + 'b (máx ' + rng.maxRange + 'b)';
+                  lbl.appendChild(tag);
+                }
+              } else if (rng && rng.distance != null && lbl) {
+                const tag = document.createElement('span');
+                tag.style.cssText = 'margin-left:auto;font-size:10px;color:#86efac;';
+                tag.textContent = '📏 ' + rng.distance + 'b';
+                lbl.appendChild(tag);
+              }
+            });
+          }
+        }
+        if (isSup && boxes().some(o => o.checked && !o.disabled)) {
+          ok.disabled = false;
+        } else if (!isAutDardos && !isSup) {
+          const avail = boxes().filter(o => !o.disabled);
+          if (avail.length === 1) {
+            avail[0].checked = true;
+            ok.disabled = false;
+          } else {
+            ok.disabled = !boxes().some(o => o.checked && !o.disabled);
+          }
+        }
       }
       bg.addEventListener('mousedown', e => { if (e.target === bg) castFecharPainel(); });
       bg.querySelector('.cm-x').onclick = bg.querySelector('.cm-cancel').onclick = castFecharPainel;
@@ -15644,7 +15905,8 @@
         statuses: [], notes: '', historia: '', pericias: {},
         weapon: { name: '', dano: '', mod: 0, attr: 'for', skill: '', bAtk: 0, bDano: 0, addAttr: true },
         sessionCode: '', syncId: null, battleInitiative: null,
-        deathSaves: { s: 0, f: 0 }
+        deathSaves: { s: 0, f: 0 },
+        levelHpGains: {}
       };
     }
 
@@ -16433,6 +16695,7 @@
           save();
           renderBuffs();
           atualizarEstadoDerrubado();
+          syncPushState(true);
           const label = nomes.length ? nomes.join(', ') : (buff.skillName || 'um efeito');
           wpnToast('✨ Você recebeu ' + label + ' de ' + (buff.origem || 'um aliado') + '!');
         }
@@ -18666,6 +18929,15 @@
             acrobacia: getPericiaBonus('acrobacia')
           },
           relacoes: _ensureRelacoes(),
+          buffs: (Array.isArray(state.buffs) ? state.buffs : []).filter(Boolean).map(b => ({
+            id: b.id || '',
+            tipo: b.tipo || 'status',
+            texto: b.texto || b.nome || b.chave || 'Efeito',
+            chave: b.chave || '',
+            duracao: b.duracao != null ? b.duracao : null,
+            valor: b.valor != null ? b.valor : null
+          })),
+          statuses: Array.isArray(state.statuses) ? state.statuses.slice() : [],
           initiative: (state.battleInitiative === null || state.battleInitiative === undefined) ? null : state.battleInitiative,
           updatedAt: Date.now()
         };
