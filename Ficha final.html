@@ -11797,22 +11797,32 @@
         return;
       }
       const item = state.magias && state.magias[i];
-      if (!item || !item.custo) return;
+      if (!item) return;
+      const manual = isModoManualAtivo();
+      if (!manual && !item.custo) return;
       if (conjurarComMec('magias', i)) return;
-      const recurso = item.recurso || 'fo';
+      const recurso = item.recurso || (item.custo && item.custo.includes('🟡') && !item.custo.includes('🔵') ? 'st' : 'fo');
       const resIcon = recurso === 'st' ? '🟡' : '🔵';
-      const cost = parseCost(item.custo, resIcon);
+      const rawCost = parseCost(item.custo, resIcon);
+      const cost = rawCost !== null ? rawCost : (manual ? 0 : null);
+      if (cost === null) return;
       const { cur } = getCurAndMaxByResource(recurso);
-      const foTax = recurso === 'fo' ? Math.ceil(cost / 3) : 0;
+      const foTax = (recurso === 'fo' && cost > 0) ? Math.ceil(cost / 3) : 0;
       const { cur: stCur } = getCurAndMaxByResource('st');
-      if (cost !== null && cur >= cost && stCur >= foTax) {
-        spendResource(recurso, cost);
+      if (cur >= cost && stCur >= foTax) {
+        if (cost > 0) spendResource(recurso, cost);
         if (foTax > 0) spendResource('st', foTax);
         refreshUseButtons();
         syncPushState(true);
         syncLogAction('magia', item.name, item.custo, item.desc);
         registrarUsoSkill(item);
-        playSkillAudio(recurso, cost);
+        if (cost > 0) playSkillAudio(recurso, cost);
+        if (manual && typeof wpnToast === 'function') {
+          const custoTxt = (cost > 0 ? ('−' + cost + resIcon + (foTax > 0 ? ' −' + foTax + '🟡' : '')) : 'sem custo');
+          wpnToast('✍️ ' + item.name + ' (' + custoTxt + ') · Modo Manual');
+        }
+      } else if (manual && typeof wpnToast === 'function') {
+        wpnToast('⚠️ Recursos insuficientes para ' + item.name + ' (precisa de ' + cost + resIcon + (foTax > 0 ? ' + ' + foTax + '🟡' : '') + ').');
       }
     }
 
@@ -11852,22 +11862,30 @@
       }
       const item = state.tecnicas && state.tecnicas[i];
       if (!item) return;
+      const manual = isModoManualAtivo();
       if (conjurarComMec('tecnicas', i)) return;
       const recurso = item.recurso || (item.custo && item.custo.includes('🔵') ? 'fo' : 'st');
       const resIcon = recurso === 'fo' ? '🔵' : '🟡';
-      const cost = parseCost(item.custo, resIcon);
+      const rawCost = parseCost(item.custo, resIcon);
+      const cost = rawCost !== null ? rawCost : (manual ? 0 : null);
       if (cost === null || !recurso) return;
       const { cur } = getCurAndMaxByResource(recurso);
-      const foTax = recurso === 'fo' ? Math.ceil(cost / 3) : 0;
+      const foTax = (recurso === 'fo' && cost > 0) ? Math.ceil(cost / 3) : 0;
       const { cur: stCur } = getCurAndMaxByResource('st');
       if (cur >= cost && stCur >= foTax) {
-        spendResource(recurso, cost);
+        if (cost > 0) spendResource(recurso, cost);
         if (foTax > 0) spendResource('st', foTax);
         refreshUseButtons();
         syncPushState(true);
         syncLogAction('skill', item.name, item.custo, item.desc);
         registrarUsoSkill(item);
-        playSkillAudio(recurso, cost);
+        if (cost > 0) playSkillAudio(recurso, cost);
+        if (manual && typeof wpnToast === 'function') {
+          const custoTxt = (cost > 0 ? ('−' + cost + resIcon + (foTax > 0 ? ' −' + foTax + '🟡' : '')) : 'sem custo');
+          wpnToast('✍️ ' + item.name + ' (' + custoTxt + ') · Modo Manual');
+        }
+      } else if (manual && typeof wpnToast === 'function') {
+        wpnToast('⚠️ Recursos insuficientes para ' + item.name + ' (precisa de ' + cost + resIcon + (foTax > 0 ? ' + ' + foTax + '🟡' : '') + ').');
       }
     }
 
@@ -13860,6 +13878,22 @@
     function wpnAtacar() {
       if (wpnArmed) { wpnDisarm(); return; }
       if (typeof estaDerrubado === 'function' && estaDerrubado()) { wpnToast('⛓️ Você está Derrubado! Clique em "Levantar-se (4🟡)" primeiro.'); return; }
+      if (isModoManualAtivo()) {
+        if (getCurAndMaxByResource('st').cur < CUSTO_ACAO_PADRAO_ST) {
+          wpnToast('⚠️ Stamina insuficiente para atacar (precisa de ' + CUSTO_ACAO_PADRAO_ST + '🟡).');
+          return;
+        }
+        const w = wpnRead();
+        spendResource('st', CUSTO_ACAO_PADRAO_ST);
+        if (state) state.attackedThisTurn = true;
+        refreshUseButtons();
+        save();
+        syncPushState(true);
+        playSkillAudio('st', CUSTO_ACAO_PADRAO_ST);
+        syncLogAction('skill', 'Ataque · ' + (w.name || 'Arma'), CUSTO_ACAO_PADRAO_ST + '🟡', 'Ataque realizado em Modo Manual.');
+        wpnToast('✍️ Ataque com ' + (w.name || 'Arma') + ' (−' + CUSTO_ACAO_PADRAO_ST + '🟡) · Modo Manual');
+        return;
+      }
       if (typeof precisaRecarregarArma === 'function' && precisaRecarregarArma()) {
         const def = getEquippedWeaponDef();
         wpnToast('🔒 ' + (def ? def.name : 'Arma') + ' descarregada! Clique em "Recarregar" na seção Skill de Arma antes de atirar novamente.');
@@ -14173,7 +14207,11 @@
       if (cost == null) cost = parseCost(item.custo, recurso === 'fo' ? '🔵' : '🟡');
       return { recurso: recurso, cost: cost, foTax: recurso === 'fo' ? E.taxaSt(cost) : 0 };
     }
+    function isModoManualAtivo() {
+      return !!(window.OlaDiceFX && typeof window.OlaDiceFX.isManualMode === 'function' && window.OlaDiceFX.isManualMode());
+    }
     function conjurarComMec(cat, i) {
+      if (isModoManualAtivo()) return false;
       const item = state[cat] && state[cat][i];
       if (!item) return false;
       enrichSpell(item);

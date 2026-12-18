@@ -12,6 +12,7 @@
   var K_PEERS = 'rpg-d20-peers';
   var K_PIN = 'rpg-d20-pin';
   var K_REACT = 'rpg-reaction-windows';
+  var K_MANUAL = 'olarpg-manual-mode';
   var K_TOKEN = 'olarpg_my_token_style_v1';
 
   function getTokenStyle() {
@@ -71,6 +72,7 @@
   function isPeersEnabled() { return getBool(K_PEERS, true); }
   function isPinned() { return getBool(K_PIN, false); }
   function isReactionsEnabled() { return getBool(K_REACT, true); }
+  function isManualMode() { return getBool(K_MANUAL, false); }
   function getMode() { try { return localStorage.getItem(K_MODE) === '2d' ? '2d' : '3d'; } catch (e) { return '3d'; } }
   function getColor() { try { return localStorage.getItem(K_COLOR) || '#c9921a'; } catch (e) { return '#c9921a'; } }
 
@@ -197,6 +199,7 @@
         '<label class="odx-toggle"><span>👥 Exibir jogada dos companheiros</span><input type="checkbox" id="odx-chk-peers"></label>' +
         '<label class="odx-toggle"><span>📌 Manter na tela até clicar</span><input type="checkbox" id="odx-chk-pin"></label>' +
         '<label class="odx-toggle"><span>⚡ Janelas de reação (5s)</span><input type="checkbox" id="odx-chk-react"></label>' +
+        '<label class="odx-toggle" title="Ao clicar em Usar ou Atacar, apenas desconta Foco e Stamina (sem rolagens automáticas ou mira)"><span>✍️ Modo Manual (só desconta recursos)</span><input type="checkbox" id="odx-chk-manual"></label>' +
         '<div class="odx-sec">Modo da Animação</div>' +
         '<div class="odx-switch">' +
           '<button type="button" class="odx-mode-btn" id="odx-btn-2d">🎨 2D Clássico</button>' +
@@ -244,6 +247,11 @@
     wrap.querySelector('#odx-chk-peers').addEventListener('change', function () { setVal(K_PEERS, this.checked); syncUI(); });
     wrap.querySelector('#odx-chk-pin').addEventListener('change', function () { setVal(K_PIN, this.checked); syncUI(); });
     wrap.querySelector('#odx-chk-react').addEventListener('change', function () { setVal(K_REACT, this.checked); syncUI(); });
+    wrap.querySelector('#odx-chk-manual').addEventListener('change', function () {
+      setVal(K_MANUAL, this.checked);
+      syncUI();
+      try { window.dispatchEvent(new CustomEvent('olarpg-manual-mode-changed', { detail: { enabled: this.checked } })); } catch (e) {}
+    });
     wrap.querySelector('#odx-btn-2d').addEventListener('click', function () { setVal(K_MODE, '2d'); syncUI(); });
     wrap.querySelector('#odx-btn-3d').addEventListener('click', function () { setVal(K_MODE, '3d'); syncUI(); });
     wrap.querySelectorAll('.odx-swatch').forEach(function (sw) {
@@ -318,6 +326,7 @@
     var c2 = document.getElementById('odx-chk-peers'); if (c2) c2.checked = peers;
     var c3 = document.getElementById('odx-chk-pin'); if (c3) c3.checked = pin;
     var c4 = document.getElementById('odx-chk-react'); if (c4) c4.checked = isReactionsEnabled();
+    var c5 = document.getElementById('odx-chk-manual'); if (c5) c5.checked = isManualMode();
     var ts = getTokenStyle();
     var tc = document.getElementById('odx-tok-col'); if (tc) tc.value = ts.color;
     var tp = document.getElementById('odx-tok-preview');
@@ -692,6 +701,7 @@
     isPeersEnabled: isPeersEnabled,
     isPinned: isPinned,
     isReactionsEnabled: isReactionsEnabled,
+    isManualMode: isManualMode,
     getTokenStyle: getTokenStyle,
     saveTokenStyle: saveTokenStyle,
     openSettings: function () {
