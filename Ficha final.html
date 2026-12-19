@@ -67,7 +67,7 @@
       top: 0;
       left: 0;
       width: 100%;
-      z-index: 1000;
+      z-index: 1200;
       background: rgba(8, 9, 13, 0.88);
       backdrop-filter: blur(14px);
       -webkit-backdrop-filter: blur(14px);
@@ -13064,6 +13064,7 @@
       const inCombat = document.body.classList.contains('combat-mode');
       const useBg3 = inCombat && isBg3HudPreferred();
       document.body.classList.toggle('bg3-hud', useBg3);
+      if (typeof window._dxPlaceDrawer === 'function') setTimeout(window._dxPlaceDrawer, 30);
 
       // Reposiciona #panel-arma entre o Dock BG3 (sheet-grid) e a coluna lateral clássica
       const panelArma = document.getElementById('panel-arma');
@@ -19901,9 +19902,11 @@
 
       function placeDrawer() {                 // fica logo abaixo da barra superior
         var nav = document.querySelector('.dark-topbar');
-        var top = nav ? Math.ceil(nav.getBoundingClientRect().bottom) + 10 : 64;
-        drawer.style.setProperty('--dx-top', Math.max(top, 10) + 'px');
+        var navVis = nav && nav.offsetHeight > 0;
+        var top = navVis ? Math.max(Math.ceil(nav.getBoundingClientRect().bottom) + 10, 64) : 54;
+        drawer.style.setProperty('--dx-top', top + 'px');
       }
+      window._dxPlaceDrawer = placeDrawer;
       placeDrawer();
       window.addEventListener('resize', placeDrawer);
       window.addEventListener('load', placeDrawer);
