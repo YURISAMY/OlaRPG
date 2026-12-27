@@ -1146,8 +1146,11 @@
       // 3.6 Preview de Mira / Alcance / Área (Fase 3)
       if (targeting) {
         var myCastTok = getMyCasterToken();
-        if (myCastTok && targeting.maxRange > 0 && targeting.origem !== 'conjurador' && M) {
-          var rCells = M.getRadiusCells(myCastTok, targeting.maxRange, { cols: state.cols, rows: state.rows }, { excludeOriginFootprint: true });
+        var rangeOriginTok = (targeting.anchorTokenId && state.tokens && state.tokens[targeting.anchorTokenId])
+          ? state.tokens[targeting.anchorTokenId]
+          : myCastTok;
+        if (rangeOriginTok && targeting.maxRange > 0 && targeting.origem !== 'conjurador' && M) {
+          var rCells = M.getRadiusCells(rangeOriginTok, targeting.maxRange, { cols: state.cols, rows: state.rows }, { excludeOriginFootprint: true });
           var rngHex = (typeof window !== 'undefined' && window.OlaDiceFX && typeof window.OlaDiceFX.getColor === 'function') ? window.OlaDiceFX.getColor() : '#38bdf8';
           var mHex = /^#?([0-9a-f]{6})$/i.exec(rngHex || '');
           var rR = mHex ? parseInt(mHex[1].slice(0, 2), 16) : 56;
@@ -2610,7 +2613,10 @@
         var destCaster = { x: tx, y: ty, footprint: cFp };
         var destComp = comp ? { x: tx + dx, y: ty + dy, footprint: compFp } : null;
         var maxR = targeting.maxRange || 5;
-        var rcTel = M.checkRange(caster, destCaster, maxR);
+        var anchorTok = (targeting.anchorTokenId && state.tokens && state.tokens[targeting.anchorTokenId])
+          ? state.tokens[targeting.anchorTokenId]
+          : caster;
+        var rcTel = M.checkRange(anchorTok, destCaster, maxR);
         var inB = function (b) { return b.x >= 0 && b.y >= 0 && (b.x + b.footprint) <= state.cols && (b.y + b.footprint) <= state.rows; };
         var boundsOk = inB(destCaster) && (!destComp || inB(destComp));
         var others = {};
@@ -2934,6 +2940,8 @@
       syncMyBaseMove: syncMyBaseMove,
       extendMyMovement: extendMyMovement,
       getAdjacentTokensForMyToken: getAdjacentTokensForMyToken,
+      getMyCasterToken: getMyCasterToken,
+      getTokenById: function (tokId) { return (state.tokens && tokId) ? state.tokens[tokId] : null; },
       teleportTokens: teleportTokens,
       addZone: addZone,
       removeZone: removeZone,

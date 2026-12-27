@@ -7304,14 +7304,14 @@
       display: none !important;
     }
 
-    /* Palco do Mapa ocupando toda a tela livre entre top:44px e bottom:220px */
+    /* Palco do Mapa ocupando toda a tela livre entre top:44px e bottom:var(--bg3-dock-h) */
     body.combat-mode.bg3-hud #ficha-map-viewport {
       display: block;
       position: fixed;
       top: 44px;
       left: 0;
       right: 0;
-      bottom: 220px;
+      bottom: var(--bg3-dock-h, 220px);
       z-index: 20;
       background: #080a0f;
       border-bottom: 2px solid rgba(201, 146, 26, 0.55);
@@ -7324,13 +7324,13 @@
       display: flex !important;
     }
 
-    /* Dock Inferior estilo Baldur's Gate 3 (220px) */
+    /* Dock Inferior estilo Baldur's Gate 3 (altura ajustável) */
     body.combat-mode.bg3-hud .sheet-grid {
       position: fixed !important;
       left: 0 !important;
       right: 0 !important;
       bottom: 0 !important;
-      height: 220px !important;
+      height: var(--bg3-dock-h, 220px) !important;
       z-index: 40 !important;
       display: grid !important;
       grid-template-columns: 210px 300px 1fr !important;
@@ -7347,6 +7347,15 @@
     body.combat-mode.bg3-hud .sheet-grid {
       transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1) !important;
     }
+    body.combat-mode.bg3-hud.bg3-dock-resizing .sheet-grid,
+    body.combat-mode.bg3-hud.bg3-dock-resizing #ficha-map-viewport,
+    body.combat-mode.bg3-hud.bg3-dock-resizing .bg3-dock-handle {
+      transition: none !important;
+    }
+    body.bg3-dock-resizing {
+      cursor: ns-resize !important;
+      user-select: none !important;
+    }
     body.combat-mode.bg3-hud.bg3-dock-hidden .sheet-grid {
       transform: translateY(100%) !important;
       pointer-events: none !important;
@@ -7355,12 +7364,41 @@
       bottom: 0 !important;
       border-bottom: none !important;
     }
+    .bg3-dock-resizer {
+      display: none;
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: calc(var(--bg3-dock-h, 220px) - 5px);
+      height: 10px;
+      z-index: 45;
+      cursor: ns-resize;
+      touch-action: none;
+    }
+    .bg3-dock-resizer::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 4px;
+      height: 2px;
+      background: transparent;
+      transition: background 0.15s, box-shadow 0.15s;
+    }
+    .bg3-dock-resizer:hover::after,
+    body.bg3-dock-resizing .bg3-dock-resizer::after {
+      background: #f3c358;
+      box-shadow: 0 0 10px rgba(243, 195, 88, 0.85);
+    }
+    body.combat-mode.bg3-hud:not(.bg3-dock-hidden) .bg3-dock-resizer {
+      display: block;
+    }
     .bg3-dock-handle {
       display: none;
       position: fixed;
       left: 50%;
       transform: translateX(-50%);
-      bottom: 220px;
+      bottom: var(--bg3-dock-h, 220px);
       z-index: 46;
       padding: 4px 12px;
       border-radius: 8px 8px 0 0;
@@ -9682,6 +9720,7 @@
     </div>
   </div>
 
+  <div class="bg3-dock-resizer" id="bg3-dock-resizer" title="Arraste para cima ou para baixo para ajustar a altura da barra (duplo clique restaura)"></div>
   <button type="button" class="bg3-dock-handle" id="bg3-dock-toggle" onclick="toggleBg3Dock()" title="Ocultar ou mostrar a barra inferior de combate">▼ Ocultar Barra</button>
     <div class="sheet-grid">
 
@@ -13738,6 +13777,58 @@
       });
     }
 
+    function applyBg3DockHeight(px, persist) {
+      const minH = 130;
+      const maxH = Math.max(260, Math.floor(window.innerHeight * 0.72));
+      const h = Math.max(minH, Math.min(maxH, Math.round(px || 220)));
+      document.documentElement.style.setProperty('--bg3-dock-h', h + 'px');
+      if (persist) {
+        try { localStorage.setItem('olarpg_bg3_dock_h', String(h)); } catch (e) {}
+      }
+      return h;
+    }
+
+    (function initBg3DockResizer() {
+      try {
+        const saved = parseInt(localStorage.getItem('olarpg_bg3_dock_h'), 10);
+        if (saved && !isNaN(saved)) applyBg3DockHeight(saved, false);
+      } catch (e) {}
+      const bind = () => {
+        const bar = document.getElementById('bg3-dock-resizer');
+        if (!bar || bar._bound) return;
+        bar._bound = true;
+        let dragging = false;
+        let lastH = 220;
+        bar.addEventListener('pointerdown', (e) => {
+          if (e.button !== 0 && e.pointerType === 'mouse') return;
+          dragging = true;
+          document.body.classList.add('bg3-dock-resizing');
+          try { bar.setPointerCapture(e.pointerId); } catch (_) {}
+          e.preventDefault();
+        });
+        bar.addEventListener('pointermove', (e) => {
+          if (!dragging) return;
+          lastH = applyBg3DockHeight(window.innerHeight - e.clientY, false);
+        });
+        const finish = (e) => {
+          if (!dragging) return;
+          dragging = false;
+          document.body.classList.remove('bg3-dock-resizing');
+          try { if (e && e.pointerId != null) bar.releasePointerCapture(e.pointerId); } catch (_) {}
+          applyBg3DockHeight(lastH, true);
+          window.dispatchEvent(new Event('resize'));
+        };
+        bar.addEventListener('pointerup', finish);
+        bar.addEventListener('pointercancel', finish);
+        bar.addEventListener('dblclick', () => {
+          applyBg3DockHeight(220, true);
+          window.dispatchEvent(new Event('resize'));
+        });
+      };
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind);
+      else bind();
+    })();
+
     function toggleBg3Dock() {
       const hidden = document.body.classList.toggle('bg3-dock-hidden');
       const btn = document.getElementById('bg3-dock-toggle');
@@ -14409,6 +14500,10 @@
             actorName: ps.actorName || '',
             monsterId: ps.monsterId || '',
             skillName: ps.skillName || '',
+            isDisputa: !!ps.isDisputa,
+            attackerId: ps.attackerId || '',
+            castNonce: ps.castNonce || '',
+            atkTotal: ps.atkTotal || ps.cd || 0,
             saveAttr: attrUpper,
             cd: cdVal,
             passouRegra: ps.passouRegra || 'metade',
@@ -16935,6 +17030,8 @@
         const nonce = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
         castPending = {
           nonce: nonce, isDisputa: true, label: item.name, periciaNome: pNome,
+          mecId: (m && m.id) || '',
+          target: alvo,
           efeitosConjurador: efeitosConjurador
         };
 
@@ -16992,10 +17089,28 @@
           });
           save(); renderBuffs(); wpnPreview(); syncPushState(true);
         }
+        const isFlanquear = (p.mecId === 'flanquear') || /flanquear/i.test(p.label || '');
+        const targetTokId = p.target ? ((p.target.kind === 'player' ? 'player:' : 'monster:') + p.target.id) : '';
+        const canReposition = !!(res.venceu && isFlanquear && targetTokId && window.fichaMapCtrl && typeof window.fichaMapCtrl.startTargeting === 'function' && window.fichaMapCtrl.getMyCasterToken && window.fichaMapCtrl.getMyCasterToken() && window.fichaMapCtrl.getTokenById && window.fichaMapCtrl.getTokenById(targetTokId));
         const msgDisp = res.venceu
-          ? ('🤸 ' + (p.label || 'Flanquear') + ' bem-sucedido contra ' + res.target + '! (' + (p.periciaNome || 'Acrobacia') + ' ' + res.atkTotal + ' vs ' + res.defTotal + ') · +1d de dano no próximo ataque!')
+          ? ('🤸 ' + (p.label || 'Flanquear') + ' bem-sucedido contra ' + res.target + '! (' + (p.periciaNome || 'Acrobacia') + ' ' + res.atkTotal + ' vs ' + res.defTotal + ') · +1d de dano no próximo ataque!' + (canReposition ? ' Escolha um bloco ao redor do alvo no mapa (sem gastar mov.).' : ''))
           : ('❌ ' + (p.label || 'Flanquear') + ' falhou contra ' + res.target + ' (' + (p.periciaNome || 'Acrobacia') + ' ' + res.atkTotal + ' vs ' + res.defTotal + ') — nada acontece.');
-        wpnWhenIdle(() => wpnToast(msgDisp));
+        wpnWhenIdle(() => {
+          wpnToast(msgDisp);
+          if (canReposition) {
+            window.fichaMapCtrl.startTargeting({
+              mode: 'teleport',
+              anchorTokenId: targetTokId,
+              maxRange: 1,
+              label: '🤸 Flanquear — Escolha um bloco ao redor de ' + res.target + ' (sem gastar mov.)',
+              onConfirm: function () {
+                const moveLog = 'Reposicionou-se ao redor de ' + res.target + ' via Flanquear (sem gastar movimento).';
+                if (typeof syncSendAction === 'function') syncSendAction('Flanquear', moveLog);
+                wpnToast('🤸 ' + moveLog);
+              }
+            });
+          }
+        });
         return;
       }
       const linhas = (r.results || []).map(x => {
