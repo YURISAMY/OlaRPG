@@ -6855,32 +6855,37 @@
                 results.push({ target: alvoP, total: null, passou: false, dmg: danoAlvo, killed: danoAlvo > 0 && novoHp === 0, efs: efs });
                 return;
               }
-              const attrKeyUpper = String(c.save || 'con').toUpperCase();
-              const attrKeyLower = attrKeyUpper.toLowerCase();
-              const modP = (tgtP.attrs && tgtP.attrs[attrKeyUpper] != null)
-                ? (parseInt(tgtP.attrs[attrKeyUpper], 10) || 0)
-                : ((tgtP.attrs && tgtP.attrs[attrKeyLower] != null)
-                  ? Math.floor(((parseInt(tgtP.attrs[attrKeyLower], 10) || 10) - 10) / 2)
-                  : 0);
-              const r = E.resolveSaveAlvo({ mod: modP, cd: cd, dano: dano, regra: c.regra });
-              const novoHp = Math.max(0, (tgtP.hpCur || 0) - r.dano);
-              if (r.dano > 0) {
-                playersRef.child(t.id).update({ hpCur: novoHp, lastEvent: { stat: 'hp', amount: -r.dano, source: nome, ts: tsP } });
-              }
-              const rawEfs = E.efeitosAlvo(c.efeitos, r.passou);
-              if (rawEfs && rawEfs.length) {
-                playersRef.child(t.id).child('incomingBuff').set({
-                  ts: tsP,
-                  origem: nome,
-                  skillName: c.nome,
-                  list: rawEfs.map(f => ({ tipo: f.tipo || 'status', valor: f.valor || 0, duracao: f.duracao != null ? f.duracao : 1, texto: f.texto || f.tipo }))
-                });
-              }
-              const efs = rawEfs.map(f => (f.texto || f.tipo) + (f.duracao ? ' (' + f.duracao + ' turno' + (f.duracao > 1 ? 's' : '') + ')' : ''));
-              addBattleLog(nome, 'conjurou <span class="log-skill-name">' + _esc(c.nome) + '</span> em ' + _esc(alvoP) + ' (PvP) — ' + _esc(chave) + ' ' + r.d20 + (modP >= 0 ? '+' : '') + modP + ' = <b>' + r.total + '</b> vs CD ' + cd + ': ' +
-                (r.passou ? 'passou' : '<b>falhou</b>') + (dano ? ' · ' + r.dano + ' de dano · HP ' + novoHp + '/' + (tgtP.hpMax || 0) : '') +
-                (efs.length ? ' · <i>' + efs.map(_esc).join('; ') + '</i>' : ''));
-              results.push({ target: alvoP, total: r.total, passou: r.passou, dmg: r.dano, killed: r.dano > 0 && novoHp === 0, efs: efs });
+              // PvP (Save ou Disputa de Perícia como Empurrão Atletismo vs Atletismo): envia modal interativo para o jogador alvo!
+              const isDispPvp = c.regra === 'disputa';
+              const svNonceP = 'psvp_' + tsP + '_' + Math.random().toString(36).slice(2, 6);
+              const periciaPvp = isDispPvp ? String(c.pericia || 'atletismo').toLowerCase() : '';
+              const cdPvp = isDispPvp ? (parseInt(c.atkTotal, 10) || cd || 12) : cd;
+              const atkRollTxt = isDispPvp
+                ? ('d20 ' + (c.atkD20 || '?') + ((parseInt(c.atkMod, 10) || 0) >= 0 ? '+' : '') + (parseInt(c.atkMod, 10) || 0) + ' = ' + cdPvp)
+                : '';
+              const efsFailPvp = (Array.isArray(c.efeitos) ? c.efeitos : [])
+                .filter(f => f && (f.quando === 'falha' || f.quando === 'sempre' || !f.quando))
+                .map(f => ({ tipo: f.tipo || 'status', valor: f.valor || 0, duracao: f.duracao != null ? f.duracao : 1, texto: f.texto || f.tipo }));
+              playersRef.child(t.id).child('pendingSave').set({
+                nonce: svNonceP,
+                actorName: nome,
+                monsterId: '',
+                skillName: c.nome || 'Habilidade',
+                isDisputa: isDispPvp,
+                savePericia: periciaPvp,
+                saveAttr: isDispPvp ? periciaPvp.toUpperCase() : String(c.save || 'CON').toUpperCase(),
+                cd: cdPvp,
+                attackerRollText: atkRollTxt,
+                passouRegra: isDispPvp ? 'anula' : (c.regra || 'metade'),
+                danoBase: dano || 0,
+                danoText: c.dmgText || '',
+                efeitos: efsFailPvp,
+                rouboVida: null,
+                ts: tsP
+              });
+              addBattleLog(nome, (isDispPvp ? 'iniciou disputa de <b>' + _esc(periciaPvp) + '</b> (' + _esc(atkRollTxt) + ') com ' : 'conjurou ') +
+                '<span class="log-skill-name">' + _esc(c.nome) + '</span> em ' + _esc(alvoP) + ' (PvP) — 🎯 <i>Aguardando teste do jogador (CD ' + cdPvp + ')...</i>');
+              results.push({ target: alvoP, total: null, passou: false, dmg: 0, killed: false, efs: ['Aguardando teste de ' + alvoP] });
               return;
             }
             const alvo = m.displayName || m.name;

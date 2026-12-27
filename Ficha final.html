@@ -12352,31 +12352,62 @@
       renderCombatInventoryView();
     }
 
+    function useCombatReliquia(index) {
+      const rel = state.artefatos && state.artefatos[index];
+      if (!rel || !rel.name) return;
+      syncLogAction('item', '💎 ' + rel.name, '', rel.effect || '');
+      if (typeof wpnToast === 'function') wpnToast('💎 Usou relíquia <strong>' + rel.name + '</strong>!');
+    }
+
     function renderCombatInventoryView() {
       const box = document.getElementById('combat-inv-view');
       if (!box) return;
       const items = Array.isArray(state.itens) ? state.itens : [];
-      if (!items.length) {
-        box.innerHTML = '<div class="empty-state">Nenhum item no inventário.</div>';
+      const reliquias = (Array.isArray(state.artefatos) ? state.artefatos : [])
+        .map((r, idx) => ({ rel: r, idx }))
+        .filter(x => x.rel && x.rel.name && x.rel.name.trim());
+      if (!items.length && !reliquias.length) {
+        box.innerHTML = '<div class="empty-state">Nenhum item ou relíquia no inventário.</div>';
         return;
       }
       const esc = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-      box.innerHTML = '<div class="sub-label">🎒 Inventário (' + items.length + ')</div><div class="list-area">' +
-        items.map((item, i) => {
-          const cat = item.categoria || 'outro';
-          const tagClass = cat === 'consumivel' ? 'consumivel' : (cat === 'equipamento' || cat === 'arma' || cat === 'armadura') ? 'equipamento' : 'passiva';
-          const catLabel = { equipamento: 'Equipamento', arma: 'Arma', armadura: 'Armadura', consumivel: 'Consumível', outro: 'Outro' }[cat] || cat;
-          const qtd = item.quantidade > 1 ? ' <span style="color:var(--gold-dim);font-size:10px;">×' + item.quantidade + '</span>' : '';
-          return '<div class="list-item">' +
-            '<div class="list-item-content">' +
-              '<div class="list-item-name">' + esc(item.name) + qtd + '</div>' +
-              (item.desc ? '<div class="list-item-detail">' + formatarDescricao(item.desc) + '</div>' : '') +
-              '<div class="list-item-tags"><span class="tag ' + tagClass + '">' + esc(catLabel) + '</span></div>' +
-            '</div>' +
-            '<button type="button" class="list-use-btn" onclick="useCombatInventoryItem(' + i + ')" title="Usar item em combate">USAR</button>' +
-          '</div>';
-        }).join('') +
-      '</div>';
+      let out = '';
+      if (reliquias.length) {
+        const rarColors = { comum: '#94a3b8', incomum: '#4ade80', raro: '#38bdf8', epico: '#c084fc', lendario: '#f59e0b' };
+        out += '<div class="sub-label">💎 Relíquias (' + reliquias.length + ')</div><div class="list-area">' +
+          reliquias.map(({ rel, idx }) => {
+            const rar = String(rel.raridade || 'comum').toLowerCase();
+            const rCol = rarColors[rar] || '#f3c358';
+            return '<div class="list-item" style="border-color:' + rCol + '55;">' +
+              '<div class="list-item-content">' +
+                '<div class="list-item-name" style="color:' + rCol + ';">💎 ' + esc(rel.name) + '</div>' +
+                (rel.effect ? '<div class="list-item-detail">' + formatarDescricao(rel.effect) + '</div>' : '') +
+                '<div class="list-item-tags"><span class="tag passiva" style="border-color:' + rCol + ';color:' + rCol + ';">' + esc(rar) + '</span></div>' +
+              '</div>' +
+              '<button type="button" class="list-use-btn" onclick="useCombatReliquia(' + idx + ')" title="Usar relíquia em combate">USAR</button>' +
+            '</div>';
+          }).join('') +
+        '</div>';
+      }
+      if (items.length) {
+        out += '<div class="sub-label" style="' + (reliquias.length ? 'margin-top:8px;' : '') + '">🎒 Inventário (' + items.length + ')</div><div class="list-area">' +
+          items.map((item, i) => {
+            const cat = item.categoria || 'outro';
+            const tagClass = cat === 'consumivel' ? 'consumivel' : (cat === 'equipamento' || cat === 'arma' || cat === 'armadura') ? 'equipamento' : 'passiva';
+            const catLabel = { equipamento: 'Equipamento', arma: 'Arma', armadura: 'Armadura', consumivel: 'Consumível', outro: 'Outro' }[cat] || cat;
+            const qtd = item.quantidade > 1 ? ' <span style="color:var(--gold-dim);font-size:10px;">×' + item.quantidade + '</span>' : '';
+            return '<div class="list-item">' +
+              '<div class="list-item-content">' +
+                '<div class="list-item-name">' + esc(item.name) + qtd + '</div>' +
+                (item.desc ? '<div class="list-item-detail">' + formatarDescricao(item.desc) + '</div>' : '') +
+                '<div class="list-item-tags"><span class="tag ' + tagClass + '">' + esc(catLabel) + '</span></div>' +
+              '</div>' +
+              '<button type="button" class="list-use-btn" onclick="useCombatInventoryItem(' + i + ')" title="Usar item em combate">USAR</button>' +
+            '</div>';
+          }).join('') +
+        '</div>';
+      }
+      box.innerHTML = out;
     }
 
     function toggleCombatInventoryView() {
@@ -14269,12 +14300,17 @@
       const old = document.getElementById('save-prompt-modal');
       if (old) old.remove();
 
-      const attrUpper = String(ps.saveAttr || 'CON').toUpperCase();
-      const attrKey = attrUpper.toLowerCase();
+      const isDisp = !!ps.isDisputa;
+      const perKey = ps.savePericia ? String(ps.savePericia).toLowerCase() : '';
+      const perObj = perKey && typeof PERICIAS_LIST !== 'undefined' ? PERICIAS_LIST.find(x => x.id === perKey) : null;
+      const attrUpper = perObj ? perObj.nome.toUpperCase() : String(ps.saveAttr || 'CON').toUpperCase();
+      const attrKey = perObj ? perObj.attr : attrUpper.toLowerCase();
       const attrNames = { for: 'Força', des: 'Destreza', con: 'Constituição', int: 'Inteligência', sab: 'Sabedoria', car: 'Carisma' };
-      const attrLabel = attrNames[attrKey] || attrUpper;
+      const attrLabel = perObj ? perObj.nome : (attrNames[attrKey] || attrUpper);
       const attrMod = getModValue(attrKey);
-      const isProf = Array.isArray(state.profAttrs) && state.profAttrs.includes(attrKey);
+      const isProf = perObj
+        ? !!(state.pericias && state.pericias[perKey])
+        : (Array.isArray(state.profAttrs) && state.profAttrs.includes(attrKey));
       const profVal = isProf ? getProfBonus(state.level || 1) : 0;
       const totalMod = attrMod + profVal;
       const empIdx = acharBuffEmpenho();
@@ -14293,9 +14329,9 @@
       bg.innerHTML =
         '<div class="rnd-box" style="width:min(440px,100%);text-align:center;border-color:#f59e0b;box-shadow:0 0 36px rgba(245,158,11,0.35);" role="dialog" aria-modal="true">' +
           '<div class="rnd-head" style="justify-content:center;">' +
-            '<span class="rnd-title" style="color:#fde68a;">🎯 Jogar Teste contra "' + _lxEscape(ps.skillName || 'Habilidade') + '"</span>' +
+            '<span class="rnd-title" style="color:#fde68a;">' + (isDisp ? '⚔️ Disputa contra "' : '🎯 Jogar Teste contra "') + _lxEscape(ps.skillName || 'Habilidade') + '"</span>' +
           '</div>' +
-          '<div style="font-size:13px;color:rgba(245,234,214,0.72);margin-bottom:10px;">👹 <strong>' + _lxEscape(ps.actorName || 'Inimigo') + '</strong></div>' +
+          '<div style="font-size:13px;color:rgba(245,234,214,0.78);margin-bottom:10px;">' + (isDisp ? '🧑 ' : '👹 ') + '<strong>' + _lxEscape(ps.actorName || 'Inimigo') + '</strong>' + (ps.attackerRollText ? (' · rolou <strong style="color:#fde68a;">' + _lxEscape(ps.attackerRollText) + '</strong>') : '') + '</div>' +
           '<div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-bottom:12px;">' +
             '<span style="padding:4px 10px;border-radius:999px;background:rgba(56,189,248,0.16);border:1px solid rgba(56,189,248,0.45);color:#bae6fd;font-family:\'Share Tech Mono\',monospace;font-size:12px;">Teste: ' + _lxEscape(attrLabel) + ' (' + attrUpper + ')</span>' +
             '<span style="padding:4px 10px;border-radius:999px;background:rgba(245,158,11,0.18);border:1px solid rgba(245,158,11,0.55);color:#fde68a;font-family:\'Share Tech Mono\',monospace;font-size:12px;">CD ' + (ps.cd || 12) + '</span>' +
@@ -16918,7 +16954,7 @@
             dmg: 0,
             tipo: '',
             targets: [alvo],
-            efeitos: [],
+            efeitos: (m.efeitos || []).filter(e => ['alvo', 'zona', 'todos'].includes(e.em)).map(e => ({ quando: e.quando || 'falha', tipo: e.tipo || 'status', texto: e.texto || '', valor: e.valor || 0, duracao: e.duracao || 1 })),
             ts: Date.now()
           }).catch(err => console.error('Erro ao enviar disputa:', err));
         };
@@ -20506,6 +20542,14 @@
             <span class="lx-time">${timeStr}</span>
           </div>
           <div class="lx-combat-line"><strong>${_lxEscape(item.target)}</strong> sofreu ${item.dmg} de dano de <strong>${_lxEscape(item.actor)}</strong>.</div>
+        `;
+      } else if (item.type === 'skill') {
+        card.innerHTML = `
+          <div class="lx-card-top">
+            <span class="lx-combat-title">🟣 ${_lxEscape(item.skillName || 'Habilidade')}</span>
+            <span class="lx-time">${timeStr}</span>
+          </div>
+          <div class="lx-combat-line"><strong>${_lxEscape(item.actor || '')}</strong>${item.desc ? (': ' + _lxEscape(item.desc)) : ''}</div>
         `;
       } else {
         card.innerHTML = `
