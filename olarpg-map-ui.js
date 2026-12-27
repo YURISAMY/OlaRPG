@@ -286,9 +286,17 @@
         return avatarCache[src]._ready ? avatarCache[src] : null;
       }
       var img = new Image();
-      if (!/^data:/i.test(src)) img.crossOrigin = 'anonymous';
+      // Só usa crossOrigin em URLs HTTP(S) externas; em caminhos relativos / file:/// o Chrome bloqueia CORS!
+      if (/^https?:\/\//i.test(src)) img.crossOrigin = 'anonymous';
       img._ready = false;
       img.onload = function () { img._ready = true; draw(); };
+      img.onerror = function () {
+        if (img.crossOrigin) {
+          img.crossOrigin = '';
+          img.removeAttribute('crossorigin');
+          img.src = src;
+        }
+      };
       img.src = src;
       avatarCache[src] = img;
       return null;
@@ -941,8 +949,9 @@
         ctx.save();
         if (t.hidden) ctx.globalAlpha = 0.48;
 
-        // Corpo do token (avatar personalizado ou cor sólida)
-        var avImg = t.avatar ? getAvatarImg(t.avatar) : null;
+        // Corpo do token (avatar personalizado ou arte de boss do bestiário ou cor sólida)
+        var resolvedAv = t.avatar || (t.kind === 'monster' ? (/urso\s+do\s+vazio/i.test(t.name || '') ? 'imagens/urso_do_vazio.jpg' : (/bruxas?\s+do\s+bosque/i.test(t.name || '') ? 'imagens/bruxas_do_bosque.jpg' : '')) : '');
+        var avImg = resolvedAv ? getAvatarImg(resolvedAv) : null;
         if (avImg) {
           ctx.save();
           ctx.beginPath();
