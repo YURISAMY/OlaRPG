@@ -3252,6 +3252,7 @@
   <script src="olarpg-session.js?v=20261214"></script>
   <script src="olarpg-map.js?v=20261214"></script>
   <script src="olarpg-map-ui.js?v=20261214"></script>
+  <script src="olarpg-tension.js?v=20261227"></script>
   <script src="olarpg-dice-fx.js?v=20261214"></script>
   <style>
     /* ══════════════ GAVETA DE DADOS + 20 NATURAL ══════════════ */
@@ -7123,6 +7124,25 @@
       });
     }
 
+    const _passTurnHandled = {};
+    function processarPassarTurno() {
+      if (!playersRef) return;
+      const now = Date.now();
+      Object.entries(sessionPlayers || {}).forEach(([id, p]) => {
+        if (!p || !p.passTurnReq || !p.passTurnReq.nonce) return;
+        const req = p.passTurnReq;
+        if (_passTurnHandled[req.nonce]) return;
+        _passTurnHandled[req.nonce] = true;
+        playersRef.child(id).child('passTurnReq').remove().catch(() => {});
+        if (req.ts && (now - req.ts) > 30000) return;
+        // Só avança se realmente for a vez deste jogador
+        if (currentTurnKey === ('player:' + id)) {
+          addBattleLog('⏭️ Turno', '<span class="log-skill-name">' + _esc(p.name || req.name || 'Jogador') + '</span> passou o turno.');
+          avancarTurno();
+        }
+      });
+    }
+
     function processarAtaques() {
       if (!playersRef) return;
       Object.entries(sessionPlayers || {}).forEach(([id, p]) => {
@@ -7554,6 +7574,8 @@
         detectarNovasAcoes();
         processarAtaques();
         processarVoidEchoes();
+        processarPassarTurno();
+        if (window.shieldTensionCtrl) window.shieldTensionCtrl.refreshPlayers();
         processarConjuracoes();
         renderPlayers();
         if (typeof renderQteTargets === 'function') renderQteTargets();
@@ -7584,6 +7606,7 @@
         }
       }
       if (window.shieldMapCtrl) window.shieldMapCtrl.attachSession(code);
+      if (window.shieldTensionCtrl) window.shieldTensionCtrl.attachSession(code);
       document.getElementById('fx-broadcast-bar').style.display = 'flex';
     }
 
@@ -7613,6 +7636,7 @@
       localStorage.removeItem(SESSION_STORAGE_KEY);
       localStorage.removeItem(TURN_STORAGE_KEY);
       if (window.shieldMapCtrl) window.shieldMapCtrl.attachSession('');
+      if (window.shieldTensionCtrl) window.shieldTensionCtrl.attachSession('');
       syncSetStatus('offline', 'desconectado');
       document.getElementById('fx-broadcast-bar').style.display = 'none';
       renderPlayers();
@@ -9349,7 +9373,23 @@
     }
 
     if (window.OlaRPGMapUI) {
-      window.shieldMapCtrl = window.OlaRPGMapUI.mount({
+      if (window.OlaRPGTension && !window.shieldTensionCtrl) {
+          window.shieldTensionCtrl = window.OlaRPGTension.mountGM({
+            getPlayers: () => sessionPlayers,
+            onLog: (actor, html) => { if (typeof addBattleLog === 'function') addBattleLog(actor, html); },
+            onTriggerQte: (qteAttr, qteCd) => {
+              const attrEl = document.getElementById('qte-attr');
+              const cdEl = document.getElementById('qte-cd');
+              if (attrEl && qteAttr) attrEl.value = qteAttr;
+              if (cdEl && qteCd) cdEl.value = qteCd;
+              const dr = document.getElementById('qte-drawer');
+              if (dr && !dr.classList.contains('open')) dr.classList.add('open');
+              if (typeof lancarTesteSurpresa === 'function') lancarTesteSurpresa();
+            }
+          });
+          if (currentSessionCode) window.shieldTensionCtrl.attachSession(currentSessionCode);
+        }
+        window.shieldMapCtrl = window.OlaRPGMapUI.mount({
         container: document.getElementById('shield-map-stage'),
         role: 'gm',
         getSessionCode: function () { return currentSessionCode; },

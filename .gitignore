@@ -6,3 +6,5 @@ protocolo_bestiario.md
 
 __pycache__/
 *.pyc
+
+/sombras/

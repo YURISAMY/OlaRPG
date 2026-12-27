@@ -7046,6 +7046,38 @@
       color: #fecaca;
     }
 
+    .bg3-endturn-btn {
+      display: none;
+      width: 100%;
+      margin-bottom: 6px;
+      padding: 8px 10px;
+      border-radius: 7px;
+      border: 1px solid rgba(56, 189, 248, 0.65);
+      background: linear-gradient(135deg, rgba(29, 78, 216, 0.42), rgba(14, 116, 144, 0.34));
+      color: #e0f2fe;
+      font-family: 'Cinzel', serif;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      cursor: pointer;
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.28);
+      transition: all 0.2s ease;
+    }
+    body.combat-mode.bg3-hud .bg3-endturn-btn { display: block; }
+    .bg3-endturn-btn:hover:not(:disabled) {
+      background: linear-gradient(135deg, rgba(37, 99, 235, 0.6), rgba(6, 182, 212, 0.45));
+      border-color: #7dd3fc;
+      color: #fff;
+      box-shadow: 0 0 20px rgba(56, 189, 248, 0.5);
+    }
+    .bg3-endturn-btn:disabled {
+      opacity: 0.38;
+      cursor: not-allowed;
+      background: rgba(15, 23, 42, 0.65);
+      border-color: rgba(148, 163, 184, 0.25);
+      color: rgba(203, 213, 225, 0.65);
+      box-shadow: none;
+    }
     .bg3-dash-btn {
       display: none;
       width: 100%;
@@ -7495,6 +7527,7 @@
   <script src="olarpg-session.js?v=20261214"></script>
   <script src="olarpg-map.js?v=20261214"></script>
   <script src="olarpg-map-ui.js?v=20261214"></script>
+  <script src="olarpg-tension.js?v=20261227"></script>
   <style>
     /* ══════════════ GAVETA DE DADOS + 20 NATURAL ══════════════ */
     .dx-drawer {
@@ -10160,6 +10193,7 @@
             modificador do atributo ao dano</label>
         </div>
         <div class="wpn-preview" id="wpn-preview"></div>
+        <button class="bg3-endturn-btn" id="bg3-endturn-btn" type="button" onclick="wpnPassarTurno()" disabled title="Passa o turno para o próximo combatente (disponível apenas na sua vez)">⏭ PASSAR TURNO</button>
         <button class="rec-btn" id="wpn-atk-btn" onclick="wpnAtacar()">⚔ ATACAR (4🟡)</button>
         <div class="bg3-move-pill" id="bg3-move-pill" title="Movimento restante neste turno (padrão 6 blocos)">👣 Mov:
           6/6</div>
@@ -13502,8 +13536,12 @@
       const baseMove = getMyBaseMove();
       const moveMax = (tok && tok.moveMax) ? tok.moveMax : baseMove;
       const extended = !!(tok && tok.moveExtended);
+      const isFreeMove = moveLeft === Infinity;
       if (el) {
-        if (moveLeft == null) {
+        if (isFreeMove) {
+          el.textContent = '♾️ Mov: Livre';
+          el.classList.remove('zero');
+        } else if (moveLeft == null) {
           el.textContent = '👣 Mov: ' + baseMove + '/' + baseMove;
           el.classList.remove('zero');
         } else {
@@ -13512,11 +13550,35 @@
         }
       }
       if (dashBtn) {
-        dashBtn.classList.toggle('used', extended);
-        dashBtn.disabled = extended;
-        dashBtn.textContent = extended ? '💨 Disparada Usada' : '💨 Disparada (2🟡)';
-        dashBtn.title = 'Gasta 2🟡 de Stamina para dobrar seu movimento neste turno (+' + baseMove + ' blocos)';
+        dashBtn.classList.toggle('used', extended || isFreeMove);
+        dashBtn.disabled = extended || isFreeMove;
+        dashBtn.textContent = isFreeMove ? '♾️ Movimento Livre' : (extended ? '💨 Disparada Usada' : '💨 Disparada (2🟡)');
+        dashBtn.title = isFreeMove ? 'O Mestre liberou movimento livre no mapa' : ('Gasta 2🟡 de Stamina para dobrar seu movimento neste turno (+' + baseMove + ' blocos)');
       }
+    }
+
+    let _isMyTurnNow = false;
+    function updateBg3EndTurnBtn(isMyTurn) {
+      _isMyTurnNow = !!isMyTurn;
+      const btn = document.getElementById('bg3-endturn-btn');
+      if (!btn) return;
+      btn.disabled = !_isMyTurnNow;
+      btn.textContent = _isMyTurnNow ? '⏭ PASSAR TURNO' : '⏳ AGUARDANDO TURNO';
+    }
+
+    function wpnPassarTurno() {
+      if (!_isMyTurnNow || !syncRef || !state.syncId) return;
+      const btn = document.getElementById('bg3-endturn-btn');
+      if (btn) { btn.disabled = true; btn.textContent = '⏭ PASSANDO...'; }
+      const ts = Date.now();
+      syncRef.child('passTurnReq').set({
+        nonce: 'pt_' + ts + '_' + Math.random().toString(36).slice(2, 6),
+        playerId: state.syncId,
+        name: (state.char && state.char.name) || 'Jogador',
+        ts
+      }).catch(() => {
+        updateBg3EndTurnBtn(_isMyTurnNow);
+      });
     }
 
     function wpnAlongarMovimento() {
@@ -13747,7 +13809,14 @@
       if (window.fichaMapCtrl || !window.OlaRPGMapUI) return;
       const stage = document.getElementById('ficha-map-stage');
       if (!stage) return;
-      window.fichaMapCtrl = window.OlaRPGMapUI.mount({
+      if (window.OlaRPGTension && !window.fichaTensionCtrl) {
+          window.fichaTensionCtrl = window.OlaRPGTension.mountPlayer({
+            getPlayerId: () => state.syncId,
+            onToast: (msg) => { if (typeof wpnToast === 'function') wpnToast(msg); }
+          });
+          if (state.sessionCode) window.fichaTensionCtrl.attachSession(state.sessionCode);
+        }
+        window.fichaMapCtrl = window.OlaRPGMapUI.mount({
         container: stage,
         role: 'player',
         getPlayerId: function () { return state && state.syncId ? state.syncId : ''; },
@@ -17281,6 +17350,7 @@
       if (qteRef) { qteRef.off(); qteRef = null; }
       if (eventBarRef) { eventBarRef.off(); eventBarRef = null; }
       if (window.fichaMapCtrl) window.fichaMapCtrl.attachSession('');
+      if (window.fichaTensionCtrl) window.fichaTensionCtrl.detach();
       _fichaMapEnabled = false;
       if (typeof syncBg3HudLayout === 'function') syncBg3HudLayout();
       if (typeof renderPlayerEventBar === 'function') renderPlayerEventBar(null);
@@ -17328,6 +17398,7 @@
       syncSetStatus('connecting', 'conectando a ' + code + '...');
       if (typeof ensureFichaMapMounted === 'function') ensureFichaMapMounted();
       if (window.fichaMapCtrl) window.fichaMapCtrl.attachSession(code);
+      if (window.fichaTensionCtrl) window.fichaTensionCtrl.attachSession(code);
 
       if (syncRef) syncRef.off();
       syncRef = db.ref('sessions/' + code + '/players/' + state.syncId);
@@ -17445,6 +17516,7 @@
           bar.style.display = 'none';
           banner.style.display = 'none';
           currentActiveTurnName = null;
+          updateBg3EndTurnBtn(false);
           renderTurnOrderMini(lastTurnOrderData);
           return;
         }
@@ -17452,6 +17524,7 @@
         document.getElementById('turn-round-label').textContent = 'Rodada ' + (data.round || 1);
         document.getElementById('turn-active-label').textContent = 'Turno de: ' + (data.activeName || '—');
         const isMyTurn = data.activeType === 'player' && data.activeId === state.syncId;
+        updateBg3EndTurnBtn(isMyTurn);
         // início do MEU turno: recuperação automática (ignora a primeira leitura, pra não repetir ao recarregar a página)
         if (_turnFirst) { _turnFirst = false; _turnTsSeen = data.ts; }
         else if (isMyTurn && data.ts !== _turnTsSeen) { _turnTsSeen = data.ts; setTimeout(recoverTurn, 600); }

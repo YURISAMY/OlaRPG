@@ -148,9 +148,9 @@
       if (!myId) return;
       var myTok = state.tokens && state.tokens['player:' + myId];
       if (myTok) {
-        opts.onMoveChange(myTok.moveLeft != null ? myTok.moveLeft : getBaseMoveForToken(myTok), myTok);
+        opts.onMoveChange(state.freeMovePlayers ? Infinity : (myTok.moveLeft != null ? myTok.moveLeft : getBaseMoveForToken(myTok)), myTok);
       } else {
-        opts.onMoveChange(null, null);
+        opts.onMoveChange(state.freeMovePlayers ? Infinity : null, null);
       }
     }
 
@@ -169,6 +169,7 @@
       gridColor: '#f3c358',
       fogEnabled: false,
       darknessMode: false,
+      freeMovePlayers: false,
       darkvisionIds: {}, // { playerId: true }
       walls: [], // [{ id, x1, y1, x2, y2, type:'wall'|'door', open?:boolean }]
       tokens: {} // { tokenId: { id, kind, refId, name, x, y, footprint, equipe, moveLeft, hidden, color } }
@@ -237,6 +238,9 @@
           '<label class="vtt-toggle vtt-dark-toggle" title="Quando ativo, limita a visão dos jogadores a 6 blocos (exceto os marcados com 🌙 Visão no Escuro)">' +
             '<input type="checkbox" id="vtt-dark-chk"> <span>🌑 Escuro (6b)</span>' +
           '</label>' +
+          '<label class="vtt-toggle vtt-freemove-toggle" title="Libera movimento infinito para todos os jogadores (ideal para exploração fora de combate)">' +
+            '<input type="checkbox" id="vtt-free-move-chk"> <span>♾️ Mov. Livre</span>' +
+          '</label>' +
           '<label class="vtt-btn vtt-file-btn" title="Importar imagem do seu PC (alta nitidez WebP <= 1.5 MB / 3072px)">' +
             '🖼️ Importar Imagem<input type="file" id="vtt-file-input" accept="image/*" style="display:none;">' +
           '</label>' +
@@ -250,6 +254,10 @@
           '<button type="button" class="vtt-btn" id="vtt-tool-door" title="Desenhar porta clicável (clique no início e no fim; depois clique no ícone 🚪 para abrir/fechar)">🚪 Porta</button>' +
           '<button type="button" class="vtt-btn" id="vtt-tool-erase-wall" title="Apagar parede ou porta clicando sobre ela">🧹 Apagar</button>' +
           '<button type="button" class="vtt-btn" id="vtt-clear-walls-btn" title="Remover todas as paredes e portas do mapa">🗑️ Limpar</button>' +
+          '<label class="vtt-btn vtt-file-btn" title="Importar arquivo de sombras (.json, .dd2vtt ou .uvtt)">' +
+            '📥 Sombras<input type="file" id="vtt-import-walls-input" accept=".json,.dd2vtt,.uvtt" style="display:none;">' +
+          '</label>' +
+          '<button type="button" class="vtt-btn" id="vtt-export-walls-btn" title="Exportar paredes e portas atuais em .json para reutilizar depois">📤 Exportar</button>' +
           '<button type="button" class="vtt-btn" id="vtt-fit-btn" title="Centralizar e ajustar zoom">⛶ Ajustar</button>' +
         '</div>' +
         '<div class="vtt-gridbar">' +
@@ -325,6 +333,7 @@
         '.vtt-freedom-toggle{border-color:rgba(251,191,36,0.45);background:rgba(120,53,15,0.28);color:#fde68a;}' +
         '.vtt-fog-toggle{border-color:rgba(148,163,184,0.45);background:rgba(30,41,59,0.45);color:#e2e8f0;}' +
         '.vtt-dark-toggle{border-color:rgba(168,85,247,0.5);background:rgba(59,7,100,0.38);color:#e9d5ff;}' +
+        '.vtt-freemove-toggle{border-color:rgba(56,189,248,0.5);background:rgba(12,74,110,0.35);color:#bae6fd;}' +
         '.vtt-mini.dv-on{background:rgba(168,85,247,0.35);border-color:#c084fc;color:#f3e8ff;}' +
         '.vtt-status-pill{margin-left:auto;font-size:11px;color:#f3c358;opacity:0.85;}' +
         '.vtt-body{display:flex;flex:1;min-height:0;position:relative;}' +
@@ -416,6 +425,7 @@
       var col = container.querySelector('#vtt-grid-col');
       var fogChk = container.querySelector('#vtt-fog-chk');
       var darkChk = container.querySelector('#vtt-dark-chk');
+      var freeMoveChk = container.querySelector('#vtt-free-move-chk');
       if (chk) chk.checked = !!state.enabled;
       if (gv) gv.checked = state.gridVisible !== false;
       if (cp) cp.value = state.cellPx;
@@ -425,6 +435,7 @@
       if (col) col.value = state.gridColor || '#f3c358';
       if (fogChk) fogChk.checked = !!state.fogEnabled;
       if (darkChk) darkChk.checked = !!state.darknessMode;
+      if (freeMoveChk) freeMoveChk.checked = !!state.freeMovePlayers;
       updateStatusPill();
     }
 
@@ -449,6 +460,7 @@
           gridColor: state.gridColor,
           fogEnabled: !!state.fogEnabled,
           darknessMode: !!state.darknessMode,
+          freeMovePlayers: !!state.freeMovePlayers,
           darkvisionIds: state.darkvisionIds || {},
           walls: Array.isArray(state.walls) ? state.walls : [],
           updatedAt: Date.now()
@@ -866,8 +878,8 @@
         ctx.restore();
       }
 
-      // 3.5 Preview de movimento com custo em blocos (6/6) — jogadores e monstros (quando Liberdade do Mestre está desligada)
-      var enforceDragMove = draggingToken && (!isGM || (!gmFreedom && draggingToken.token.kind === 'monster'));
+      // 3.5 Preview de movimento com custo em blocos (6/6) — jogadores (exceto em Mov. Livre) e monstros (quando Liberdade do Mestre está desligada)
+      var enforceDragMove = draggingToken && ((!isGM && !state.freeMovePlayers) || (isGM && !gmFreedom && draggingToken.token.kind === 'monster'));
       if (enforceDragMove && draggingToken.previewX != null) {
         var dt = draggingToken.token;
         var dfp = dt.footprint || 1;
@@ -1423,7 +1435,7 @@
         var fp = draggingToken.token.footprint || 1;
         var nx = Math.max(0, Math.min(state.cols - fp, Math.floor(g.x) - draggingToken.grabOffsetX));
         var ny = Math.max(0, Math.min(state.rows - fp, Math.floor(g.y) - draggingToken.grabOffsetY));
-        var useStepRules = !isGM || (!gmFreedom && draggingToken.token.kind === 'monster');
+        var useStepRules = (!isGM && !state.freeMovePlayers) || (isGM && !gmFreedom && draggingToken.token.kind === 'monster');
         if (!useStepRules) {
           if (nx !== draggingToken.token.x || ny !== draggingToken.token.y) {
             var collides = !gmFreedom && M && M.hasTokenCollision({ id: draggingToken.token.id, x: nx, y: ny, footprint: fp }, state.tokens, draggingToken.token.id);
@@ -1474,7 +1486,7 @@
         var dt = draggingToken;
         var tok = dt.token;
         draggingToken = null;
-        var useStepRulesUp = !isGM || (!gmFreedom && tok.kind === 'monster');
+        var useStepRulesUp = (!isGM && !state.freeMovePlayers) || (isGM && !gmFreedom && tok.kind === 'monster');
         if (!useStepRulesUp) {
           if (mapRef) {
             mapRef.child('tokens/' + tok.id).update({ x: tok.x, y: tok.y });
@@ -1586,6 +1598,12 @@
         toast(state.darknessMode ? '🌑 <strong>Modo Escuro (6 blocos) ativado!</strong> Clique em 🌙 na lista de tokens para jogadores com Visão no Escuro.' : '☀️ Modo Escuro desativado (alcance de visão infinito).');
       });
 
+      bind('#vtt-free-move-chk', 'change', function (ev) {
+        state.freeMovePlayers = !!ev.target.checked;
+        pushMapMetaToFirebase(true);
+        toast(state.freeMovePlayers ? '♾️ <strong>Movimento Livre ATIVADO!</strong> Jogadores podem andar livremente pelo mapa.' : '👣 Movimento Livre desativado (limite por turno restaurado).');
+      });
+
       bind('#vtt-tool-wall', 'click', function () { setTool(tool === 'wall' ? 'select' : 'wall'); });
       bind('#vtt-tool-door', 'click', function () { setTool(tool === 'door' ? 'select' : 'door'); });
       bind('#vtt-tool-erase-wall', 'click', function () { setTool(tool === 'eraseWall' ? 'select' : 'eraseWall'); });
@@ -1597,6 +1615,126 @@
         pushWallsToFirebase();
         draw();
         toast('🗑️ Todas as paredes e portas foram removidas.');
+      });
+
+      bind('#vtt-import-walls-input', 'change', function (ev) {
+        var file = ev.target.files && ev.target.files[0];
+        if (!file) return;
+        var reader = new FileReader();
+        reader.onload = function (re) {
+          try {
+            var data = JSON.parse(re.target.result);
+            var mapW = activeImage ? state.imgWidth : (state.cols * state.cellPx);
+            var mapH = activeImage ? state.imgHeight : (state.rows * state.cellPx);
+            var imported = [];
+
+            // Formato 1: OlaRPG Sombras JSON (normalized: true ou coordenadas 0..1 / px)
+            if (Array.isArray(data.walls)) {
+              var isNorm = !!data.normalized;
+              data.walls.forEach(function (w, idx) {
+                if (!w) return;
+                var x1, y1, x2, y2, type = 'wall', open = false;
+                if (Array.isArray(w)) {
+                  x1 = +w[0]; y1 = +w[1]; x2 = +w[2]; y2 = +w[3];
+                  type = w[4] === 'door' ? 'door' : 'wall';
+                  open = !!w[5];
+                } else {
+                  x1 = +w.x1; y1 = +w.y1; x2 = +w.x2; y2 = +w.y2;
+                  type = w.type === 'door' ? 'door' : 'wall';
+                  open = !!w.open;
+                }
+                if (isNorm) {
+                  x1 = Math.round(x1 * mapW);
+                  y1 = Math.round(y1 * mapH);
+                  x2 = Math.round(x2 * mapW);
+                  y2 = Math.round(y2 * mapH);
+                }
+                if (Math.hypot(x2 - x1, y2 - y1) >= 2) {
+                  imported.push({ id: 'wi_' + Date.now() + '_' + idx, x1: x1, y1: y1, x2: x2, y2: y2, type: type, open: open });
+                }
+              });
+            }
+            // Formato 2: Universal VTT (.dd2vtt / .uvtt) — line_of_sight + portals
+            else if (Array.isArray(data.line_of_sight) || Array.isArray(data.portals)) {
+              var res = data.resolution || {};
+              var ppg = (res.pixels_per_grid || 70);
+              var msx = (res.map_size && res.map_size.x) ? (res.map_size.x * ppg) : mapW;
+              var msy = (res.map_size && res.map_size.y) ? (res.map_size.y * ppg) : mapH;
+              var ox = (res.map_origin && res.map_origin.x) ? res.map_origin.x : 0;
+              var oy = (res.map_origin && res.map_origin.y) ? res.map_origin.y : 0;
+              var scaleX = mapW / msx;
+              var scaleY = mapH / msy;
+              var idxC = 0;
+              (data.line_of_sight || []).forEach(function (poly) {
+                if (!Array.isArray(poly) || poly.length < 2) return;
+                for (var pi = 0; pi < poly.length - 1; pi++) {
+                  var a = poly[pi], b = poly[pi + 1];
+                  var x1 = Math.round((a.x - ox) * ppg * scaleX);
+                  var y1 = Math.round((a.y - oy) * ppg * scaleY);
+                  var x2 = Math.round((b.x - ox) * ppg * scaleX);
+                  var y2 = Math.round((b.y - oy) * ppg * scaleY);
+                  if (Math.hypot(x2 - x1, y2 - y1) >= 2) {
+                    imported.push({ id: 'uv_' + Date.now() + '_' + (idxC++), x1: x1, y1: y1, x2: x2, y2: y2, type: 'wall', open: false });
+                  }
+                }
+              });
+              (data.portals || []).forEach(function (pt) {
+                if (!pt || !Array.isArray(pt.bounds) || pt.bounds.length < 2) return;
+                var a = pt.bounds[0], b = pt.bounds[1];
+                var x1 = Math.round((a.x - ox) * ppg * scaleX);
+                var y1 = Math.round((a.y - oy) * ppg * scaleY);
+                var x2 = Math.round((b.x - ox) * ppg * scaleX);
+                var y2 = Math.round((b.y - oy) * ppg * scaleY);
+                imported.push({ id: 'ud_' + Date.now() + '_' + (idxC++), x1: x1, y1: y1, x2: x2, y2: y2, type: 'door', open: !pt.closed });
+              });
+            }
+
+            if (!imported.length) {
+              toast('⚠️ Nenhuma parede ou porta encontrada nesse arquivo.');
+              return;
+            }
+            state.walls = imported;
+            state.fogEnabled = true;
+            syncInputsFromState();
+            pushMapMetaToFirebase(true);
+            draw();
+            var nDoors = imported.filter(function (x) { return x.type === 'door'; }).length;
+            toast('📥 <strong>Sombras importadas!</strong> ' + (imported.length - nDoors) + ' paredes e ' + nDoors + ' portas carregadas.');
+          } catch (err) {
+            toast('❌ Arquivo de sombras inválido: ' + err.message);
+          }
+        };
+        reader.readAsText(file);
+        ev.target.value = '';
+      });
+
+      bind('#vtt-export-walls-btn', 'click', function () {
+        if (!state.walls || !state.walls.length) {
+          toast('Não há paredes/portas para exportar.');
+          return;
+        }
+        var mapW = activeImage ? state.imgWidth : (state.cols * state.cellPx);
+        var mapH = activeImage ? state.imgHeight : (state.rows * state.cellPx);
+        var payload = {
+          format: 'olarpg-shadows-v1',
+          normalized: true,
+          walls: state.walls.map(function (w) {
+            return [
+              +(w.x1 / mapW).toFixed(5),
+              +(w.y1 / mapH).toFixed(5),
+              +(w.x2 / mapW).toFixed(5),
+              +(w.y2 / mapH).toFixed(5),
+              w.type === 'door' ? 'door' : 'wall'
+            ];
+          })
+        };
+        var blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'sombras-mapa-' + (currentCode || 'olarpg') + '.json';
+        a.click();
+        setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+        toast('📤 Arquivo de sombras exportado (' + state.walls.length + ' segmentos).');
       });
 
       bind('#vtt-gm-freedom-chk', 'change', function (ev) {
@@ -1745,6 +1883,7 @@
         if (val.gridColor) state.gridColor = val.gridColor;
         state.fogEnabled = !!val.fogEnabled;
         state.darknessMode = !!val.darknessMode;
+        state.freeMovePlayers = !!val.freeMovePlayers;
         state.darkvisionIds = val.darkvisionIds || {};
         state.walls = Array.isArray(val.walls) ? val.walls : (val.walls ? Object.values(val.walls) : []);
         state.tokens = val.tokens || {};
