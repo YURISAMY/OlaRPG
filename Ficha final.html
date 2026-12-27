@@ -7344,6 +7344,50 @@
       align-items: stretch !important;
     }
 
+    body.combat-mode.bg3-hud .sheet-grid {
+      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1) !important;
+    }
+    body.combat-mode.bg3-hud.bg3-dock-hidden .sheet-grid {
+      transform: translateY(100%) !important;
+      pointer-events: none !important;
+    }
+    body.combat-mode.bg3-hud.bg3-dock-hidden #ficha-map-viewport {
+      bottom: 0 !important;
+      border-bottom: none !important;
+    }
+    .bg3-dock-handle {
+      display: none;
+      position: fixed;
+      right: 16px;
+      bottom: 220px;
+      z-index: 46;
+      padding: 4px 12px;
+      border-radius: 8px 8px 0 0;
+      border: 1px solid rgba(201, 146, 26, 0.65);
+      border-bottom: none;
+      background: linear-gradient(180deg, rgba(24, 26, 38, 0.96), rgba(13, 14, 22, 0.98));
+      color: #f3c358;
+      font-family: 'Cinzel', serif;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      cursor: pointer;
+      box-shadow: 0 -4px 14px rgba(0, 0, 0, 0.6);
+      transition: bottom 0.26s cubic-bezier(0.22, 1, 0.36, 1), background 0.18s, color 0.18s;
+    }
+    body.combat-mode.bg3-hud .bg3-dock-handle {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .bg3-dock-handle:hover {
+      background: linear-gradient(180deg, rgba(44, 36, 18, 0.98), rgba(20, 18, 28, 0.98));
+      color: #fff;
+    }
+    body.combat-mode.bg3-hud.bg3-dock-hidden .bg3-dock-handle {
+      bottom: 0;
+    }
+
     body.combat-mode.bg3-hud .col-left,
     body.combat-mode.bg3-hud .col-right {
       display: contents !important;
@@ -7405,6 +7449,23 @@
       border-radius: 8px !important;
     }
 
+    #panel-magias-skills.combat-inv-open > :not(.panel-title):not(#combat-inv-view):not(#derrubado-chains-overlay) {
+      display: none !important;
+    }
+    #combat-inv-view {
+      display: none;
+      margin-top: 6px;
+    }
+    #panel-magias-skills.combat-inv-open #combat-inv-view {
+      display: block !important;
+    }
+    #btn-combat-inv { display: none; }
+    body.combat-mode #btn-combat-inv { display: inline-flex; }
+    #btn-combat-inv.active {
+      border-color: #f3c358;
+      background: rgba(201, 146, 26, 0.28);
+      color: #fff4d2;
+    }
     body.combat-mode.bg3-hud #panel-magias-skills .panel-title {
       font-size: 11px !important;
       margin-bottom: 4px !important;
@@ -9620,7 +9681,8 @@
     </div>
   </div>
 
-  <div class="sheet-grid">
+  <button type="button" class="bg3-dock-handle" id="bg3-dock-toggle" onclick="toggleBg3Dock()" title="Ocultar ou mostrar a barra inferior de combate">▼ Ocultar Barra</button>
+    <div class="sheet-grid">
 
     <!-- ═══ COL COMBAT SIDEBAR (VISÍVEL APENAS NO MODO DE COMBATE) ═══ -->
     <div class="col-combat-side" id="col-combat-side">
@@ -10242,6 +10304,8 @@
           <div style="display:flex;gap:6px;align-items:center;">
             <button type="button" class="hud-util-btn" id="btn-combat-descs" onclick="toggleCombatSkillDescs()"
               title="Expandir ou recolher as descrições das habilidades">📖 Descrições ▾</button>
+            <button type="button" class="hud-util-btn" id="btn-combat-inv" onclick="toggleCombatInventoryView()"
+              title="Alternar para os itens do inventário em combate">🎒 Inventário</button>
             <div class="skills-edit-actions" style="display:flex;gap:6px;">
               <button type="button" class="add-btn" onclick="openImportSpellModal()"
                 title="Importar magia ou técnica por código">
@@ -10255,6 +10319,9 @@
             </div>
           </div>
         </div>
+
+        <!-- INVENTÁRIO RÁPIDO EM COMBATE -->
+        <div id="combat-inv-view"></div>
 
         <!-- SEÇÃO 1: MAGIAS -->
         <div class="sub-label">🔮 Magias</div>
@@ -12269,7 +12336,65 @@
       renderItens();
     }
 
-    function renderItens() { _renderItensWithBtns(); }
+    function useCombatInventoryItem(index) {
+      const item = state.itens && state.itens[index];
+      if (!item) return;
+      const cat = item.categoria || 'outro';
+      if (cat === 'consumivel' || /po[çc][ãa]o|elixir|frasco|pergaminho|bomba|flecha|muni[çc][ãa]o|ra[çc][ãa]o|ant[íi]doto|bandagem/i.test(item.name || '')) {
+        const nomeUsado = item.name;
+        useItem(index);
+        if (typeof wpnToast === 'function') wpnToast('🧪 Usou <strong>' + nomeUsado + '</strong>!');
+      } else {
+        syncLogAction('item', item.name, '', item.desc || '');
+        if (typeof wpnToast === 'function') wpnToast('🎒 Usou <strong>' + item.name + '</strong>!');
+      }
+      renderCombatInventoryView();
+    }
+
+    function renderCombatInventoryView() {
+      const box = document.getElementById('combat-inv-view');
+      if (!box) return;
+      const items = Array.isArray(state.itens) ? state.itens : [];
+      if (!items.length) {
+        box.innerHTML = '<div class="empty-state">Nenhum item no inventário.</div>';
+        return;
+      }
+      const esc = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      box.innerHTML = '<div class="sub-label">🎒 Inventário (' + items.length + ')</div><div class="list-area">' +
+        items.map((item, i) => {
+          const cat = item.categoria || 'outro';
+          const tagClass = cat === 'consumivel' ? 'consumivel' : (cat === 'equipamento' || cat === 'arma' || cat === 'armadura') ? 'equipamento' : 'passiva';
+          const catLabel = { equipamento: 'Equipamento', arma: 'Arma', armadura: 'Armadura', consumivel: 'Consumível', outro: 'Outro' }[cat] || cat;
+          const qtd = item.quantidade > 1 ? ' <span style="color:var(--gold-dim);font-size:10px;">×' + item.quantidade + '</span>' : '';
+          return '<div class="list-item">' +
+            '<div class="list-item-content">' +
+              '<div class="list-item-name">' + esc(item.name) + qtd + '</div>' +
+              (item.desc ? '<div class="list-item-detail">' + formatarDescricao(item.desc) + '</div>' : '') +
+              '<div class="list-item-tags"><span class="tag ' + tagClass + '">' + esc(catLabel) + '</span></div>' +
+            '</div>' +
+            '<button type="button" class="list-use-btn" onclick="useCombatInventoryItem(' + i + ')" title="Usar item em combate">USAR</button>' +
+          '</div>';
+        }).join('') +
+      '</div>';
+    }
+
+    function toggleCombatInventoryView() {
+      const panel = document.getElementById('panel-magias-skills');
+      const btn = document.getElementById('btn-combat-inv');
+      if (!panel) return;
+      const open = panel.classList.toggle('combat-inv-open');
+      if (btn) {
+        btn.classList.toggle('active', open);
+        btn.textContent = open ? '🔮 Voltar às Skills' : '🎒 Inventário';
+      }
+      if (open) renderCombatInventoryView();
+    }
+
+    function renderItens() {
+      _renderItensWithBtns();
+      const panel = document.getElementById('panel-magias-skills');
+      if (panel && panel.classList.contains('combat-inv-open')) renderCombatInventoryView();
+    }
 
     // ─── AÇÕES DE MAGIAS ───
     function addMagia(type) {
@@ -13579,6 +13704,14 @@
       }).catch(() => {
         updateBg3EndTurnBtn(_isMyTurnNow);
       });
+    }
+
+    function toggleBg3Dock() {
+      const hidden = document.body.classList.toggle('bg3-dock-hidden');
+      const btn = document.getElementById('bg3-dock-toggle');
+      if (btn) btn.textContent = hidden ? '▲ Mostrar Barra' : '▼ Ocultar Barra';
+      setTimeout(() => { window.dispatchEvent(new Event('resize')); }, 280);
+      window.dispatchEvent(new Event('resize'));
     }
 
     function wpnAlongarMovimento() {
@@ -16840,6 +16973,11 @@
     function setIdAtivo(id) {
       _fichaIdDaAba = id;
       try { localStorage.setItem(ATIVA_KEY, id); } catch (e) { }
+      try {
+        if (window.OlaDiceFX && typeof window.OlaDiceFX.refreshTokenUI === 'function') {
+          window.OlaDiceFX.refreshTokenUI();
+        }
+      } catch (e) { }
     }
 
     function getIdAtivo() {

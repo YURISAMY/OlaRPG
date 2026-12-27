@@ -16,13 +16,30 @@
   var K_SHOW_HP = 'olarpg-show-hp-others';
   var K_TOKEN = 'olarpg_my_token_style_v1';
 
+  function getActiveTokenKey() {
+    try {
+      var fid = localStorage.getItem('rpg-ficha-ativa');
+      if (fid) return K_TOKEN + '_' + fid;
+    } catch (e) {}
+    return K_TOKEN;
+  }
+
   function getTokenStyle() {
     try {
-      var raw = localStorage.getItem(K_TOKEN);
+      var key = getActiveTokenKey();
+      var raw = localStorage.getItem(key);
       if (raw) {
         var parsed = JSON.parse(raw);
         if (parsed && typeof parsed === 'object') {
           return { color: parsed.color || '#38bdf8', avatar: parsed.avatar || null };
+        }
+      }
+      // Se não há chave específica desta ficha, não herda imagem de outra ficha
+      if (key === K_TOKEN) {
+        var leg = localStorage.getItem(K_TOKEN);
+        if (leg) {
+          var lp = JSON.parse(leg);
+          if (lp && typeof lp === 'object') return { color: lp.color || '#38bdf8', avatar: lp.avatar || null };
         }
       }
     } catch (e) {}
@@ -31,7 +48,7 @@
 
   function saveTokenStyle(style) {
     var clean = { color: (style && style.color) || '#38bdf8', avatar: (style && style.avatar) || null };
-    try { localStorage.setItem(K_TOKEN, JSON.stringify(clean)); } catch (e) {}
+    try { localStorage.setItem(getActiveTokenKey(), JSON.stringify(clean)); } catch (e) {}
     try { window.dispatchEvent(new CustomEvent('olarpg-token-style-changed', { detail: clean })); } catch (e) {}
     return clean;
   }
@@ -826,6 +843,7 @@
     isShowHpToOthers: isShowHpToOthers,
     getTokenStyle: getTokenStyle,
     saveTokenStyle: saveTokenStyle,
+    refreshTokenUI: syncUI,
     openSettings: function () {
       var pop = document.getElementById('odx-popover');
       var btn = document.getElementById('odx-gear-btn');
