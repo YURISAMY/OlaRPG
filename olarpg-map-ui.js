@@ -831,10 +831,37 @@
         var myCastTok = getMyCasterToken();
         if (myCastTok && targeting.maxRange > 0 && targeting.origem !== 'conjurador' && M) {
           var rCells = M.getRadiusCells(myCastTok, targeting.maxRange, { cols: state.cols, rows: state.rows }, { excludeOriginFootprint: true });
+          var rngHex = (typeof window !== 'undefined' && window.OlaDiceFX && typeof window.OlaDiceFX.getColor === 'function') ? window.OlaDiceFX.getColor() : '#38bdf8';
+          var mHex = /^#?([0-9a-f]{6})$/i.exec(rngHex || '');
+          var rR = mHex ? parseInt(mHex[1].slice(0, 2), 16) : 56;
+          var rG = mHex ? parseInt(mHex[1].slice(2, 4), 16) : 189;
+          var rB = mHex ? parseInt(mHex[1].slice(4, 6), 16) : 248;
           ctx.save();
-          ctx.fillStyle = 'rgba(56, 189, 248, 0.08)';
+          ctx.fillStyle = 'rgba(' + rR + ',' + rG + ',' + rB + ',0.22)';
+          ctx.strokeStyle = 'rgba(' + rR + ',' + rG + ',' + rB + ',0.38)';
+          ctx.lineWidth = 1 / cam.zoom;
+          var minRx = Infinity, minRy = Infinity, maxRx = -Infinity, maxRy = -Infinity;
           for (var ri = 0; ri < rCells.length; ri++) {
-            ctx.fillRect(state.offsetX + rCells[ri].x * state.cellPx, state.offsetY + rCells[ri].y * state.cellPx, state.cellPx, state.cellPx);
+            var rcx = rCells[ri].x, rcy = rCells[ri].y;
+            if (rcx < minRx) minRx = rcx;
+            if (rcy < minRy) minRy = rcy;
+            if (rcx > maxRx) maxRx = rcx;
+            if (rcy > maxRy) maxRy = rcy;
+            ctx.fillRect(state.offsetX + rcx * state.cellPx, state.offsetY + rcy * state.cellPx, state.cellPx, state.cellPx);
+            ctx.strokeRect(state.offsetX + rcx * state.cellPx + 0.5, state.offsetY + rcy * state.cellPx + 0.5, state.cellPx - 1, state.cellPx - 1);
+          }
+          // Contorno externo nítido do limite de alcance
+          if (rCells.length > 0 && isFinite(minRx)) {
+            ctx.strokeStyle = 'rgba(' + rR + ',' + rG + ',' + rB + ',0.92)';
+            ctx.lineWidth = 2.6 / cam.zoom;
+            ctx.setLineDash([7 / cam.zoom, 4 / cam.zoom]);
+            ctx.strokeRect(
+              state.offsetX + minRx * state.cellPx + 1,
+              state.offsetY + minRy * state.cellPx + 1,
+              (maxRx - minRx + 1) * state.cellPx - 2,
+              (maxRy - minRy + 1) * state.cellPx - 2
+            );
+            ctx.setLineDash([]);
           }
           ctx.restore();
         }
