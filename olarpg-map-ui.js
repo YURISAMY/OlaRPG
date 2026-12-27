@@ -179,10 +179,74 @@
     var fogCtx = fogCanvas.getContext('2d');
     var wallDraft = null; // { startX, startY, curX, curY } em coords do mundo enquanto traça parede/porta
 
-    var assetCache = {}; // { mapId: HTMLImageElement }
+    var assetCache = {}; // { mapId: HTMLImageElement | HTMLVideoElement }
     var avatarCache = {}; // { src: HTMLImageElement }
     var activeImage = null;
     var activeImageId = null;
+    var _videoRafId = null;
+
+    function isVideoUrlOrMime(url, mime) {
+      if (mime && /^video\//i.test(mime)) return true;
+      var clean = String(url || '').split('?')[0].split('#')[0];
+      return /\.(mp4|webm|ogv|mov)$/i.test(clean);
+    }
+
+    function stopVideoLoop() {
+      if (_videoRafId) {
+        cancelAnimationFrame(_videoRafId);
+        _videoRafId = null;
+      }
+      if (activeImage && activeImage.tagName === 'VIDEO') {
+        try { activeImage.pause(); } catch (_) {}
+      }
+    }
+
+    function ensureVideoLoop() {
+      if (_videoRafId) return;
+      function step() {
+        if (!activeImage || activeImage.tagName !== 'VIDEO') {
+          _videoRafId = null;
+          return;
+        }
+        if (container.classList.contains('active') && activeImage.readyState >= 2) {
+          draw();
+        }
+        _videoRafId = requestAnimationFrame(step);
+      }
+      _videoRafId = requestAnimationFrame(step);
+    }
+
+    function createMapMedia(src, mime, onReady, onError) {
+      if (isVideoUrlOrMime(src, mime)) {
+        var vid = document.createElement('video');
+        vid.muted = true;
+        vid.loop = true;
+        vid.playsInline = true;
+        vid.autoplay = true;
+        vid.preload = 'auto';
+        var done = false;
+        vid.onloadeddata = function () {
+          if (done) return;
+          done = true;
+          var p = vid.play();
+          if (p && typeof p.catch === 'function') p.catch(function () {});
+          onReady(vid, vid.videoWidth || 1280, vid.videoHeight || 720, 'video/mp4');
+        };
+        vid.onerror = function () {
+          if (done) return;
+          done = true;
+          if (typeof onError === 'function') onError();
+        };
+        vid.src = src;
+        vid.load();
+        return;
+      }
+      var img = new Image();
+      if (!/^data:/i.test(src)) img.crossOrigin = 'anonymous';
+      img.onload = function () { onReady(img, img.naturalWidth || 1200, img.naturalHeight || 800, mime || 'image/webp'); };
+      img.onerror = function () { if (typeof onError === 'function') onError(); };
+      img.src = src;
+    }
 
     function getAvatarImg(src) {
       if (!src) return null;
@@ -241,8 +305,8 @@
           '<label class="vtt-toggle vtt-freemove-toggle" title="Libera movimento infinito para todos os jogadores (ideal para exploração fora de combate)">' +
             '<input type="checkbox" id="vtt-free-move-chk"> <span>♾️ Mov. Livre</span>' +
           '</label>' +
-          '<label class="vtt-btn vtt-file-btn" title="Importar imagem do seu PC (alta nitidez WebP <= 1.5 MB / 3072px)">' +
-            '🖼️ Importar Imagem<input type="file" id="vtt-file-input" accept="image/*" style="display:none;">' +
+          '<label class="vtt-btn vtt-file-btn" title="Importar imagem (WebP/PNG/JPG) ou vídeo animado (.webm / .mp4 até 7 MB) do seu PC">' +
+            '🖼️ Importar Mapa<input type="file" id="vtt-file-input" accept="image/*,video/webm,video/mp4,.webm,.mp4" style="display:none;">' +
           '</label>' +
           '<button type="button" class="vtt-btn" id="vtt-url-btn" title="Colar link HTTPS de uma imagem de mapa">🔗 URL</button>' +
           '<button type="button" class="vtt-btn" id="vtt-calib-btn" title="Arraste um quadrado cobrindo 3×3 blocos do mapa importado para alinhar o grid automaticamente">📐 Calibrar 3×3</button>' +
@@ -410,8 +474,9 @@
 
     function updateStatusPill() {
       if (!statusPill) return;
+      var mediaTxt = !activeImage ? 'Sem imagem' : (activeImage.tagName === 'VIDEO' ? '🎬 Mapa animado' : '🖼️ Mapa carregado');
       statusPill.textContent =
-        (activeImage ? '🖼️ Mapa carregado' : 'Sem imagem') +
+        mediaTxt +
         ' · ' + state.cols + '×' + state.rows + ' blocos (' + state.cellPx + 'px)';
     }
 
@@ -484,6 +549,7 @@
 
     function loadMapAsset(mapId) {
       if (!mapId) {
+        stopVideoLoop();
         activeImage = null;
         activeImageId = null;
         updateStatusPill();
@@ -492,8 +558,13 @@
       }
       if (activeImageId === mapId && activeImage) return;
       if (assetCache[mapId]) {
+        stopVideoLoop();
         activeImage = assetCache[mapId];
         activeImageId = mapId;
+        if (activeImage.tagName === 'VIDEO') {
+          try { activeImage.play().catch(function () {}); } catch (_) {}
+          ensureVideoLoop();
+        }
         updateStatusPill();
         draw();
         return;
@@ -502,18 +573,17 @@
 
       function applyAssetPayload(val) {
         if (!val || !val.dataUrl) return false;
-        var img = new Image();
-        if (!/^data:/i.test(val.dataUrl)) img.crossOrigin = 'anonymous';
-        img.onload = function () {
-          assetCache[mapId] = img;
-          activeImage = img;
+        createMapMedia(val.dataUrl, val.mime, function (media, mw, mh) {
+          stopVideoLoop();
+          assetCache[mapId] = media;
+          activeImage = media;
           activeImageId = mapId;
-          state.imgWidth = val.width || img.naturalWidth;
-          state.imgHeight = val.height || img.naturalHeight;
+          state.imgWidth = val.width || mw;
+          state.imgHeight = val.height || mh;
+          if (media.tagName === 'VIDEO') ensureVideoLoop();
           updateStatusPill();
           fitToScreen();
-        };
-        img.src = val.dataUrl;
+        });
         return true;
       }
 
@@ -540,13 +610,12 @@
     function applyImportedImage(dataUrl, mime, width, height, bytesLabel) {
       var prevMapId = state.mapId || activeImageId || null;
       var mapId = 'map_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
-      var img = new Image();
-      if (!/^data:/i.test(dataUrl)) img.crossOrigin = 'anonymous';
-      img.onload = function () {
-        var w = width || img.naturalWidth || 1200;
-        var h = height || img.naturalHeight || 800;
-        assetCache[mapId] = img;
-        activeImage = img;
+      createMapMedia(dataUrl, mime, function (media, mw, mh, resolvedMime) {
+        stopVideoLoop();
+        var w = width || mw || 1200;
+        var h = height || mh || 800;
+        assetCache[mapId] = media;
+        activeImage = media;
         activeImageId = mapId;
         state.mapId = mapId;
         state.imgWidth = w;
@@ -555,13 +624,14 @@
         state.offsetY = 0;
         state.cols = Math.max(4, Math.floor(w / state.cellPx));
         state.rows = Math.max(4, Math.floor(h / state.cellPx));
+        if (media.tagName === 'VIDEO') ensureVideoLoop();
         syncInputsFromState();
         fitToScreen();
 
-        // Salva imagem ISOLADA em mapAssets/{code}/{mapId}; se bloqueado por regra RTDB, cai para sessions/{code}/mapAssetStore/{mapId}
+        // Salva asset ISOLADO em mapAssets/{code}/{mapId}; se bloqueado por regra RTDB, cai para sessions/{code}/mapAssetStore/{mapId}
         if (S && currentCode) {
           var assetPayload = {
-            mime: mime || 'image/webp',
+            mime: resolvedMime || mime || 'image/webp',
             dataUrl: dataUrl,
             width: w,
             height: h,
@@ -590,12 +660,11 @@
             saveFallback();
           }
         }
-        toast('🖼️ Mapa importado (' + w + '×' + h + (bytesLabel ? ', ' + bytesLabel : '') + '). Use <strong>📐 Calibrar 3×3</strong> para alinhar o grid!');
-      };
-      img.onerror = function () {
-        toast('❌ Não foi possível carregar essa imagem.');
-      };
-      img.src = dataUrl;
+        var kindIcon = media.tagName === 'VIDEO' ? '🎬 Mapa animado carregado' : '🖼️ Mapa importado';
+        toast(kindIcon + ' (' + w + '×' + h + (bytesLabel ? ', ' + bytesLabel : '') + '). Use <strong>📐 Calibrar 3×3</strong> para alinhar o grid!');
+      }, function () {
+        toast('❌ Não foi possível carregar essa mídia. Para vídeos animados, use link direto HTTPS (.mp4 ou .webm).');
+      });
     }
 
     function setTool(nextTool) {
@@ -1794,6 +1863,25 @@
       bind('#vtt-file-input', 'change', function (ev) {
         var file = ev.target.files && ev.target.files[0];
         if (!file) return;
+        var isVid = isVideoUrlOrMime(file.name, file.type);
+        if (isVid) {
+          var MAX_VIDEO_BYTES = 7 * 1024 * 1024; // ~9.3 MB em Base64 (dentro do limite de 10 MB/nó do Firebase RTDB)
+          if (file.size > MAX_VIDEO_BYTES) {
+            toast('⚠️ Vídeo muito grande (' + (file.size / 1048576).toFixed(1) + ' MB). O limite para upload direto no Firebase é <strong>7 MB</strong> — para vídeos maiores, use o botão <strong>🔗 URL</strong>.');
+            ev.target.value = '';
+            return;
+          }
+          toast('🎬 Carregando vídeo animado (' + (file.size / 1048576).toFixed(2) + ' MB)...');
+          var vReader = new FileReader();
+          vReader.onerror = function () { toast('❌ Falha ao ler o arquivo de vídeo.'); };
+          vReader.onload = function (re) {
+            var mimeV = file.type || (/\.webm$/i.test(file.name) ? 'video/webm' : 'video/mp4');
+            applyImportedImage(re.target.result, mimeV, 0, 0, (file.size / 1048576).toFixed(2) + ' MB');
+          };
+          vReader.readAsDataURL(file);
+          ev.target.value = '';
+          return;
+        }
         compressImageFile(file, function (err, res) {
           if (err) { toast('❌ ' + err.message); return; }
           var kb = Math.round(res.bytes / 1024) + ' KB';
@@ -1803,9 +1891,11 @@
       });
 
       bind('#vtt-url-btn', 'click', function () {
-        var url = prompt('Cole a URL HTTPS da imagem do mapa:');
-        if (!url || !/^https?:\/\//i.test(url.trim())) return;
-        applyImportedImage(url.trim(), 'url', 0, 0, 'URL');
+        var url = prompt('Cole a URL HTTPS (ou caminho relativo, ex: mapas/mapa.webm) da imagem ou vídeo animado:');
+        if (!url || !url.trim()) return;
+        var cleanUrl = url.trim();
+        var mime = isVideoUrlOrMime(cleanUrl, '') ? (/\.webm/i.test(cleanUrl) ? 'video/webm' : 'video/mp4') : 'url';
+        applyImportedImage(cleanUrl, mime, 0, 0, mime.indexOf('video/') === 0 ? 'Vídeo URL' : 'URL');
       });
 
       bind('#vtt-calib-btn', 'click', function () {
