@@ -6030,9 +6030,9 @@
           return;
         }
 
-        const isMultiCheck = modo === 'save' || modo === 'automatico' || parsed.isArea || !!hitSet;
-        let html = '<div class="ms-sec"><span>' + (isMultiCheck ? 'Alvos (Jogadores)' : 'Alvo (Jogador)') + rangeHeaderTag + '</span>' +
-          (playerEntries.length > 1 ? '<button type="button" class="ms-mini-btn" id="ms-sel-all">Selecionar todos</button>' : '') +
+        const isMultiCheck = parsed.isArea || !!hitSet || (skillRangeSpec && skillRangeSpec.mode === 'area') || gmFreeNow;
+        let html = '<div class="ms-sec"><span>' + (isMultiCheck ? 'Alvos (Jogadores)' : 'Alvo Único (Jogador)') + rangeHeaderTag + '</span>' +
+          (isMultiCheck && playerEntries.length > 1 ? '<button type="button" class="ms-mini-btn" id="ms-sel-all">Selecionar todos</button>' : '') +
         '</div>';
 
         let firstAllowedChecked = false;
@@ -6048,9 +6048,10 @@
           }
           const disAttr = r.allowed ? '' : ' disabled';
           const dimStyle = r.allowed ? '' : ' style="opacity:0.48;cursor:not-allowed;"';
+          const inpType = isMultiCheck ? 'checkbox' : 'radio" name="ms-alvo-single';
           return '<label class="ms-alvo"' + dimStyle + '>' +
             '<span class="ms-alvo-left">' +
-              '<input type="checkbox" class="ms-alvo-chk" value="' + _esc(pid) + '"' + (shouldCheck ? ' checked' : '') + disAttr + '>' +
+              '<input type="' + inpType + '" class="ms-alvo-chk" value="' + _esc(pid) + '"' + (shouldCheck ? ' checked' : '') + disAttr + '>' +
               '<span>🛡️ <strong>' + _esc(p.name || 'Jogador') + '</strong></span>' +
             '</span>' +
             '<span class="ms-alvo-meta">HP ' + (p.hpCur || 0) + '/' + (p.hpMax || 0) + ' · CA ' + (p.ca || 0) + modTxt + r.badge + '</span>' +

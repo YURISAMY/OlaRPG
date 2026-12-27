@@ -614,6 +614,166 @@
     return { mode: 'single', range: 1 };
   }
 
+  /* ── 9. MOTOR DE SOMBRAS 2D (RAYCASTING / POLÍGONO DE VISIBILIDADE) ── */
+
+  function distPointToSegment(px, py, x1, y1, x2, y2) {
+    var dx = x2 - x1, dy = y2 - y1;
+    var len2 = dx * dx + dy * dy;
+    if (len2 <= 1e-9) return Math.hypot(px - x1, py - y1);
+    var t = ((px - x1) * dx + (py - y1) * dy) / len2;
+    if (t < 0) t = 0;
+    if (t > 1) t = 1;
+    return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+  }
+
+  function raySegmentIntersection(ox, oy, rdx, rdy, x1, y1, x2, y2) {
+    var sdx = x2 - x1;
+    var sdy = y2 - y1;
+    var denom = rdx * sdy - rdy * sdx;
+    if (Math.abs(denom) < 1e-9) return null;
+    var qpx = x1 - ox;
+    var qpy = y1 - oy;
+    var t = (qpx * sdy - qpy * sdx) / denom;
+    var u = (qpx * rdy - qpy * rdx) / denom;
+    if (t >= 0 && u >= -1e-6 && u <= 1 + 1e-6) {
+      return { x: ox + t * rdx, y: oy + t * rdy, dist: t };
+    }
+    return null;
+  }
+
+  function segmentsIntersectProper(ax, ay, bx, by, cx, cy, dx, dy) {
+    var rdx = bx - ax, rdy = by - ay;
+    var sdx = dx - cx, sdy = dy - cy;
+    var denom = rdx * sdy - rdy * sdx;
+    if (Math.abs(denom) < 1e-9) return false;
+    var qpx = cx - ax, qpy = cy - ay;
+    var t = (qpx * sdy - qpy * sdx) / denom;
+    var u = (qpx * rdy - qpy * rdx) / denom;
+    return t > 1e-4 && t < 1 - 1e-4 && u >= -1e-5 && u <= 1 + 1e-5;
+  }
+
+  /**
+   * Filtra apenas paredes ativas e portas fechadas.
+   * walls: Array<{ x1, y1, x2, y2, type?: 'wall'|'door', open?: boolean }>
+   */
+  function getBlockingSegments(walls) {
+    var out = [];
+    if (!Array.isArray(walls)) return out;
+    for (var i = 0; i < walls.length; i++) {
+      var w = walls[i];
+      if (!w) continue;
+      if (w.type === 'door' && w.open) continue;
+      if (Math.hypot((w.x2 || 0) - (w.x1 || 0), (w.y2 || 0) - (w.y1 || 0)) < 1e-4) continue;
+      out.push({ x1: +w.x1, y1: +w.y1, x2: +w.x2, y2: +w.y2 });
+    }
+    return out;
+  }
+
+  /**
+   * Calcula o polígono de visibilidade 2D a partir de origin { x, y } dentro de
+   * boundsRect { x, y, w, h } considerando os segmentos bloqueadores.
+   */
+  function computeVisibilityPolygon(origin, walls, boundsRect) {
+    if (!origin || !boundsRect) return [];
+    var bx1 = boundsRect.x, by1 = boundsRect.y;
+    var bx2 = bx1 + boundsRect.w, by2 = by1 + boundsRect.h;
+
+    var segs = getBlockingSegments(walls);
+    // Adiciona as 4 bordas do retângulo de visão para fechar todos os raios
+    segs.push({ x1: bx1, y1: by1, x2: bx2, y2: by1 });
+    segs.push({ x1: bx2, y1: by1, x2: bx2, y2: by2 });
+    segs.push({ x1: bx2, y1: by2, x2: bx1, y2: by2 });
+    segs.push({ x1: bx1, y1: by2, x2: bx1, y2: by1 });
+
+    // Coleta vértices únicos
+    var pts = [];
+    var seen = Object.create(null);
+    function addPt(px, py) {
+      var k = Math.round(px * 10) + ',' + Math.round(py * 10);
+      if (!seen[k]) {
+        seen[k] = true;
+        pts.push({ x: px, y: py });
+      }
+    }
+    for (var i = 0; i < segs.length; i++) {
+      addPt(segs[i].x1, segs[i].y1);
+      addPt(segs[i].x2, segs[i].y2);
+    }
+
+    var ox = origin.x, oy = origin.y;
+    var angles = [];
+    var EPS = 0.00018;
+    for (var p = 0; p < pts.length; p++) {
+      var baseAngle = Math.atan2(pts[p].y - oy, pts[p].x - ox);
+      angles.push(baseAngle - EPS, baseAngle, baseAngle + EPS);
+    }
+
+    var hits = [];
+    for (var a = 0; a < angles.length; a++) {
+      var ang = angles[a];
+      var rdx = Math.cos(ang), rdy = Math.sin(ang);
+      var closest = null;
+      for (var s = 0; s < segs.length; s++) {
+        var seg = segs[s];
+        var inter = raySegmentIntersection(ox, oy, rdx, rdy, seg.x1, seg.y1, seg.x2, seg.y2);
+        if (inter && (!closest || inter.dist < closest.dist)) {
+          closest = inter;
+        }
+      }
+      if (closest) {
+        hits.push({ x: closest.x, y: closest.y, angle: ang });
+      }
+    }
+
+    hits.sort(function (u, v) { return u.angle - v.angle; });
+    return hits;
+  }
+
+  /**
+   * Verifica linha de visão direta entre dois pontos (coordenadas de mundo/imagem).
+   * maxDistPx <= 0 ou null significa alcance infinito.
+   */
+  function hasLineOfSight(origin, targetPt, walls, maxDistPx) {
+    if (!origin || !targetPt) return true;
+    var dist = Math.hypot(targetPt.x - origin.x, targetPt.y - origin.y);
+    if (maxDistPx && maxDistPx > 0 && dist > maxDistPx) return false;
+    var segs = getBlockingSegments(walls);
+    for (var i = 0; i < segs.length; i++) {
+      var s = segs[i];
+      if (segmentsIntersectProper(origin.x, origin.y, targetPt.x, targetPt.y, s.x1, s.y1, s.x2, s.y2)) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /**
+   * Verifica se qualquer ponto (centro ou 4 cantos internos) do token alvo está visível
+   * a partir do ponto de origem do observador.
+   */
+  function isTokenVisible(viewerOrigin, targetToken, walls, maxDistPx, cellPx, offsetX, offsetY) {
+    if (!viewerOrigin || !targetToken) return true;
+    var c = cellPx || 48;
+    var ox = offsetX || 0;
+    var oy = offsetY || 0;
+    var sz = getFootprintSize(targetToken);
+    var x0 = ox + toInt(targetToken.x, 0) * c;
+    var y0 = oy + toInt(targetToken.y, 0) * c;
+    var w = sz * c;
+    var inset = Math.max(4, c * 0.18);
+    var samplePts = [
+      { x: x0 + w / 2, y: y0 + w / 2 },
+      { x: x0 + inset, y: y0 + inset },
+      { x: x0 + w - inset, y: y0 + inset },
+      { x: x0 + inset, y: y0 + w - inset },
+      { x: x0 + w - inset, y: y0 + w - inset }
+    ];
+    for (var i = 0; i < samplePts.length; i++) {
+      if (hasLineOfSight(viewerOrigin, samplePts[i], walls, maxDistPx)) return true;
+    }
+    return false;
+  }
+
   return {
     DEFAULT_RANGE_BLOCKS: DEFAULT_RANGE_BLOCKS,
     DEFAULT_MOVE_BLOCKS: DEFAULT_MOVE_BLOCKS,
@@ -640,6 +800,11 @@
     suggestTargets: suggestTargets,
     computeMoveCost: computeMoveCost,
     canMoveToken: canMoveToken,
-    parseMonsterSkillRange: parseMonsterSkillRange
+    parseMonsterSkillRange: parseMonsterSkillRange,
+    distPointToSegment: distPointToSegment,
+    getBlockingSegments: getBlockingSegments,
+    computeVisibilityPolygon: computeVisibilityPolygon,
+    hasLineOfSight: hasLineOfSight,
+    isTokenVisible: isTokenVisible
   };
 });

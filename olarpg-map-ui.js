@@ -167,8 +167,16 @@
       gridVisible: true,
       gridOpacity: 0.42,
       gridColor: '#f3c358',
+      fogEnabled: false,
+      darknessMode: false,
+      darkvisionIds: {}, // { playerId: true }
+      walls: [], // [{ id, x1, y1, x2, y2, type:'wall'|'door', open?:boolean }]
       tokens: {} // { tokenId: { id, kind, refId, name, x, y, footprint, equipe, moveLeft, hidden, color } }
     };
+
+    var fogCanvas = document.createElement('canvas');
+    var fogCtx = fogCanvas.getContext('2d');
+    var wallDraft = null; // { startX, startY, curX, curY } em coords do mundo enquanto traça parede/porta
 
     var assetCache = {}; // { mapId: HTMLImageElement }
     var avatarCache = {}; // { src: HTMLImageElement }
@@ -223,6 +231,12 @@
           '<label class="vtt-toggle vtt-freedom-toggle" title="Quando ativo, libera o Mestre de travas de alcance e colisão no mapa">' +
             '<input type="checkbox" id="vtt-gm-freedom-chk"> <span>🔓 Liberdade do Mestre</span>' +
           '</label>' +
+          '<label class="vtt-toggle vtt-fog-toggle" title="Ativa sombras dinâmicas 2D com paredes e portas (visão individual por jogador)">' +
+            '<input type="checkbox" id="vtt-fog-chk"> <span>🌫️ Sombras</span>' +
+          '</label>' +
+          '<label class="vtt-toggle vtt-dark-toggle" title="Quando ativo, limita a visão dos jogadores a 6 blocos (exceto os marcados com 🌙 Visão no Escuro)">' +
+            '<input type="checkbox" id="vtt-dark-chk"> <span>🌑 Escuro (6b)</span>' +
+          '</label>' +
           '<label class="vtt-btn vtt-file-btn" title="Importar imagem do seu PC (alta nitidez WebP <= 1.5 MB / 3072px)">' +
             '🖼️ Importar Imagem<input type="file" id="vtt-file-input" accept="image/*" style="display:none;">' +
           '</label>' +
@@ -230,8 +244,12 @@
           '<button type="button" class="vtt-btn" id="vtt-calib-btn" title="Arraste um quadrado cobrindo 3×3 blocos do mapa importado para alinhar o grid automaticamente">📐 Calibrar 3×3</button>' +
           '<button type="button" class="vtt-btn" id="vtt-sync-tokens-btn" title="Colocar jogadores conectados e criaturas em combate no mapa">👥 Sincronizar Tokens</button>' +
           '<button type="button" class="vtt-btn" id="vtt-reset-move-btn" title="Restaurar movimento (6/6) de todos os tokens">👣 6/6 Todos</button>' +
-          '<button type="button" class="vtt-btn active" id="vtt-tool-select" title="Selecionar e arrastar tokens">🖱️ Mover</button>' +
+          '<button type="button" class="vtt-btn active" id="vtt-tool-select" title="Selecionar/arrastar tokens ou clicar em 🚪 portas para abrir/fechar">🖱️ Mover</button>' +
           '<button type="button" class="vtt-btn" id="vtt-tool-pan" title="Arrastar a câmera do mapa (ou segure Espaço)">✋ Câmera</button>' +
+          '<button type="button" class="vtt-btn" id="vtt-tool-wall" title="Desenhar paredes que bloqueiam visão (clique ponto a ponto; botão direito ou ESC finaliza; Ctrl+Z desfaz)">🧱 Parede</button>' +
+          '<button type="button" class="vtt-btn" id="vtt-tool-door" title="Desenhar porta clicável (clique no início e no fim; depois clique no ícone 🚪 para abrir/fechar)">🚪 Porta</button>' +
+          '<button type="button" class="vtt-btn" id="vtt-tool-erase-wall" title="Apagar parede ou porta clicando sobre ela">🧹 Apagar</button>' +
+          '<button type="button" class="vtt-btn" id="vtt-clear-walls-btn" title="Remover todas as paredes e portas do mapa">🗑️ Limpar</button>' +
           '<button type="button" class="vtt-btn" id="vtt-fit-btn" title="Centralizar e ajustar zoom">⛶ Ajustar</button>' +
         '</div>' +
         '<div class="vtt-gridbar">' +
@@ -305,6 +323,9 @@
         '.vtt-btn.active{background:rgba(201,146,26,0.28);border-color:#f3c358;color:#fff4d2;font-weight:700;}' +
         '.vtt-toggle{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:6px;border:1px solid rgba(74,222,128,0.4);background:rgba(20,83,45,0.25);cursor:pointer;font-weight:600;color:#bbf7d0;}' +
         '.vtt-freedom-toggle{border-color:rgba(251,191,36,0.45);background:rgba(120,53,15,0.28);color:#fde68a;}' +
+        '.vtt-fog-toggle{border-color:rgba(148,163,184,0.45);background:rgba(30,41,59,0.45);color:#e2e8f0;}' +
+        '.vtt-dark-toggle{border-color:rgba(168,85,247,0.5);background:rgba(59,7,100,0.38);color:#e9d5ff;}' +
+        '.vtt-mini.dv-on{background:rgba(168,85,247,0.35);border-color:#c084fc;color:#f3e8ff;}' +
         '.vtt-status-pill{margin-left:auto;font-size:11px;color:#f3c358;opacity:0.85;}' +
         '.vtt-body{display:flex;flex:1;min-height:0;position:relative;}' +
         '.vtt-canvas-host{flex:1;position:relative;overflow:hidden;background:#080a0f;}' +
@@ -393,6 +414,8 @@
       var oy = container.querySelector('#vtt-off-y');
       var op = container.querySelector('#vtt-grid-op');
       var col = container.querySelector('#vtt-grid-col');
+      var fogChk = container.querySelector('#vtt-fog-chk');
+      var darkChk = container.querySelector('#vtt-dark-chk');
       if (chk) chk.checked = !!state.enabled;
       if (gv) gv.checked = state.gridVisible !== false;
       if (cp) cp.value = state.cellPx;
@@ -400,6 +423,8 @@
       if (oy) oy.value = state.offsetY;
       if (op) op.value = Math.round((state.gridOpacity != null ? state.gridOpacity : 0.42) * 100);
       if (col) col.value = state.gridColor || '#f3c358';
+      if (fogChk) fogChk.checked = !!state.fogEnabled;
+      if (darkChk) darkChk.checked = !!state.darknessMode;
       updateStatusPill();
     }
 
@@ -422,6 +447,10 @@
           gridVisible: state.gridVisible !== false,
           gridOpacity: state.gridOpacity,
           gridColor: state.gridColor,
+          fogEnabled: !!state.fogEnabled,
+          darknessMode: !!state.darknessMode,
+          darkvisionIds: state.darkvisionIds || {},
+          walls: Array.isArray(state.walls) ? state.walls : [],
           updatedAt: Date.now()
         };
         if (resolvedMapId) payload.mapId = resolvedMapId;
@@ -560,14 +589,37 @@
     function setTool(nextTool) {
       tool = nextTool;
       calibRect = null;
+      wallDraft = null;
       var bSel = btnToolSelect || container.querySelector('#vtt-tool-select') || document.getElementById('vtt-tool-select');
       var bPan = btnToolPan || container.querySelector('#vtt-tool-pan') || document.getElementById('vtt-tool-pan');
       var bCal = container.querySelector('#vtt-calib-btn');
+      var bWall = container.querySelector('#vtt-tool-wall');
+      var bDoor = container.querySelector('#vtt-tool-door');
+      var bErase = container.querySelector('#vtt-tool-erase-wall');
       if (bSel) bSel.classList.toggle('active', tool === 'select');
       if (bPan) bPan.classList.toggle('active', tool === 'pan');
       if (bCal) bCal.classList.toggle('active', tool === 'calibrate3x3');
-      if (calibBanner) calibBanner.style.display = tool === 'calibrate3x3' ? 'block' : 'none';
-      canvas.style.cursor = tool === 'pan' ? 'grab' : (tool === 'calibrate3x3' ? 'crosshair' : 'default');
+      if (bWall) bWall.classList.toggle('active', tool === 'wall');
+      if (bDoor) bDoor.classList.toggle('active', tool === 'door');
+      if (bErase) bErase.classList.toggle('active', tool === 'eraseWall');
+      if (calibBanner) {
+        if (tool === 'calibrate3x3') {
+          calibBanner.innerHTML = '📐 <strong>Modo Calibração 3×3:</strong> clique e arraste um retângulo cobrindo exatamente <strong>3×3 quadrados</strong> do mapa importado. (ESC cancela)';
+          calibBanner.style.display = 'block';
+        } else if (tool === 'wall') {
+          calibBanner.innerHTML = '🧱 <strong>Modo Parede:</strong> clique ponto a ponto para traçar paredes. <strong>Botão direito / ESC</strong> finaliza a linha · <strong>Ctrl+Z</strong> desfaz.';
+          calibBanner.style.display = 'block';
+        } else if (tool === 'door') {
+          calibBanner.innerHTML = '🚪 <strong>Modo Porta:</strong> clique no início e no fim da porta. No modo <strong>Mover</strong>, clique no ícone 🚪 para abrir/fechar.';
+          calibBanner.style.display = 'block';
+        } else if (tool === 'eraseWall') {
+          calibBanner.innerHTML = '🧹 <strong>Apagar Parede/Porta:</strong> clique em cima de qualquer linha de parede ou porta para remover. (ESC volta)';
+          calibBanner.style.display = 'block';
+        } else {
+          calibBanner.style.display = 'none';
+        }
+      }
+      canvas.style.cursor = tool === 'pan' ? 'grab' : ((tool === 'calibrate3x3' || tool === 'wall' || tool === 'door' || tool === 'eraseWall') ? 'crosshair' : 'default');
       draw();
     }
 
@@ -680,13 +732,15 @@
       listEl.innerHTML = arr.map(function (t) {
         var meta = S ? S.equipeMeta(t.equipe, t.kind) : { color: '#fff', icon: '●' };
         var fpTxt = t.footprint > 1 ? ' (' + t.footprint + '×' + t.footprint + ')' : '';
+        var hasDv = t.kind === 'player' && !!(state.darkvisionIds && state.darkvisionIds[t.refId]);
         return '<div class="vtt-tok-row' + (selectedTokenId === t.id ? ' sel' : '') + '" data-tid="' + t.id + '">' +
           '<div style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' +
             '<span style="color:' + meta.color + ';">' + meta.icon + '</span> ' +
             '<strong>' + t.name + '</strong>' + fpTxt +
-            '<div style="font-size:10px;opacity:0.65;">(' + t.x + ',' + t.y + ') · 👣 ' + (t.moveLeft != null ? t.moveLeft : 6) + '/' + (t.moveMax || 6) + (t.hidden ? ' · oculto' : '') + '</div>' +
+            '<div style="font-size:10px;opacity:0.65;">(' + t.x + ',' + t.y + ') · 👣 ' + (t.moveLeft != null ? t.moveLeft : 6) + '/' + (t.moveMax || 6) + (t.hidden ? ' · oculto' : '') + (hasDv ? ' · 🌙 visão escuro' : '') + '</div>' +
           '</div>' +
           '<div class="vtt-tok-actions">' +
+            (t.kind === 'player' ? '<button type="button" class="vtt-mini' + (hasDv ? ' dv-on' : '') + '" data-act="darkvision" data-tid="' + t.id + '" title="' + (hasDv ? 'Visão no Escuro ATIVA (imune ao modo Escuro 6b)' : 'Ativar Visão no Escuro para este jogador') + '">🌙</button>' : '') +
             '<button type="button" class="vtt-mini" data-act="hide" data-tid="' + t.id + '" title="Ocultar/Mostrar para jogadores">' + (t.hidden ? '🙈' : '👁️') + '</button>' +
             '<button type="button" class="vtt-mini" data-act="del" data-tid="' + t.id + '" title="Remover do mapa">✕</button>' +
           '</div>' +
@@ -743,11 +797,18 @@
 
       // 3. Tokens
       var activeTurnKey = typeof opts.getActiveTurnKey === 'function' ? opts.getActiveTurnKey() : null;
+      var visionCtx = getActiveVisionContext();
       var tokIds = Object.keys(state.tokens || {});
       for (var i = 0; i < tokIds.length; i++) {
         var t = state.tokens[tokIds[i]];
         if (!t) continue;
         if (!isGM && t.hidden) continue;
+        // Para jogadores: oculta tokens fora da linha de visão / além dos 6 blocos no modo Escuro
+        if (!isGM && visionCtx && visionCtx.active && visionCtx.viewerToken && t.id !== visionCtx.viewerToken.id && M && typeof M.isTokenVisible === 'function') {
+          if (!M.isTokenVisible(visionCtx.origin, t, state.walls, visionCtx.maxDistPx, state.cellPx, state.offsetX, state.offsetY)) {
+            continue;
+          }
+        }
 
         var meta = S ? S.equipeMeta(t.equipe, t.kind) : { color: '#fff' };
         var fp = t.footprint || 1;
@@ -929,14 +990,229 @@
       }
 
       ctx.restore();
+
+      // 4.5 Camada de Sombras 2D (Raycasting estilo Owlbear Rodeo)
+      if (visionCtx && visionCtx.active && M && typeof M.computeVisibilityPolygon === 'function') {
+        if (fogCanvas.width !== canvas.width || fogCanvas.height !== canvas.height) {
+          fogCanvas.width = canvas.width;
+          fogCanvas.height = canvas.height;
+        }
+        fogCtx.clearRect(0, 0, fogCanvas.width, fogCanvas.height);
+        fogCtx.save();
+        // Mestre vê sombra semitransparente (50%); Jogador vê escuridão total (98.5%)
+        fogCtx.fillStyle = isGM ? 'rgba(5, 7, 14, 0.50)' : 'rgba(4, 5, 10, 0.985)';
+        fogCtx.fillRect(0, 0, fogCanvas.width, fogCanvas.height);
+
+        if (visionCtx.origin) {
+          fogCtx.translate(cam.x, cam.y);
+          fogCtx.scale(cam.zoom, cam.zoom);
+
+          var pad = Math.max(mapW, mapH) + 800;
+          var boundsRect = { x: -pad, y: -pad, w: mapW + pad * 2, h: mapH + pad * 2 };
+          var poly = M.computeVisibilityPolygon(visionCtx.origin, state.walls, boundsRect);
+
+          if (poly && poly.length >= 3) {
+            fogCtx.globalCompositeOperation = 'destination-out';
+            fogCtx.beginPath();
+            fogCtx.moveTo(poly[0].x, poly[0].y);
+            for (var pi = 1; pi < poly.length; pi++) {
+              fogCtx.lineTo(poly[pi].x, poly[pi].y);
+            }
+            fogCtx.closePath();
+
+            if (visionCtx.maxDistPx > 0) {
+              // Modo Escuro (6 blocos): recorta pelo polígono de paredes + gradiente radial suave
+              fogCtx.save();
+              fogCtx.clip();
+              var rad = visionCtx.maxDistPx;
+              var grad = fogCtx.createRadialGradient(
+                visionCtx.origin.x, visionCtx.origin.y, rad * 0.78,
+                visionCtx.origin.x, visionCtx.origin.y, rad
+              );
+              grad.addColorStop(0, 'rgba(0,0,0,1)');
+              grad.addColorStop(1, 'rgba(0,0,0,0)');
+              fogCtx.fillStyle = grad;
+              fogCtx.beginPath();
+              fogCtx.arc(visionCtx.origin.x, visionCtx.origin.y, rad, 0, Math.PI * 2);
+              fogCtx.fill();
+              fogCtx.restore();
+            } else {
+              // Alcance infinito (bloqueado só por paredes/portas)
+              fogCtx.fillStyle = 'rgba(0,0,0,1)';
+              fogCtx.fill();
+            }
+          }
+        }
+        fogCtx.restore();
+        ctx.drawImage(fogCanvas, 0, 0);
+      }
+
+      // 5. Paredes e Portas (sempre visíveis para o Mestre acima das sombras)
+      if (isGM && ((state.walls && state.walls.length) || wallDraft)) {
+        ctx.save();
+        ctx.translate(cam.x, cam.y);
+        ctx.scale(cam.zoom, cam.zoom);
+
+        var wallsArr = state.walls || [];
+        for (var wi = 0; wi < wallsArr.length; wi++) {
+          var wl = wallsArr[wi];
+          if (!wl) continue;
+          var isDoor = wl.type === 'door';
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(wl.x1, wl.y1);
+          ctx.lineTo(wl.x2, wl.y2);
+          if (isDoor) {
+            ctx.strokeStyle = wl.open ? '#facc15' : '#4ade80';
+            ctx.lineWidth = 4 / cam.zoom;
+            if (wl.open) ctx.setLineDash([7 / cam.zoom, 5 / cam.zoom]);
+          } else {
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 3.2 / cam.zoom;
+          }
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Pontos de extremidade
+          ctx.fillStyle = isDoor ? (wl.open ? '#fde047' : '#86efac') : '#bae6fd';
+          ctx.beginPath();
+          ctx.arc(wl.x1, wl.y1, 3.5 / cam.zoom, 0, Math.PI * 2);
+          ctx.arc(wl.x2, wl.y2, 3.5 / cam.zoom, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Ícone clicável no meio da porta
+          if (isDoor) {
+            var mx = (wl.x1 + wl.x2) / 2;
+            var my = (wl.y1 + wl.y2) / 2;
+            var badgeR = 11 / cam.zoom;
+            ctx.fillStyle = wl.open ? 'rgba(113, 63, 18, 0.92)' : 'rgba(20, 83, 45, 0.92)';
+            ctx.strokeStyle = wl.open ? '#facc15' : '#4ade80';
+            ctx.lineWidth = 1.6 / cam.zoom;
+            ctx.beginPath();
+            ctx.arc(mx, my, badgeR, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.font = Math.round(12 / cam.zoom) + 'px system-ui, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillStyle = '#fff';
+            ctx.fillText(wl.open ? '🔓' : '🚪', mx, my + 0.5 / cam.zoom);
+          }
+          ctx.restore();
+        }
+
+        // Preview da linha sendo desenhada agora
+        if (wallDraft) {
+          ctx.save();
+          ctx.strokeStyle = tool === 'door' ? '#4ade80' : '#f3c358';
+          ctx.lineWidth = 2.8 / cam.zoom;
+          ctx.setLineDash([6 / cam.zoom, 4 / cam.zoom]);
+          ctx.beginPath();
+          ctx.moveTo(wallDraft.startX, wallDraft.startY);
+          ctx.lineTo(wallDraft.curX, wallDraft.curY);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = '#fde047';
+          ctx.beginPath();
+          ctx.arc(wallDraft.startX, wallDraft.startY, 4 / cam.zoom, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+        ctx.restore();
+      }
+    }
+
+    function getTokenWorldCenter(tok) {
+      var fp = tok.footprint || 1;
+      return {
+        x: state.offsetX + (tok.x + fp / 2) * state.cellPx,
+        y: state.offsetY + (tok.y + fp / 2) * state.cellPx
+      };
+    }
+
+    function getActiveVisionContext() {
+      var fogOn = !!state.fogEnabled || !!state.darknessMode;
+      if (!fogOn) return { active: false };
+      var viewer = null;
+      if (!isGM) {
+        var myId = getMyPlayerId();
+        viewer = (myId && state.tokens) ? state.tokens['player:' + myId] : null;
+      } else {
+        // Mestre pré-visualiza a visão do jogador selecionado (ou do 1º jogador no mapa)
+        var sel = selectedTokenId && state.tokens ? state.tokens[selectedTokenId] : null;
+        if (sel && sel.kind === 'player') {
+          viewer = sel;
+        } else {
+          var keys = Object.keys(state.tokens || {});
+          for (var i = 0; i < keys.length; i++) {
+            var tk = state.tokens[keys[i]];
+            if (tk && tk.kind === 'player') { viewer = tk; break; }
+          }
+        }
+      }
+      if (!viewer) {
+        return { active: !isGM, viewerToken: null, origin: null, maxDistPx: 0 };
+      }
+      var hasDarkvision = !!(state.darkvisionIds && state.darkvisionIds[viewer.refId]);
+      var maxDistPx = (state.darknessMode && !hasDarkvision) ? (6 * state.cellPx) : 0;
+      return {
+        active: true,
+        viewerToken: viewer,
+        origin: getTokenWorldCenter(viewer),
+        maxDistPx: maxDistPx
+      };
+    }
+
+    function pushWallsToFirebase() {
+      if (!isGM || !mapRef) return;
+      mapRef.child('walls').set(state.walls || []);
+    }
+
+    function findDoorNear(wx, wy) {
+      var wallsArr = state.walls || [];
+      var maxR = 16 / cam.zoom;
+      for (var i = wallsArr.length - 1; i >= 0; i--) {
+        var wl = wallsArr[i];
+        if (!wl || wl.type !== 'door') continue;
+        var mx = (wl.x1 + wl.x2) / 2;
+        var my = (wl.y1 + wl.y2) / 2;
+        if (Math.hypot(wx - mx, wy - my) <= maxR) return i;
+      }
+      return -1;
+    }
+
+    function findWallNear(wx, wy) {
+      if (!M || typeof M.distPointToSegment !== 'function') return -1;
+      var wallsArr = state.walls || [];
+      var tol = 10 / cam.zoom;
+      var bestIdx = -1, bestD = tol;
+      for (var i = 0; i < wallsArr.length; i++) {
+        var wl = wallsArr[i];
+        if (!wl) continue;
+        var d = M.distPointToSegment(wx, wy, wl.x1, wl.y1, wl.x2, wl.y2);
+        if (d < bestD) { bestD = d; bestIdx = i; }
+      }
+      return bestIdx;
+    }
+
+    function snapWallPoint(wx, wy, snapEnabled) {
+      if (!snapEnabled) return { x: Math.round(wx), y: Math.round(wy) };
+      var half = state.cellPx / 2;
+      var sx = state.offsetX + Math.round((wx - state.offsetX) / half) * half;
+      var sy = state.offsetY + Math.round((wy - state.offsetY) / half) * half;
+      return { x: Math.round(sx), y: Math.round(sy) };
     }
 
     function hitTestToken(gx, gy) {
       var ids = Object.keys(state.tokens || {});
+      var visionCtxHit = !isGM ? getActiveVisionContext() : null;
       for (var i = ids.length - 1; i >= 0; i--) {
         var t = state.tokens[ids[i]];
         if (!t) continue;
         if (!isGM && t.hidden) continue;
+        if (!isGM && visionCtxHit && visionCtxHit.active && visionCtxHit.viewerToken && t.id !== visionCtxHit.viewerToken.id && M && typeof M.isTokenVisible === 'function') {
+          if (!M.isTokenVisible(visionCtxHit.origin, t, state.walls, visionCtxHit.maxDistPx, state.cellPx, state.offsetX, state.offsetY)) continue;
+        }
         var fp = t.footprint || 1;
         if (gx >= t.x && gx < t.x + fp && gy >= t.y && gy < t.y + fp) {
           return t;
@@ -952,6 +1228,14 @@
       var sy = ev.clientY - rect.top;
       var w = screenToWorld(sx, sy);
 
+      // Botão direito finaliza linha contínua de parede/porta em vez de dar pan
+      if (ev.button === 2 && isGM && (tool === 'wall' || tool === 'door') && wallDraft) {
+        ev.preventDefault();
+        wallDraft = null;
+        draw();
+        return;
+      }
+
       // Pan com botão do meio, botão direito, Espaço ou ferramenta Câmera
       if (ev.button === 1 || ev.button === 2 || spaceDown || tool === 'pan') {
         ev.preventDefault();
@@ -964,6 +1248,60 @@
         calibRect = { x1: w.x, y1: w.y, x2: w.x, y2: w.y };
         draw();
         return;
+      }
+
+      // Ferramentas de Parede / Porta / Apagar (Mestre)
+      if (isGM && (tool === 'wall' || tool === 'door')) {
+        ev.preventDefault();
+        var pt = snapWallPoint(w.x, w.y, ev.shiftKey);
+        if (!wallDraft) {
+          wallDraft = { startX: pt.x, startY: pt.y, curX: pt.x, curY: pt.y };
+        } else {
+          if (Math.hypot(pt.x - wallDraft.startX, pt.y - wallDraft.startY) >= 6) {
+            if (!Array.isArray(state.walls)) state.walls = [];
+            state.walls.push({
+              id: 'w_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+              x1: wallDraft.startX, y1: wallDraft.startY,
+              x2: pt.x, y2: pt.y,
+              type: tool === 'door' ? 'door' : 'wall',
+              open: false
+            });
+            pushWallsToFirebase();
+            if (tool === 'door') {
+              wallDraft = null;
+              toast('🚪 Porta criada! Clique no ícone 🚪 no modo Mover para abrir/fechar.');
+            } else {
+              wallDraft = { startX: pt.x, startY: pt.y, curX: pt.x, curY: pt.y };
+            }
+          }
+        }
+        draw();
+        return;
+      }
+
+      if (isGM && tool === 'eraseWall') {
+        ev.preventDefault();
+        var eIdx = findWallNear(w.x, w.y);
+        if (eIdx >= 0) {
+          state.walls.splice(eIdx, 1);
+          pushWallsToFirebase();
+          draw();
+          toast('🧹 Parede/porta removida.');
+        }
+        return;
+      }
+
+      // No modo Mover, Mestre pode clicar diretamente no ícone 🚪 de uma porta para abrir/fechar
+      if (isGM && tool === 'select' && !targeting) {
+        var dIdx = findDoorNear(w.x, w.y);
+        if (dIdx >= 0) {
+          ev.preventDefault();
+          state.walls[dIdx].open = !state.walls[dIdx].open;
+          pushWallsToFirebase();
+          draw();
+          toast(state.walls[dIdx].open ? '🔓 Porta <strong>aberta</strong>!' : '🚪 Porta <strong>fechada</strong>!');
+          return;
+        }
       }
 
       var g = worldToGrid(w.x, w.y);
@@ -1041,7 +1379,7 @@
     });
 
     window.addEventListener('mousemove', function (ev) {
-      if (!draggingPan && !draggingToken && !calibRect && !targeting) return;
+      if (!draggingPan && !draggingToken && !calibRect && !targeting && !wallDraft) return;
       var rect = canvas.getBoundingClientRect();
       var sx = ev.clientX - rect.left;
       var sy = ev.clientY - rect.top;
@@ -1054,6 +1392,13 @@
       }
 
       var w = screenToWorld(sx, sy);
+      if (wallDraft && !draggingToken) {
+        var wp = snapWallPoint(w.x, w.y, ev.shiftKey);
+        wallDraft.curX = wp.x;
+        wallDraft.curY = wp.y;
+        draw();
+        return;
+      }
       if (targeting && !draggingToken) {
         var tg = worldToGrid(w.x, w.y);
         targeting.preview = computeTargetingPreview(tg.x, tg.y);
@@ -1178,8 +1523,18 @@
       if (ev.code === 'Space' && container.classList.contains('active') && document.activeElement.tagName !== 'INPUT') {
         spaceDown = true;
       }
-      if (ev.key === 'Escape' && tool === 'calibrate3x3') {
-        setTool('select');
+      if (ev.key === 'Escape' && (tool === 'calibrate3x3' || tool === 'wall' || tool === 'door' || tool === 'eraseWall')) {
+        if (wallDraft) { wallDraft = null; draw(); }
+        else setTool('select');
+      }
+      if (isGM && (ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'z' && container.classList.contains('active') && document.activeElement.tagName !== 'INPUT') {
+        if (Array.isArray(state.walls) && state.walls.length > 0 && (tool === 'wall' || tool === 'door' || tool === 'eraseWall')) {
+          ev.preventDefault();
+          state.walls.pop();
+          pushWallsToFirebase();
+          draw();
+          toast('↩️ Última parede/porta desfeita.');
+        }
       }
       if (ev.key === 'Escape' && targeting) {
         stopTargeting(true);
@@ -1211,6 +1566,37 @@
         state.enabled = !!ev.target.checked;
         pushMapMetaToFirebase();
         toast(state.enabled ? '🗺️ Mapa Tático ATIVADO para a mesa!' : '🗺️ Mapa Tático ocultado (modo manual).');
+      });
+
+      bind('#vtt-fog-chk', 'change', function (ev) {
+        state.fogEnabled = !!ev.target.checked;
+        pushMapMetaToFirebase(true);
+        draw();
+        toast(state.fogEnabled ? '🌫️ <strong>Sombras ativadas!</strong> Use 🧱 Parede e 🚪 Porta para bloquear a visão.' : '🌫️ Sombras desativadas.');
+      });
+
+      bind('#vtt-dark-chk', 'change', function (ev) {
+        state.darknessMode = !!ev.target.checked;
+        if (state.darknessMode && !state.fogEnabled) {
+          state.fogEnabled = true;
+          syncInputsFromState();
+        }
+        pushMapMetaToFirebase(true);
+        draw();
+        toast(state.darknessMode ? '🌑 <strong>Modo Escuro (6 blocos) ativado!</strong> Clique em 🌙 na lista de tokens para jogadores com Visão no Escuro.' : '☀️ Modo Escuro desativado (alcance de visão infinito).');
+      });
+
+      bind('#vtt-tool-wall', 'click', function () { setTool(tool === 'wall' ? 'select' : 'wall'); });
+      bind('#vtt-tool-door', 'click', function () { setTool(tool === 'door' ? 'select' : 'door'); });
+      bind('#vtt-tool-erase-wall', 'click', function () { setTool(tool === 'eraseWall' ? 'select' : 'eraseWall'); });
+      bind('#vtt-clear-walls-btn', 'click', function () {
+        if (!state.walls || !state.walls.length) { toast('Não há paredes para limpar.'); return; }
+        if (!confirm('Remover todas as ' + state.walls.length + ' paredes e portas deste mapa?')) return;
+        state.walls = [];
+        wallDraft = null;
+        pushWallsToFirebase();
+        draw();
+        toast('🗑️ Todas as paredes e portas foram removidas.');
       });
 
       bind('#vtt-gm-freedom-chk', 'change', function (ev) {
@@ -1300,7 +1686,20 @@
         if (btn) {
           var tid = btn.getAttribute('data-tid');
           var act = btn.getAttribute('data-act');
-          if (act === 'hide' && state.tokens[tid]) {
+          if (act === 'darkvision' && state.tokens[tid] && state.tokens[tid].kind === 'player') {
+            var pidDv = state.tokens[tid].refId;
+            if (!state.darkvisionIds) state.darkvisionIds = {};
+            if (state.darkvisionIds[pidDv]) {
+              delete state.darkvisionIds[pidDv];
+              toast('☀️ Visão no Escuro removida de <strong>' + state.tokens[tid].name + '</strong>.');
+            } else {
+              state.darkvisionIds[pidDv] = true;
+              toast('🌙 <strong>' + state.tokens[tid].name + '</strong> agora tem <strong>Visão no Escuro</strong> (imune ao limite de 6 blocos).');
+            }
+            if (mapRef) mapRef.child('darkvisionIds').set(state.darkvisionIds || {});
+            renderTokenSideList();
+            draw();
+          } else if (act === 'hide' && state.tokens[tid]) {
             state.tokens[tid].hidden = !state.tokens[tid].hidden;
             if (mapRef) mapRef.child('tokens/' + tid + '/hidden').set(state.tokens[tid].hidden);
             renderTokenSideList();
@@ -1344,6 +1743,10 @@
         if (val.gridVisible != null) state.gridVisible = !!val.gridVisible;
         if (val.gridOpacity != null) state.gridOpacity = val.gridOpacity;
         if (val.gridColor) state.gridColor = val.gridColor;
+        state.fogEnabled = !!val.fogEnabled;
+        state.darknessMode = !!val.darknessMode;
+        state.darkvisionIds = val.darkvisionIds || {};
+        state.walls = Array.isArray(val.walls) ? val.walls : (val.walls ? Object.values(val.walls) : []);
         state.tokens = val.tokens || {};
         syncInputsFromState();
         renderTokenSideList();

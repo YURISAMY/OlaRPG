@@ -289,6 +289,33 @@ t('8.1 parseMonsterSkillRange detecta Cone de 4 (1+3+5+7 = 16 células), Alcance
   assert.strictEqual(mordida.range, 1);
 });
 
+// 9. Sombras 2D, Paredes, Portas e Modo Escuro (6 blocos)
+t('9.1 Sombras 2D: parede bloqueia visão, porta fechada bloqueia e porta aberta libera', () => {
+  const origin = { x: 100, y: 100 };
+  const behind = { x: 300, y: 100 };
+  const wall = { x1: 200, y1: 0, x2: 200, y2: 200, type: 'wall' };
+  const closedDoor = { x1: 200, y1: 0, x2: 200, y2: 200, type: 'door', open: false };
+  const openDoor = { x1: 200, y1: 0, x2: 200, y2: 200, type: 'door', open: true };
+
+  assert.strictEqual(M.hasLineOfSight(origin, behind, [wall], 0), false);
+  assert.strictEqual(M.hasLineOfSight(origin, behind, [closedDoor], 0), false);
+  assert.strictEqual(M.hasLineOfSight(origin, behind, [openDoor], 0), true);
+
+  const poly = M.computeVisibilityPolygon(origin, [wall], { x: 0, y: 0, w: 400, h: 400 });
+  assert.ok(poly.length >= 6, 'Polígono de visibilidade deve ter vértices válidos');
+});
+
+t('9.2 Modo Escuro (6 blocos) oculta inimigos distantes, mas alcance infinito / Visão no Escuro enxerga', () => {
+  const cellPx = 48;
+  const origin = { x: 2 * cellPx + 24, y: 2 * cellPx + 24 };
+  const nearEnemy = { id: 'e1', x: 6, y: 2, footprint: 1 };  // 4 blocos -> visível no escuro
+  const farEnemy = { id: 'e2', x: 12, y: 2, footprint: 1 };  // 10 blocos -> oculto no escuro (6b)
+
+  assert.strictEqual(M.isTokenVisible(origin, nearEnemy, [], 6 * cellPx, cellPx, 0, 0), true);
+  assert.strictEqual(M.isTokenVisible(origin, farEnemy, [], 6 * cellPx, cellPx, 0, 0), false);
+  assert.strictEqual(M.isTokenVisible(origin, farEnemy, [], 0, cellPx, 0, 0), true);
+});
+
 console.log('================================================================');
 console.log(`RESULTADO FASE 0: ${passed} de ${total} testes aprovados.`);
 if (failures.length) {
