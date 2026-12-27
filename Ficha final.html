@@ -15142,6 +15142,98 @@
       return true;
     }
 
+    function abrirModalMuralhaNoMapa(cat, i, item) {
+      const c = _custoDe(item, cat);
+      if (getCurAndMaxByResource(c.recurso).cur < c.cost || getCurAndMaxByResource('st').cur < c.foTax) {
+        wpnToast('⚠️ Recurso insuficiente para ' + (item.name || 'Muralha') + '.');
+        return true;
+      }
+      const isElem = (item.mec && item.mec.id === 'muralha-elemental') || /elemental/i.test(String(item.name || ''));
+      const maxCells = isElem ? 5 : 3;
+      const maxRange = 12;
+
+      const iniciarPintura = (elemNome, corHex) => {
+        const label = elemNome ? ((item.name || 'Muralha Elemental') + ' (' + elemNome + ')') : (item.name || 'Muralha');
+        window.fichaMapCtrl.startTargeting({
+          mode: 'paintCells',
+          maxCells: maxCells,
+          maxRange: maxRange,
+          color: corHex,
+          label: label,
+          onConfirm: function (res) {
+            if (!res || !Array.isArray(res.cells) || !res.cells.length) return;
+            if (c.cost > 0) spendResource(c.recurso, c.cost);
+            if (c.foTax > 0) spendResource('st', c.foTax);
+            refreshUseButtons(); save(); syncPushState(true);
+            registrarUsoSkill(item);
+            if (c.cost > 0) playSkillAudio(c.recurso, c.cost);
+            const meuNome = (state.char && state.char.name) || 'Jogador';
+            window.fichaMapCtrl.addZone({
+              name: label,
+              casterName: meuNome,
+              color: corHex,
+              cells: res.cells
+            });
+            const descLog = 'Ergeu ' + label + ' ocupando ' + res.cells.length + ' bloco(s) no mapa.' + (isElem ? ' (2d6 ' + elemNome + ' para quem atravessar ou terminar o turno).' : '');
+            syncLogAction(cat === 'magias' ? 'magia' : 'skill', label, item.custo || '', descLog);
+            wpnToast('🧱 ' + label + ' posicionada (' + res.cells.length + ' blocos)!');
+          }
+        });
+        wpnToast('🧱 Clique em até ' + maxCells + ' blocos no mapa (alcance ' + maxRange + 'b) e clique em ✓ Confirmar.');
+      };
+
+      if (!isElem) {
+        iniciarPintura('', '#38bdf8');
+        return true;
+      }
+
+      const ELEMS = [
+        { nome: 'Fogo', ico: '🔥', cor: '#f97316' },
+        { nome: 'Água', ico: '💧', cor: '#38bdf8' },
+        { nome: 'Terra', ico: '🪨', cor: '#a16207' },
+        { nome: 'Trovão', ico: '⛈️', cor: '#a855f7' },
+        { nome: 'Raio', ico: '⚡', cor: '#eab308' },
+        { nome: 'Luz', ico: '✨', cor: '#fde047' },
+        { nome: 'Escuridão', ico: '🌑', cor: '#6366f1' }
+      ];
+      if (!document.getElementById('cast-style')) { const st = document.createElement('style'); st.id = 'cast-style'; st.textContent = CAST_CSS; document.head.appendChild(st); }
+      const old = document.getElementById('cast-modal'); if (old) old.remove();
+      const bg = document.createElement('div');
+      bg.id = 'cast-modal';
+      bg.className = 'cm-back';
+      bg.innerHTML =
+        '<div class="cm-box" role="dialog" aria-modal="true" style="max-width:440px;">' +
+          '<div class="cm-head">' +
+            '<div class="cm-title">🧱 ' + (item.name || 'Muralha Elemental') + '</div>' +
+            '<button type="button" class="cm-x" id="mur-close">×</button>' +
+          '</div>' +
+          '<div class="cm-tags">' +
+            '<span class="cm-tag">Até 5 blocos no mapa</span>' +
+            '<span class="cm-tag">Alcance 12b</span>' +
+            '<span class="cm-tag">2d6 elemental</span>' +
+          '</div>' +
+          '<div style="font-size:13px;color:rgba(245,234,214,0.8);margin:8px 0 10px;">Escolha o <strong>elemento</strong> da muralha e depois clique nos 5 blocos desejados no mapa:</div>' +
+          '<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:14px;">' +
+            ELEMS.map((el, idx) =>
+              '<button type="button" class="cm-ok mur-elem-btn" data-idx="' + idx + '" style="background:' + el.cor + '28;border:1px solid ' + el.cor + ';color:#fff;padding:8px 10px;">' + el.ico + ' ' + el.nome + '</button>'
+            ).join('') +
+          '</div>' +
+          '<div class="cm-actions"><button type="button" class="cm-cancel" id="mur-cancel">Cancelar</button></div>' +
+        '</div>';
+      document.body.appendChild(bg);
+      const fechar = () => { if (bg.parentElement) bg.remove(); };
+      bg.querySelector('#mur-close').onclick = fechar;
+      bg.querySelector('#mur-cancel').onclick = fechar;
+      bg.querySelectorAll('.mur-elem-btn').forEach(btn => {
+        btn.onclick = () => {
+          const el = ELEMS[parseInt(btn.dataset.idx, 10)] || ELEMS[0];
+          fechar();
+          iniciarPintura(el.nome, el.cor);
+        };
+      });
+      return true;
+    }
+
     function conjurarComMec(cat, i) {
       if (isModoManualAtivo()) return false;
       const item = state[cat] && state[cat][i];
@@ -15150,6 +15242,11 @@
       if ((item.mec && item.mec.id === 'teletransporte-menor') || /tele(trans)?porte\s*menor/i.test(String(item.name || ''))) {
         if (typeof _fichaMapEnabled !== 'undefined' && _fichaMapEnabled && window.fichaMapCtrl && typeof window.fichaMapCtrl.getAdjacentTokensForMyToken === 'function') {
           return abrirModalTeletransporteMenor(cat, i, item);
+        }
+      }
+      if ((item.mec && (item.mec.id === 'muralha-elemental' || item.mec.id === 'muralha')) || /^muralha(\s+elemental)?$/i.test(String(item.name || '').trim())) {
+        if (typeof _fichaMapEnabled !== 'undefined' && _fichaMapEnabled && window.fichaMapCtrl && typeof window.fichaMapCtrl.addZone === 'function') {
+          return abrirModalMuralhaNoMapa(cat, i, item);
         }
       }
       // Atualiza mec antigo salvo no localStorage se o catálogo ao vivo tiver automação mais nova

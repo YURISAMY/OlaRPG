@@ -172,6 +172,7 @@
       freeMovePlayers: false,
       darkvisionIds: {}, // { playerId: true }
       walls: [], // [{ id, x1, y1, x2, y2, type:'wall'|'door', open?:boolean }]
+      zones: {}, // { zoneId: { id, name, casterName, color, cells:[{x,y}], createdAt } }
       tokens: {} // { tokenId: { id, kind, refId, name, x, y, footprint, equipe, moveLeft, hidden, color } }
     };
 
@@ -455,6 +456,7 @@
           '</div>' +
           '<div class="vtt-target-banner" id="vtt-target-banner" style="display:none;">' +
             '<span id="vtt-target-banner-txt">🎯 Selecione o alvo no mapa</span>' +
+            '<button type="button" class="vtt-mini" id="vtt-target-confirm-btn" style="display:none;background:rgba(22,163,74,0.35);border-color:#4ade80;color:#dcfce7;font-weight:700;">✓ Confirmar</button>' +
             '<button type="button" class="vtt-mini" id="vtt-target-cancel-btn">✕ Cancelar (ESC)</button>' +
           '</div>' +
         '</div>' +
@@ -480,6 +482,7 @@
     var calibBanner = container.querySelector('#vtt-calib-banner');
     var targetBanner = container.querySelector('#vtt-target-banner');
     var targetBannerTxt = container.querySelector('#vtt-target-banner-txt');
+    var targetConfirmBtn = container.querySelector('#vtt-target-confirm-btn');
     var statusPill = container.querySelector('#vtt-status-pill');
 
     // Observa mudanças de tamanho do host (ex.: ocultar/mostrar barra inferior BG3) para nunca esticar o canvas
@@ -998,6 +1001,35 @@
         ctx.restore();
       }
 
+      // 2.5 Zonas Persistentes (Muralha Elemental, Muralha, áreas mágicas no mapa)
+      var zoneKeys = Object.keys(state.zones || {});
+      for (var zi = 0; zi < zoneKeys.length; zi++) {
+        var zn = state.zones[zoneKeys[zi]];
+        if (!zn || !Array.isArray(zn.cells) || !zn.cells.length) continue;
+        var zCol = zn.color || '#f97316';
+        ctx.save();
+        for (var zci = 0; zci < zn.cells.length; zci++) {
+          var zc = zn.cells[zci];
+          var zpx = state.offsetX + zc.x * state.cellPx;
+          var zpy = state.offsetY + zc.y * state.cellPx;
+          ctx.fillStyle = zCol + '55';
+          ctx.strokeStyle = zCol;
+          ctx.lineWidth = 2.4 / cam.zoom;
+          ctx.fillRect(zpx + 1, zpy + 1, state.cellPx - 2, state.cellPx - 2);
+          ctx.strokeRect(zpx + 1, zpy + 1, state.cellPx - 2, state.cellPx - 2);
+        }
+        // Etiqueta discreta no 1º bloco da zona
+        var zFirst = zn.cells[0];
+        var zLx = state.offsetX + (zFirst.x + 0.5) * state.cellPx;
+        var zLy = state.offsetY + zFirst.y * state.cellPx - 6 / cam.zoom;
+        ctx.font = 'bold ' + Math.max(9, Math.round(10 / cam.zoom)) + 'px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'bottom';
+        ctx.fillStyle = '#fff';
+        ctx.fillText(String(zn.name || 'Zona').slice(0, 22), zLx, zLy);
+        ctx.restore();
+      }
+
       // 3. Tokens
       var activeTurnKey = typeof opts.getActiveTurnKey === 'function' ? opts.getActiveTurnKey() : null;
       var visionCtx = getActiveVisionContext();
@@ -1147,6 +1179,19 @@
               (maxRy - minRy + 1) * state.cellPx - 2
             );
             ctx.setLineDash([]);
+          }
+          ctx.restore();
+        }
+        if (targeting.mode === 'paintCells' && Array.isArray(targeting.selectedCells) && targeting.selectedCells.length) {
+          var pCol = targeting.color || '#f97316';
+          ctx.save();
+          ctx.fillStyle = pCol + '77';
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 2.4 / cam.zoom;
+          for (var pci = 0; pci < targeting.selectedCells.length; pci++) {
+            var pcc = targeting.selectedCells[pci];
+            ctx.fillRect(state.offsetX + pcc.x * state.cellPx + 1, state.offsetY + pcc.y * state.cellPx + 1, state.cellPx - 2, state.cellPx - 2);
+            ctx.strokeRect(state.offsetX + pcc.x * state.cellPx + 1, state.offsetY + pcc.y * state.cellPx + 1, state.cellPx - 2, state.cellPx - 2);
           }
           ctx.restore();
         }
@@ -1641,6 +1686,19 @@
           pushWallsToFirebase();
           draw();
           toast('🧹 Parede/porta removida.');
+          return;
+        }
+        // Também permite apagar zonas/muralhas mágicas clicando em um dos seus blocos
+        var eg = worldToGrid(w.x, w.y);
+        var egx = Math.floor(eg.x), egy = Math.floor(eg.y);
+        var zKeysE = Object.keys(state.zones || {});
+        for (var zki = 0; zki < zKeysE.length; zki++) {
+          var zObj = state.zones[zKeysE[zki]];
+          if (zObj && Array.isArray(zObj.cells) && zObj.cells.some(function (c) { return c.x === egx && c.y === egy; })) {
+            removeZone(zKeysE[zki]);
+            toast('🧹 Zona <strong>' + (zObj.name || 'Muralha') + '</strong> removida do mapa.');
+            return;
+          }
         }
         return;
       }
@@ -1663,6 +1721,33 @@
       // Modo Mira (Fase 3): clicar confirma alvo ou área se dentro do alcance
       if (targeting) {
         ev.preventDefault();
+        if (targeting.mode === 'paintCells') {
+          var pcx = Math.floor(g.x), pcy = Math.floor(g.y);
+          if (pcx < 0 || pcy < 0 || pcx >= state.cols || pcy >= state.rows) return;
+          var casterPc = getMyCasterToken();
+          if (casterPc && targeting.maxRange > 0 && M) {
+            var rcPc = M.checkRange(casterPc, { x: pcx, y: pcy, footprint: 1 }, targeting.maxRange);
+            if (!rcPc.inRange) {
+              toast('⛔ <strong>Fora de alcance!</strong> Distância: ' + rcPc.distance + ' / ' + targeting.maxRange + ' blocos.');
+              return;
+            }
+          }
+          if (!Array.isArray(targeting.selectedCells)) targeting.selectedCells = [];
+          var existIdx = targeting.selectedCells.findIndex(function (c) { return c.x === pcx && c.y === pcy; });
+          if (existIdx >= 0) {
+            targeting.selectedCells.splice(existIdx, 1);
+          } else {
+            var maxC = targeting.maxCells || 5;
+            if (targeting.selectedCells.length >= maxC) {
+              toast('⚠️ Máximo de <strong>' + maxC + ' blocos</strong> atingido! Clique em um bloco marcado para remover ou clique em <b>✓ Confirmar</b>.');
+              return;
+            }
+            targeting.selectedCells.push({ x: pcx, y: pcy });
+          }
+          updatePaintBanner();
+          draw();
+          return;
+        }
         var pv = computeTargetingPreview(g.x, g.y);
         if (!pv) return;
         if (targeting.mode === 'teleport') {
@@ -1693,7 +1778,13 @@
           toast('⛔ <strong>Fora de alcance!</strong> Distância: ' + pv.rangeCheck.distance + ' / ' + pv.rangeCheck.maxRange + ' blocos.');
           return;
         }
-        if (targeting.mode === 'single') {
+        if (targeting.mode === 'paintCells') {
+        var hx = Math.floor(gx), hy = Math.floor(gy);
+        var rcH = caster && targeting.maxRange > 0 ? M.checkRange(caster, { x: hx, y: hy, footprint: 1 }, targeting.maxRange) : { inRange: true, distance: 0, maxRange: targeting.maxRange };
+        return { mode: 'paintCells', cells: [{ x: hx, y: hy }], rangeCheck: rcH };
+      }
+
+      if (targeting.mode === 'single') {
           if (!pv.targetToken) {
             toast('🎯 Clique diretamente em um token no mapa dentro do alcance.');
             return;
@@ -2001,6 +2092,17 @@
     bind('#vtt-fit-btn', 'click', fitToScreen);
     bind('#vtt-my-token-btn', 'click', placeOrCenterMyToken);
     bind('#vtt-target-cancel-btn', 'click', function () { stopTargeting(true); });
+    bind('#vtt-target-confirm-btn', 'click', function () {
+      if (!targeting || targeting.mode !== 'paintCells') return;
+      var sel = Array.isArray(targeting.selectedCells) ? targeting.selectedCells.slice() : [];
+      if (!sel.length) {
+        toast('🎯 Clique em pelo menos 1 bloco no mapa antes de confirmar.');
+        return;
+      }
+      var cbPaint = targeting.onConfirm;
+      stopTargeting(false);
+      if (typeof cbPaint === 'function') cbPaint({ cells: sel });
+    });
 
     if (isGM) {
       bind('#vtt-enabled-chk', 'change', function (ev) {
@@ -2417,6 +2519,7 @@
         state.freeMovePlayers = !!val.freeMovePlayers;
         state.darkvisionIds = val.darkvisionIds || {};
         state.walls = Array.isArray(val.walls) ? val.walls : (val.walls ? Object.values(val.walls) : []);
+        state.zones = val.zones || {};
         state.tokens = val.tokens || {};
         // Atualiza lasers remotos (preservando rastro curto para suavidade)
         var nextLasers = val.lasers || {};
@@ -2532,6 +2635,12 @@
         };
       }
 
+      if (targeting.mode === 'paintCells') {
+        var hx = Math.floor(gx), hy = Math.floor(gy);
+        var rcH = caster && targeting.maxRange > 0 ? M.checkRange(caster, { x: hx, y: hy, footprint: 1 }, targeting.maxRange) : { inRange: true, distance: 0, maxRange: targeting.maxRange };
+        return { mode: 'paintCells', cells: [{ x: hx, y: hy }], rangeCheck: rcH };
+      }
+
       if (targeting.mode === 'single') {
         var cx = Math.floor(gx), cy = Math.floor(gy);
         var hovered = hitTestToken(gx, gy);
@@ -2572,10 +2681,54 @@
       return { mode: 'area', cells: cells, originPt: originPt, dir: dir, rangeCheck: rangeCheck, affected: affected, suggestion: suggestion };
     }
 
+    function updatePaintBanner() {
+      if (!targeting || targeting.mode !== 'paintCells') return;
+      var cnt = (targeting.selectedCells || []).length;
+      var maxC = targeting.maxCells || 5;
+      if (targetBannerTxt) {
+        targetBannerTxt.innerHTML = '🧱 <strong>' + (targeting.label || 'Muralha') + '</strong> · Clique nos blocos: <strong>' + cnt + '/' + maxC + '</strong>';
+      }
+      if (targetConfirmBtn) {
+        targetConfirmBtn.style.display = 'inline-flex';
+        targetConfirmBtn.disabled = cnt === 0;
+        targetConfirmBtn.textContent = '✓ Confirmar (' + cnt + '/' + maxC + ')';
+      }
+    }
+
+    function addZone(zone) {
+      if (!zone || !Array.isArray(zone.cells) || !zone.cells.length) return null;
+      var zid = zone.id || ('z_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5));
+      var clean = {
+        id: zid,
+        name: zone.name || 'Muralha',
+        casterName: zone.casterName || '',
+        color: zone.color || '#f97316',
+        cells: zone.cells.map(function (c) { return { x: Math.floor(c.x), y: Math.floor(c.y) }; }),
+        createdAt: Date.now()
+      };
+      if (!state.zones) state.zones = {};
+      state.zones[zid] = clean;
+      if (mapRef) mapRef.child('zones/' + zid).set(clean);
+      draw();
+      return clean;
+    }
+
+    function removeZone(zoneId) {
+      if (!zoneId || !state.zones || !state.zones[zoneId]) return;
+      delete state.zones[zoneId];
+      if (mapRef) mapRef.child('zones/' + zoneId).remove();
+      draw();
+    }
+
     function startTargeting(spec) {
-      targeting = Object.assign({ mode: 'single', maxRange: 1, origem: 'ponto', label: 'Alvo', preview: null }, spec || {});
+      targeting = Object.assign({ mode: 'single', maxRange: 1, origem: 'ponto', label: 'Alvo', preview: null, selectedCells: [] }, spec || {});
       if (targetBanner) targetBanner.style.display = 'flex';
-      if (targetBannerTxt) targetBannerTxt.innerHTML = '🎯 <strong>' + targeting.label + '</strong> (alcance: ' + (targeting.origem === 'conjurador' ? 'a partir de você' : (targeting.maxRange + ' bloco' + (targeting.maxRange > 1 ? 's' : ''))) + ')';
+      if (targetConfirmBtn) targetConfirmBtn.style.display = targeting.mode === 'paintCells' ? 'inline-flex' : 'none';
+      if (targeting.mode === 'paintCells') {
+        updatePaintBanner();
+      } else if (targetBannerTxt) {
+        targetBannerTxt.innerHTML = '🎯 <strong>' + targeting.label + '</strong> (alcance: ' + (targeting.origem === 'conjurador' ? 'a partir de você' : (targeting.maxRange + ' bloco' + (targeting.maxRange > 1 ? 's' : ''))) + ')';
+      }
       canvas.style.cursor = 'crosshair';
       draw();
     }
@@ -2583,6 +2736,7 @@
     function stopTargeting(wasCancelled) {
       var prev = targeting;
       targeting = null;
+      if (targetConfirmBtn) targetConfirmBtn.style.display = 'none';
       if (targetBanner) targetBanner.style.display = 'none';
       canvas.style.cursor = tool === 'pan' ? 'grab' : 'default';
       draw();
@@ -2781,6 +2935,8 @@
       extendMyMovement: extendMyMovement,
       getAdjacentTokensForMyToken: getAdjacentTokensForMyToken,
       teleportTokens: teleportTokens,
+      addZone: addZone,
+      removeZone: removeZone,
       refreshInspector: refreshInspector,
       startTargeting: startTargeting,
       stopTargeting: stopTargeting,
