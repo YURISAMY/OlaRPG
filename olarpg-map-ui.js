@@ -1001,43 +1001,7 @@
           toast('⛔ <strong>Fora de alcance!</strong> Distância: ' + pv.rangeCheck.distance + ' / ' + pv.rangeCheck.maxRange + ' blocos.');
           return;
         }
-        if (targeting.mode === 'teleport') {
-        if (!caster) return null;
-        var tx = Math.floor(gx), ty = Math.floor(gy);
-        var cFp = caster.footprint || 1;
-        var comp = (targeting.companionTokenId && state.tokens) ? state.tokens[targeting.companionTokenId] : null;
-        var dx = comp ? (comp.x - caster.x) : 0;
-        var dy = comp ? (comp.y - caster.y) : 0;
-        var compFp = comp ? (comp.footprint || 1) : 1;
-        var destCaster = { x: tx, y: ty, footprint: cFp };
-        var destComp = comp ? { x: tx + dx, y: ty + dy, footprint: compFp } : null;
-        var maxR = targeting.maxRange || 5;
-        var rcTel = M.checkRange(caster, destCaster, maxR);
-        var inB = function (b) { return b.x >= 0 && b.y >= 0 && (b.x + b.footprint) <= state.cols && (b.y + b.footprint) <= state.rows; };
-        var boundsOk = inB(destCaster) && (!destComp || inB(destComp));
-        var others = {};
-        Object.keys(state.tokens || {}).forEach(function (k) {
-          if (k === caster.id || (comp && k === comp.id)) return;
-          if (state.tokens[k]) others[k] = state.tokens[k];
-        });
-        var casterCol = M.hasTokenCollision(destCaster, others);
-        var compCol = destComp ? M.hasTokenCollision(destComp, others) : false;
-        var valid = !!(rcTel.inRange && boundsOk && !casterCol && !compCol);
-        var reason = !rcTel.inRange ? 'fora_alcance' : (!boundsOk ? 'fora_mapa' : ((casterCol || compCol) ? 'espaco_ocupado' : 'ok'));
-        var telCells = M.getFootprintCells(destCaster).concat(destComp ? M.getFootprintCells(destComp) : []);
-        return {
-          mode: 'teleport',
-          valid: valid,
-          reason: reason,
-          destCaster: destCaster,
-          destComp: destComp,
-          companion: comp,
-          cells: telCells,
-          rangeCheck: { inRange: valid, distance: rcTel.distance, maxRange: maxR }
-        };
-      }
-
-      if (targeting.mode === 'single') {
+        if (targeting.mode === 'single') {
           if (!pv.targetToken) {
             toast('🎯 Clique diretamente em um token no mapa dentro do alcance.');
             return;
