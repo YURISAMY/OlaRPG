@@ -9927,10 +9927,12 @@
 
       const difficulty = getCardDifficulty(parent);
       const sizeInfo = window.OlaRPGSession ? window.OlaRPGSession.parseMonsterSize(subtitle) : { label: 'Médio', blocks: 1 };
+      const imgEl = parent.querySelector('img');
+      const avatar = imgEl ? (imgEl.getAttribute('src') || '') : '';
       const id = Date.now() + '_' + Math.random().toString(36).substr(2, 6);
 
       list.push({
-        id, name, instance, displayName, subtitle, titleColor, difficulty,
+        id, name, instance, displayName, subtitle, titleColor, difficulty, avatar,
         size: sizeInfo.label,
         footprint: sizeInfo.blocks,
         equipe: 'inimigos',

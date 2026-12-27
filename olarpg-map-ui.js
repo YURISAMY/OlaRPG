@@ -178,6 +178,38 @@
     var fogCanvas = document.createElement('canvas');
     var fogCtx = fogCanvas.getContext('2d');
     var wallDraft = null; // { startX, startY, curX, curY } em coords do mundo enquanto traça parede/porta
+    var pendingNpcPlacement = null; // { name, avatar, footprint, color, previewX, previewY }
+    var gmUndoStack = []; // [{ kind: 'tokenAdd', id } | { kind: 'wallAdd', id }]
+
+    function compressTokenAvatar(blob, callback) {
+      var reader = new FileReader();
+      reader.onerror = function () { callback(new Error('Falha ao ler imagem colada.')); };
+      reader.onload = function (ev) {
+        var img = new Image();
+        img.onerror = function () { callback(new Error('Imagem colada inválida.')); };
+        img.onload = function () {
+          var size = 128;
+          var off = document.createElement('canvas');
+          off.width = size;
+          off.height = size;
+          var octx = off.getContext('2d');
+          // Crop central quadrado (object-fit: cover)
+          var iw = img.naturalWidth || img.width;
+          var ih = img.naturalHeight || img.height;
+          var side = Math.min(iw, ih);
+          var sx = Math.floor((iw - side) / 2);
+          var sy = Math.floor((ih - side) / 2);
+          octx.drawImage(img, sx, sy, side, side, 0, 0, size, size);
+          var dataUrl = off.toDataURL('image/webp', 0.80);
+          if (dataUrl.indexOf('data:image/webp') !== 0) {
+            dataUrl = off.toDataURL('image/jpeg', 0.80);
+          }
+          callback(null, dataUrl);
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(blob);
+    }
 
     var assetCache = {}; // { mapId: HTMLImageElement | HTMLVideoElement }
     var avatarCache = {}; // { src: HTMLImageElement }
@@ -311,6 +343,7 @@
           '<button type="button" class="vtt-btn" id="vtt-url-btn" title="Colar link HTTPS de uma imagem de mapa">🔗 URL</button>' +
           '<button type="button" class="vtt-btn" id="vtt-calib-btn" title="Arraste um quadrado cobrindo 3×3 blocos do mapa importado para alinhar o grid automaticamente">📐 Calibrar 3×3</button>' +
           '<button type="button" class="vtt-btn" id="vtt-sync-tokens-btn" title="Colocar jogadores conectados e criaturas em combate no mapa">👥 Sincronizar Tokens</button>' +
+          '<button type="button" class="vtt-btn" id="vtt-add-npc-btn" title="Criar token rápido de NPC e clicar no mapa onde colocar (ou use Ctrl+V para colar uma imagem)">➕ Token NPC</button>' +
           '<button type="button" class="vtt-btn" id="vtt-reset-move-btn" title="Restaurar movimento (6/6) de todos os tokens">👣 6/6 Todos</button>' +
           '<button type="button" class="vtt-btn active" id="vtt-tool-select" title="Selecionar/arrastar tokens ou clicar em 🚪 portas para abrir/fechar">🖱️ Mover</button>' +
           '<button type="button" class="vtt-btn" id="vtt-tool-pan" title="Arrastar a câmera do mapa (ou segure Espaço)">✋ Câmera</button>' +
@@ -671,6 +704,7 @@
       tool = nextTool;
       calibRect = null;
       wallDraft = null;
+      if (tool !== 'placeNpc') pendingNpcPlacement = null;
       var bSel = btnToolSelect || container.querySelector('#vtt-tool-select') || document.getElementById('vtt-tool-select');
       var bPan = btnToolPan || container.querySelector('#vtt-tool-pan') || document.getElementById('vtt-tool-pan');
       var bCal = container.querySelector('#vtt-calib-btn');
@@ -687,6 +721,9 @@
         if (tool === 'calibrate3x3') {
           calibBanner.innerHTML = '📐 <strong>Modo Calibração 3×3:</strong> clique e arraste um retângulo cobrindo exatamente <strong>3×3 quadrados</strong> do mapa importado. (ESC cancela)';
           calibBanner.style.display = 'block';
+        } else if (tool === 'placeNpc' && pendingNpcPlacement) {
+          calibBanner.innerHTML = '📍 <strong>Colocar Token (' + pendingNpcPlacement.name + '):</strong> clique no local do mapa onde deseja posicionar o token. (ESC cancela)';
+          calibBanner.style.display = 'block';
         } else if (tool === 'wall') {
           calibBanner.innerHTML = '🧱 <strong>Modo Parede:</strong> clique ponto a ponto para traçar paredes. <strong>Botão direito / ESC</strong> finaliza a linha · <strong>Ctrl+Z</strong> desfaz.';
           calibBanner.style.display = 'block';
@@ -700,7 +737,7 @@
           calibBanner.style.display = 'none';
         }
       }
-      canvas.style.cursor = tool === 'pan' ? 'grab' : ((tool === 'calibrate3x3' || tool === 'wall' || tool === 'door' || tool === 'eraseWall') ? 'crosshair' : 'default');
+      canvas.style.cursor = tool === 'pan' ? 'grab' : ((tool === 'calibrate3x3' || tool === 'wall' || tool === 'door' || tool === 'eraseWall' || tool === 'placeNpc') ? 'crosshair' : 'default');
       draw();
     }
 
@@ -741,6 +778,8 @@
         var tid = 'monster:' + m.id;
         var eq = S ? S.normalizeEquipe(m.equipe, 'monster') : 'inimigos';
         var fp = m.footprint || (S ? S.parseMonsterSize(m.size || m.subtitle || '').blocks : 1);
+        var mNameStr = String(m.displayName || m.name || '');
+        var mAvatar = m.avatar || (/urso\s+do\s+vazio/i.test(mNameStr) ? 'imagens/urso_do_vazio.jpg' : (/bruxas?\s+do\s+bosque/i.test(mNameStr) ? 'imagens/bruxas_do_bosque.jpg' : ''));
         if (!tokens[tid]) {
           var mPrefX = Math.max(0, Math.min(state.cols - fp, 8 + ((mIdx * 2) % Math.max(1, state.cols - 9))));
           var mPrefY = Math.max(0, Math.min(state.rows - fp, 2 + Math.floor(mIdx / 3) * 2));
@@ -751,13 +790,15 @@
             x: mSpot.x, y: mSpot.y,
             footprint: fp, equipe: eq,
             moveLeft: M ? M.DEFAULT_MOVE_BLOCKS : 6,
-            hidden: false, color: '#f87171'
+            hidden: false, color: '#f87171',
+            avatar: mAvatar
           };
           added++;
         } else {
           tokens[tid].name = m.displayName || m.name || tokens[tid].name;
           tokens[tid].equipe = eq;
           tokens[tid].footprint = fp;
+          if (mAvatar && !tokens[tid].avatar) tokens[tid].avatar = mAvatar;
         }
       });
 
@@ -1048,6 +1089,29 @@
           }
           ctx.restore();
         }
+      }
+
+      // 3.7 Preview de posicionamento de Token NPC (clique no mapa para colocar)
+      if (isGM && tool === 'placeNpc' && pendingNpcPlacement && pendingNpcPlacement.previewX != null) {
+        var npFp = pendingNpcPlacement.footprint || 1;
+        var npx = state.offsetX + pendingNpcPlacement.previewX * state.cellPx;
+        var npy = state.offsetY + pendingNpcPlacement.previewY * state.cellPx;
+        var nsz = npFp * state.cellPx;
+        ctx.save();
+        ctx.globalAlpha = 0.78;
+        var npImg = pendingNpcPlacement.avatar ? getAvatarImg(pendingNpcPlacement.avatar) : null;
+        if (npImg) {
+          ctx.drawImage(npImg, npx + 2, npy + 2, nsz - 4, nsz - 4);
+        } else {
+          ctx.fillStyle = (pendingNpcPlacement.color || '#facc15') + '66';
+          ctx.fillRect(npx + 2, npy + 2, nsz - 4, nsz - 4);
+        }
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 2.5 / cam.zoom;
+        ctx.setLineDash([5 / cam.zoom, 3 / cam.zoom]);
+        ctx.strokeRect(npx + 2, npy + 2, nsz - 4, nsz - 4);
+        ctx.setLineDash([]);
+        ctx.restore();
       }
 
       // 4. Retângulo de calibração 3×3
@@ -1341,6 +1405,42 @@
         return;
       }
 
+      // Posicionar Token NPC clicando no local desejado do mapa
+      if (isGM && tool === 'placeNpc' && pendingNpcPlacement) {
+        ev.preventDefault();
+        var pg = worldToGrid(w.x, w.y);
+        var pfp = pendingNpcPlacement.footprint || 1;
+        var pxCell = Math.max(0, Math.min(state.cols - pfp, Math.floor(pg.x)));
+        var pyCell = Math.max(0, Math.min(state.rows - pfp, Math.floor(pg.y)));
+        var npcId = 'npc:' + Date.now() + '_' + Math.random().toString(36).slice(2, 5);
+        var newTok = {
+          id: npcId,
+          kind: 'npc',
+          refId: npcId,
+          name: pendingNpcPlacement.name || 'NPC',
+          x: pxCell,
+          y: pyCell,
+          footprint: pfp,
+          equipe: 'neutro',
+          moveLeft: 6,
+          moveMax: 6,
+          hidden: false,
+          color: pendingNpcPlacement.color || '#facc15'
+        };
+        if (pendingNpcPlacement.avatar) newTok.avatar = pendingNpcPlacement.avatar;
+        if (!state.tokens) state.tokens = {};
+        state.tokens[npcId] = newTok;
+        selectedTokenId = npcId;
+        gmUndoStack.push({ kind: 'tokenAdd', id: npcId });
+        if (mapRef) mapRef.child('tokens/' + npcId).set(newTok);
+        pendingNpcPlacement = null;
+        setTool('select');
+        renderTokenSideList();
+        draw();
+        toast('📍 Token <strong>' + newTok.name + '</strong> colocado! (<b>Ctrl+Z</b> desfaz · <b>Delete</b> remove selecionado)');
+        return;
+      }
+
       // Ferramentas de Parede / Porta / Apagar (Mestre)
       if (isGM && (tool === 'wall' || tool === 'door')) {
         ev.preventDefault();
@@ -1350,13 +1450,15 @@
         } else {
           if (Math.hypot(pt.x - wallDraft.startX, pt.y - wallDraft.startY) >= 6) {
             if (!Array.isArray(state.walls)) state.walls = [];
+            var newWId = 'w_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5);
             state.walls.push({
-              id: 'w_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+              id: newWId,
               x1: wallDraft.startX, y1: wallDraft.startY,
               x2: pt.x, y2: pt.y,
               type: tool === 'door' ? 'door' : 'wall',
               open: false
             });
+            gmUndoStack.push({ kind: 'wallAdd', id: newWId });
             pushWallsToFirebase();
             if (tool === 'door') {
               wallDraft = null;
@@ -1472,7 +1574,7 @@
     });
 
     window.addEventListener('mousemove', function (ev) {
-      if (!draggingPan && !draggingToken && !calibRect && !targeting && !wallDraft) return;
+      if (!draggingPan && !draggingToken && !calibRect && !targeting && !wallDraft && !pendingNpcPlacement) return;
       var rect = canvas.getBoundingClientRect();
       var sx = ev.clientX - rect.left;
       var sy = ev.clientY - rect.top;
@@ -1485,6 +1587,14 @@
       }
 
       var w = screenToWorld(sx, sy);
+      if (pendingNpcPlacement && tool === 'placeNpc' && !draggingToken) {
+        var ng = worldToGrid(w.x, w.y);
+        var nfp = pendingNpcPlacement.footprint || 1;
+        pendingNpcPlacement.previewX = Math.max(0, Math.min(state.cols - nfp, Math.floor(ng.x)));
+        pendingNpcPlacement.previewY = Math.max(0, Math.min(state.rows - nfp, Math.floor(ng.y)));
+        draw();
+        return;
+      }
       if (wallDraft && !draggingToken) {
         var wp = snapWallPoint(w.x, w.y, ev.shiftKey);
         wallDraft.curX = wp.x;
@@ -1629,17 +1739,50 @@
       if (ev.code === 'Space' && container.classList.contains('active') && document.activeElement.tagName !== 'INPUT') {
         spaceDown = true;
       }
-      if (ev.key === 'Escape' && (tool === 'calibrate3x3' || tool === 'wall' || tool === 'door' || tool === 'eraseWall')) {
+      if (ev.key === 'Escape' && (tool === 'calibrate3x3' || tool === 'wall' || tool === 'door' || tool === 'eraseWall' || tool === 'placeNpc')) {
         if (wallDraft) { wallDraft = null; draw(); }
-        else setTool('select');
+        else { pendingNpcPlacement = null; setTool('select'); }
       }
-      if (isGM && (ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'z' && container.classList.contains('active') && document.activeElement.tagName !== 'INPUT') {
-        if (Array.isArray(state.walls) && state.walls.length > 0 && (tool === 'wall' || tool === 'door' || tool === 'eraseWall')) {
+      // Tecla Delete remove o token selecionado (Mestre)
+      if (isGM && ev.key === 'Delete' && selectedTokenId && container.classList.contains('active')) {
+        var aeDel = document.activeElement;
+        var inInputDel = aeDel && (aeDel.tagName === 'INPUT' || aeDel.tagName === 'TEXTAREA' || aeDel.tagName === 'SELECT' || aeDel.isContentEditable);
+        if (!inInputDel && state.tokens && state.tokens[selectedTokenId]) {
           ev.preventDefault();
-          state.walls.pop();
-          pushWallsToFirebase();
+          var delName = state.tokens[selectedTokenId].name || 'Token';
+          var delTid = selectedTokenId;
+          delete state.tokens[delTid];
+          selectedTokenId = null;
+          if (mapRef) mapRef.child('tokens/' + delTid).remove();
+          renderTokenSideList();
           draw();
-          toast('↩️ Última parede/porta desfeita.');
+          toast('🗑️ Token <strong>' + delName + '</strong> removido do mapa.');
+          return;
+        }
+      }
+      // Ctrl+Z desfaz último token adicionado/colado ou última parede/porta
+      if (isGM && (ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'z' && container.classList.contains('active')) {
+        var aeZ = document.activeElement;
+        var inInputZ = aeZ && (aeZ.tagName === 'INPUT' || aeZ.tagName === 'TEXTAREA' || aeZ.isContentEditable);
+        if (!inInputZ && gmUndoStack.length > 0) {
+          ev.preventDefault();
+          var lastAct = gmUndoStack.pop();
+          if (lastAct.kind === 'tokenAdd' && state.tokens && state.tokens[lastAct.id]) {
+            var uName = state.tokens[lastAct.id].name || 'Token';
+            delete state.tokens[lastAct.id];
+            if (selectedTokenId === lastAct.id) selectedTokenId = null;
+            if (mapRef) mapRef.child('tokens/' + lastAct.id).remove();
+            renderTokenSideList();
+            draw();
+            toast('↩️ Token <strong>' + uName + '</strong> desfeito.');
+          } else if (lastAct.kind === 'wallAdd' && Array.isArray(state.walls)) {
+            var wIdx = state.walls.findIndex(function (x) { return x && x.id === lastAct.id; });
+            if (wIdx >= 0) state.walls.splice(wIdx, 1);
+            else if (state.walls.length) state.walls.pop();
+            pushWallsToFirebase();
+            draw();
+            toast('↩️ Última parede/porta desfeita.');
+          }
         }
       }
       if (ev.key === 'Escape' && targeting) {
@@ -1903,6 +2046,53 @@
       });
 
       bind('#vtt-sync-tokens-btn', 'click', syncTokensFromEncounter);
+
+      function startPlaceNpcFlow(avatarDataUrl) {
+        var rawName = prompt('Nome do Token/NPC (dica: termine com "2x2" ou "3x3" para mudar tamanho):', 'NPC');
+        if (rawName === null) return;
+        var clean = rawName.trim() || 'NPC';
+        var fp = 1;
+        var szM = clean.match(/\b([1-4])\s*[x×]\s*[1-4]\b/i);
+        if (szM) {
+          fp = Math.max(1, Math.min(4, parseInt(szM[1], 10) || 1));
+          clean = clean.replace(szM[0], '').trim() || 'NPC';
+        }
+        pendingNpcPlacement = {
+          name: clean,
+          avatar: avatarDataUrl || '',
+          footprint: fp,
+          color: '#facc15',
+          previewX: null,
+          previewY: null
+        };
+        setTool('placeNpc');
+        toast('📍 Agora <strong>clique no mapa</strong> onde deseja colocar <strong>' + clean + '</strong>.');
+      }
+
+      bind('#vtt-add-npc-btn', 'click', function () {
+        startPlaceNpcFlow('');
+      });
+
+      // Ctrl+V no Mapa Tático do Mestre: cola qualquer imagem da área de transferência como token leve (128x128 WebP)
+      window.addEventListener('paste', function (ev) {
+        if (!container.classList.contains('active')) return;
+        var ae = document.activeElement;
+        if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable)) return;
+        var items = (ev.clipboardData && ev.clipboardData.items) || [];
+        var imgFile = null;
+        for (var i = 0; i < items.length; i++) {
+          if (items[i] && items[i].type && items[i].type.indexOf('image/') === 0) {
+            imgFile = items[i].getAsFile();
+            break;
+          }
+        }
+        if (!imgFile) return;
+        ev.preventDefault();
+        compressTokenAvatar(imgFile, function (err, dataUrl) {
+          if (err) { toast('❌ ' + err.message); return; }
+          startPlaceNpcFlow(dataUrl);
+        });
+      });
 
       bind('#vtt-reset-move-btn', 'click', function () {
         Object.keys(state.tokens || {}).forEach(function (k) {
