@@ -1486,6 +1486,39 @@
         cart: [] // array of shop items
       };
 
+      // ── AUDIO (MESMOS SONS DO GRIMÓRIO DO LIVRO BASE) ────────────────────
+      function getCreatorMasterVol() {
+        try {
+          if (localStorage.getItem('rpg_master_muted') === 'true') return 0;
+          const v = parseFloat(localStorage.getItem('rpg_master_volume'));
+          if (!isNaN(v)) return Math.max(0, Math.min(1, v));
+        } catch (_) {}
+        return 0.55;
+      }
+
+      function playAudioSafe(paths, volume) {
+        const master = getCreatorMasterVol();
+        if (master <= 0) return;
+        const list = Array.isArray(paths) ? paths : [paths];
+        for (const p of list) {
+          try {
+            const snd = new Audio(p);
+            snd.volume = Math.max(0, Math.min(1, (volume || 0.45) * master));
+            const prom = snd.play();
+            if (prom !== undefined) prom.catch(() => {});
+          } catch (_) {}
+          break;
+        }
+      }
+
+      function playSelectSound() {
+        playAudioSafe(['sons/confirm sound 1.mp3', 'confirm sound 1.mp3'], 0.45);
+      }
+
+      function playConfirmSound() {
+        playAudioSafe(['sons/confirm sound 2.mp3', 'confirm sound 2.mp3'], 0.5);
+      }
+
       // ── COLOR / FIREFLIES CANVAS ─────────────────────────────────────────
       let targetRGB = [232, 184, 75];
       let currentRGB = [232, 184, 75];
@@ -1612,6 +1645,8 @@
           }
           return;
         }
+        if (n > wizard.step) playConfirmSound();
+        else if (n < wizard.step) playSelectSound();
         wizard.step = n;
         if (n > wizard.maxReached) wizard.maxReached = n;
 
@@ -1692,6 +1727,7 @@
 
       window.jumpCarousel = function (idx) {
         wizard.carouselIdx = (idx + DATA.archetypes.length) % DATA.archetypes.length;
+        playSelectSound();
         renderCarousel();
       };
 
@@ -1700,6 +1736,7 @@
           wizard.archId = archId;
           wizard.passiveIdx = null;
         }
+        playConfirmSound();
         renderCarousel();
         renderPassives();
         const rev = document.getElementById('passive-reveal-container');
@@ -1743,6 +1780,7 @@
 
       window.pickPassive = function (i) {
         wizard.passiveIdx = i;
+        playSelectSound();
         renderPassives();
       };
 
@@ -1845,25 +1883,27 @@
         document.getElementById('btn-step2-next').disabled = !wizard.raceId || !extraReady;
       }
 
-      window.setRaceFilter = function (g) { wizard.raceFilter = g; renderRaces(); };
+      window.setRaceFilter = function (g) { wizard.raceFilter = g; playSelectSound(); renderRaces(); };
       window.pickRace = function (id) {
         if (wizard.raceId !== id) {
           wizard.raceId = id;
           wizard.raceElementIdx = null;
           wizard.ossianMemorySkill = null;
         }
+        playSelectSound();
         renderRaces();
         const extraBox = document.getElementById('race-extra-container');
         if (extraBox && extraBox.style.display !== 'none') {
           extraBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         }
       };
-      window.pickRaceElement = function (i) { wizard.raceElementIdx = i; renderRaces(); };
+      window.pickRaceElement = function (i) { wizard.raceElementIdx = i; playSelectSound(); renderRaces(); };
       window.pickOssianSkill = function (id) {
         for (const a of DATA.archetypes) {
           const sk = a.baseSkills.find(s => s.id === id);
           if (sk) { wizard.ossianMemorySkill = sk; break; }
         }
+        playSelectSound();
         renderRaces();
       };
 
@@ -1899,6 +1939,7 @@
         }
         wizard.assigned[targetKey] = orbObj;
         wizard.selectedOrbId = null;
+        playSelectSound();
         renderAttributes();
       }
 
@@ -1909,6 +1950,7 @@
         wizard.pool.push(orb);
         wizard.pool.sort((a, b) => b.val - a.val);
         wizard.selectedOrbId = null;
+        playSelectSound();
         renderAttributes();
       }
 
@@ -1916,6 +1958,7 @@
         wizard.pool = DATA.attrPool.map((val, idx) => ({ id: 'orb-' + idx, val }));
         ATTR_META.forEach(a => { wizard.assigned[a.key] = null; wizard.bonus[a.key] = 0; });
         wizard.selectedOrbId = null;
+        playSelectSound();
         renderAttributes();
       };
 
@@ -1924,11 +1967,13 @@
         if (delta > 0 && used >= DATA.extraAttrPoints) return;
         if (delta < 0 && wizard.bonus[key] <= 0) return;
         wizard.bonus[key] += delta;
+        playSelectSound();
         renderAttributes();
       };
 
       window.clickOrb = function (orbId) {
         wizard.selectedOrbId = (wizard.selectedOrbId === orbId) ? null : orbId;
+        playSelectSound();
         renderAttributes();
       };
 
@@ -2056,6 +2101,7 @@
         const idx = wizard.pericias.indexOf(id);
         if (idx >= 0) {
           wizard.pericias.splice(idx, 1);
+          playSelectSound();
         } else {
           if (wizard.pericias.length >= DATA.periciaLimit) {
             const b = document.getElementById('pericias-counter-banner');
@@ -2064,6 +2110,7 @@
             return;
           }
           wizard.pericias.push(id);
+          playSelectSound();
         }
         renderPericias();
       };
@@ -2071,6 +2118,7 @@
       // ── STEP 5: MAGIAS & TÉCNICAS ────────────────────────────────────────
       window.setSpellTab = function (tab) {
         wizard.spellTab = tab;
+        playSelectSound();
         renderSpellStep();
       };
 
@@ -2078,6 +2126,7 @@
         const idx = wizard.pickedSkills.findIndex(x => x.kind === kind && x.id === id);
         if (idx >= 0) {
           wizard.pickedSkills.splice(idx, 1);
+          playSelectSound();
         } else {
           const limit = getSpellLimit();
           if (wizard.pickedSkills.length >= limit) {
@@ -2088,7 +2137,10 @@
           }
           const src = kind === 'magia' ? DATA.spells : DATA.techniques;
           const item = src.find(x => x.id === id);
-          if (item) wizard.pickedSkills.push(item);
+          if (item) {
+            wizard.pickedSkills.push(item);
+            playSelectSound();
+          }
         }
         renderSpellStep();
       };
@@ -2145,6 +2197,7 @@
       // ── STEP 6: PANTHEON ─────────────────────────────────────────────────
       window.chooseDeity = function (id) {
         wizard.deityId = id;
+        playSelectSound();
         renderDeities();
       };
 
@@ -2167,19 +2220,21 @@
         { id: 'especiais', label: '✨ Especiais' }
       ];
 
-      window.setShopCat = function (c) { wizard.shopCat = c; renderShop(); };
+      window.setShopCat = function (c) { wizard.shopCat = c; playSelectSound(); renderShop(); };
 
       window.buyShopItem = function (id) {
         const it = DATA.shopItems.find(x => x.id === id);
         if (!it || it.price > wizard.goldLeft) return;
         wizard.goldLeft = Math.round((wizard.goldLeft - it.price) * 100) / 100;
         wizard.cart.push(it);
+        playConfirmSound();
         renderShop();
       };
 
       window.removeCartIdx = function (idx) {
         const it = wizard.cart.splice(idx, 1)[0];
         if (it) wizard.goldLeft = Math.round((wizard.goldLeft + it.price) * 100) / 100;
+        playSelectSound();
         renderShop();
       };
 
@@ -2465,6 +2520,7 @@
         }
 
         // Celebratory transition -> redirect to Ficha final.html
+        playConfirmSound();
         const ov = document.getElementById('forge-overlay');
         document.getElementById('forge-title').textContent = charName.toUpperCase();
         document.getElementById('forge-sub').textContent = `${arch.icon} ${arch.name} · Personagem forjado! Abrindo sua ficha...`;
