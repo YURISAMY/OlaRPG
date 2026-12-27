@@ -6218,7 +6218,24 @@
           let efsAplicados = [];
           if (res.hit) {
             danoTotalCausado += res.dmg;
-            if (ctx.hasSecSave && ctx.efeitosAtivos.length) {
+            if (ctx.hasSecSave && ctx.efeitosAtivos.length && p && playersRef) {
+              const svNonce = 'psv_' + Date.now() + '_' + idx + '_' + Math.random().toString(36).slice(2, 6);
+              playersRef.child(g.targetId).child('pendingSave').set({
+                nonce: svNonce,
+                actorName: actorName,
+                monsterId: m.id,
+                skillName: skill.name,
+                saveAttr: ctx.secSaveAttr,
+                cd: ctx.secSaveCd,
+                passouRegra: 'anula',
+                danoBase: 0,
+                danoText: '',
+                efeitos: ctx.efeitosAtivos,
+                rouboVida: null,
+                ts: Date.now()
+              });
+              secTxt = ' · 🎯 <i>Aguardando teste de ' + _esc(ctx.secSaveAttr) + ' (CD ' + ctx.secSaveCd + ') de ' + _esc(alvoNome) + '...</i>';
+            } else if (ctx.hasSecSave && ctx.efeitosAtivos.length) {
               const pMod = (p && p.attrs && p.attrs[ctx.secSaveAttr] !== undefined) ? (parseInt(p.attrs[ctx.secSaveAttr], 10) || 0) : 0;
               const sv = E.resolveSaveAlvo({ mod: pMod, cd: ctx.secSaveCd, dano: 0, regra: 'anula' });
               secTxt = ' · Save ' + ctx.secSaveAttr + ' ' + sv.d20 + (pMod >= 0 ? '+' : '') + pMod + '=<b>' + sv.total + '</b> vs CD ' + ctx.secSaveCd + ': ' + (sv.passou ? 'passou' : '<b>falhou</b>');
@@ -6269,38 +6286,35 @@
             ' — Teste ' + _esc(ctx.primSaveAttr) + ' CD ' + ctx.primSaveCd + (dmgRoll ? ' · Dano base: <b>' + baseDmg + '</b> (' + _esc(dmgRoll.text) + ')' : ''));
           toastResumo.push(skill.name + (dmgRoll ? ': ' + baseDmg + ' dano' : ''));
         } else {
+          const nomesAguardando = [];
           ctx.selectedIds.forEach((pid, idx) => {
             const p = sessionPlayers[pid];
             if (!p) return;
             const alvoNome = p.name || 'Jogador';
-            const pMod = (p.attrs && p.attrs[ctx.primSaveAttr] !== undefined) ? (parseInt(p.attrs[ctx.primSaveAttr], 10) || 0) : 0;
-            const r = E.resolveSaveAlvo({ mod: pMod, cd: ctx.primSaveCd, dano: baseDmg, regra: ctx.primSavePassou });
-            const efsAplicados = !r.passou ? ctx.efeitosAtivos : [];
-            const ap = _aplicarResultadoNoJogador(pid, r.dano, efsAplicados, actorName, skill.name);
-            danoTotalCausado += r.dano;
-            const efsNames = efsAplicados.map(e => e.texto + (e.duracao ? ' (' + e.duracao + 't)' : ''));
-            addBattleLog(actorName, 'usou <span class="log-skill-name">' + _esc(skill.name) + '</span> em <span class="log-skill-name">' + _esc(alvoNome) + '</span>' + (idx === 0 && costStr ? ' ' + costStr : '') +
-              ' — ' + _esc(ctx.primSaveAttr) + ' ' + r.d20 + (pMod >= 0 ? '+' : '') + pMod + ' = <b>' + r.total + '</b> vs CD ' + ctx.primSaveCd + ': ' +
-              (r.passou ? 'passou' : '<b>falhou</b>') +
-              (baseDmg ? ' · <b>' + r.dano + '</b> de dano' + (dmgRoll && idx === 0 ? ' (' + _esc(dmgRoll.text) + ')' : '') + ' · HP ' + ap.novoHp + '/' + ap.hpMax + (ap.golpePesado ? ' 🩸' : '') : '') +
-              (efsNames.length ? ' · ✨ <i>' + efsNames.map(_esc).join(', ') + '</i>' : ''));
-            batchResults.push({ target: alvoNome, targetId: pid, passou: r.passou, dmg: r.dano, efs: efsNames });
-            toastResumo.push(alvoNome + ': ' + (r.passou ? 'passou' : 'falhou') + (r.dano ? ' (-' + r.dano + ')' : ''));
+            nomesAguardando.push(alvoNome);
+            if (playersRef) {
+              const svNonce = 'psv_' + Date.now() + '_' + idx + '_' + Math.random().toString(36).slice(2, 6);
+              playersRef.child(pid).child('pendingSave').set({
+                nonce: svNonce,
+                actorName: actorName,
+                monsterId: m.id,
+                skillName: skill.name,
+                saveAttr: ctx.primSaveAttr,
+                cd: ctx.primSaveCd,
+                passouRegra: ctx.primSavePassou || 'metade',
+                danoBase: baseDmg,
+                danoText: dmgRoll ? dmgRoll.text : '',
+                efeitos: ctx.efeitosAtivos || [],
+                rouboVida: ctx.rouboVidaAtivo ? ctx.rouboVidaTipo : null,
+                ts: Date.now()
+              });
+            }
           });
-
-          if (syncDb && currentSessionCode && batchResults.length) {
-            const cRef = syncDb.ref('sessions/' + currentSessionCode + '/combatFeed');
-            const feedKey = 'msv_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
-            cRef.child(feedKey).set({
-              type: 'save_batch',
-              fromMonster: true,
-              attackerId: m.id,
-              actor: actorName,
-              skillName: skill.name,
-              results: batchResults,
-              ts: Date.now()
-            });
-            pruneLog(cRef, 40);
+          if (nomesAguardando.length) {
+            addBattleLog(actorName, 'usou <span class="log-skill-name">' + _esc(skill.name) + '</span>' + (costStr ? ' ' + costStr : '') +
+              ' — 🎯 <b>Aguardando teste de ' + _esc(ctx.primSaveAttr) + ' (CD ' + ctx.primSaveCd + ')</b> de: ' + nomesAguardando.map(_esc).join(', ') +
+              (dmgRoll ? ' · Dano base: <b>' + baseDmg + '</b> (' + _esc(dmgRoll.text) + ')' : ''));
+            toastResumo.push('🎯 Teste ' + ctx.primSaveAttr + ' CD ' + ctx.primSaveCd + ' enviado para ' + nomesAguardando.join(', '));
           }
         }
       } else if (ctx.modo === 'automatico') {
@@ -7128,6 +7142,85 @@
       });
     }
 
+    const _saveRespHandled = {};
+    function processarSaveResps() {
+      if (!playersRef) return;
+      const now = Date.now();
+      Object.entries(sessionPlayers || {}).forEach(([pid, p]) => {
+        if (!p || !p.saveResp || !p.saveResp.nonce) return;
+        const sr = p.saveResp;
+        if (_saveRespHandled[sr.nonce]) return;
+        _saveRespHandled[sr.nonce] = true;
+        playersRef.child(pid).child('saveResp').remove().catch(() => {});
+        if (sr.ts && (now - sr.ts) > 120000) return;
+
+        const alvoNome = p.name || 'Jogador';
+        const passou = !!sr.passou;
+        const regra = sr.passouRegra || 'metade';
+        const baseDmg = Math.max(0, parseInt(sr.danoBase, 10) || 0);
+        let dmgFinal = 0;
+        if (baseDmg > 0) {
+          if (!passou) dmgFinal = baseDmg;
+          else if (regra === 'metade') dmgFinal = Math.floor(baseDmg / 2);
+          else if (regra === 'anula') dmgFinal = 0;
+          else dmgFinal = baseDmg;
+        }
+        let extraTxt = '';
+        if (dmgFinal > 0 && _isDanoEletrico((sr.skillName || '') + ' ' + (sr.danoText || '')) && _alvoEstaMolhado(p.buffs)) {
+          const wb = _rolarBonusMolhado();
+          dmgFinal += wb.total;
+          extraTxt += ' · 💧⚡ +' + wb.total + ' elétrico (Molhado)';
+        }
+        if (dmgFinal > 0) {
+          const rDef = _aplicarDefesaRacialJogador(p, dmgFinal, (sr.skillName || '') + ' ' + (sr.danoText || ''));
+          dmgFinal = rDef.dmg;
+          if (rDef.note) extraTxt += rDef.note;
+          if (rDef.stGain > 0) {
+            const cSt = parseInt(p.stCur, 10) || 0, mSt = parseInt(p.stMax, 10) || 0;
+            playersRef.child(pid).update({ stCur: mSt > 0 ? Math.min(mSt, cSt + rDef.stGain) : (cSt + rDef.stGain) });
+          }
+        }
+        const efsAplicados = (!passou && Array.isArray(sr.efeitos)) ? sr.efeitos : [];
+        const ap = _aplicarResultadoNoJogador(pid, dmgFinal, efsAplicados, sr.actorName || 'Inimigo', sr.skillName || 'Habilidade');
+        const efsNames = efsAplicados.map(e => e.texto + (e.duracao ? ' (' + e.duracao + 't)' : ''));
+
+        // Roubo de vida do monstro se aplicável
+        if (sr.rouboVida && dmgFinal > 0 && sr.monsterId) {
+          const mm = battleMonsters.find(x => x && String(x.id) === String(sr.monsterId));
+          if (mm) {
+            const curaM = sr.rouboVida === 'total' ? dmgFinal : Math.floor(dmgFinal / 2);
+            if (curaM > 0) {
+              mm.hp = Math.min(mm.maxHp || mm.hp, (mm.hp || 0) + curaM);
+              extraTxt += ' · 🩸 +' + curaM + ' HP (' + _esc(mm.displayName || mm.name) + ')';
+              saveBattleState(); renderBattle();
+            }
+          }
+        }
+
+        const modVal = parseInt(sr.mod, 10) || 0;
+        const empTxt = sr.empBonus ? (' +' + sr.empBonus + ' Empenho') : '';
+        addBattleLog(sr.actorName || '🎯', '<span class="log-skill-name">' + _esc(alvoNome) + '</span> rolou <b>' + _esc(sr.saveAttr || 'Save') + '</b> contra <span class="log-skill-name">' + _esc(sr.skillName || 'Habilidade') + '</span> — d20 ' + (sr.d20 || '?') + (modVal >= 0 ? '+' : '') + modVal + empTxt + ' = <b>' + sr.total + '</b> vs CD ' + sr.cd + ': ' +
+          (passou ? '<span style="color:#4ade80;font-weight:700;">PASSOU</span>' : '<span style="color:#f87171;font-weight:700;">FALHOU</span>') +
+          (baseDmg > 0 ? (' · <b>' + dmgFinal + '</b> de dano' + extraTxt + ' · HP ' + ap.novoHp + '/' + ap.hpMax + (ap.golpePesado ? ' 🩸' : '')) : extraTxt) +
+          (efsNames.length ? ' · ✨ <i>' + efsNames.map(_esc).join(', ') + '</i>' : ''));
+
+        if (syncDb && currentSessionCode) {
+          const cRef = syncDb.ref('sessions/' + currentSessionCode + '/combatFeed');
+          const feedKey = 'msvr_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+          cRef.child(feedKey).set({
+            type: 'save_batch',
+            fromMonster: true,
+            attackerId: sr.monsterId || '',
+            actor: sr.actorName || 'Inimigo',
+            skillName: sr.skillName || 'Habilidade',
+            results: [{ target: alvoNome, targetId: pid, passou: passou, dmg: dmgFinal, efs: efsNames }],
+            ts: Date.now()
+          });
+          pruneLog(cRef, 40);
+        }
+      });
+    }
+
     const _passTurnHandled = {};
     function processarPassarTurno() {
       if (!playersRef) return;
@@ -7579,6 +7672,7 @@
         processarAtaques();
         processarVoidEchoes();
         processarPassarTurno();
+        processarSaveResps();
         if (window.shieldTensionCtrl) window.shieldTensionCtrl.refreshPlayers();
         processarConjuracoes();
         renderPlayers();

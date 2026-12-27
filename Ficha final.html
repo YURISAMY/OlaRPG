@@ -14261,6 +14261,136 @@
       };
     }
 
+    let _handledSaveNonces = {};
+    let pendingSaveRef = null;
+    function abrirModalTesteSave(ps) {
+      if (!ps || !ps.nonce || _handledSaveNonces[ps.nonce]) return;
+      _handledSaveNonces[ps.nonce] = true;
+      const old = document.getElementById('save-prompt-modal');
+      if (old) old.remove();
+
+      const attrUpper = String(ps.saveAttr || 'CON').toUpperCase();
+      const attrKey = attrUpper.toLowerCase();
+      const attrNames = { for: 'Força', des: 'Destreza', con: 'Constituição', int: 'Inteligência', sab: 'Sabedoria', car: 'Carisma' };
+      const attrLabel = attrNames[attrKey] || attrUpper;
+      const attrMod = getModValue(attrKey);
+      const isProf = Array.isArray(state.profAttrs) && state.profAttrs.includes(attrKey);
+      const profVal = isProf ? getProfBonus(state.level || 1) : 0;
+      const totalMod = attrMod + profVal;
+      const empIdx = acharBuffEmpenho();
+      const hasEmp = empIdx >= 0;
+      const empDie = hasEmp && state.buffs[empIdx] && typeof state.buffs[empIdx].valor === 'string' && /^\d*d\d+$/i.test(state.buffs[empIdx].valor.trim())
+        ? state.buffs[empIdx].valor.trim() : '1d4';
+
+      const regraTxt = ps.danoBase > 0
+        ? (ps.passouRegra === 'metade' ? 'Passar: metade do dano (' + Math.floor(ps.danoBase / 2) + ') · Falhar: ' + ps.danoBase + ' dano'
+          : (ps.passouRegra === 'anula' ? 'Passar: anula o dano · Falhar: ' + ps.danoBase + ' dano' : 'Dano: ' + ps.danoBase))
+        : (Array.isArray(ps.efeitos) && ps.efeitos.length ? ('Falhar aplica: ' + ps.efeitos.map(e => e.texto).join(', ')) : 'Resistir ao efeito');
+
+      const bg = document.createElement('div');
+      bg.id = 'save-prompt-modal';
+      bg.className = 'rnd-back';
+      bg.innerHTML =
+        '<div class="rnd-box" style="width:min(440px,100%);text-align:center;border-color:#f59e0b;box-shadow:0 0 36px rgba(245,158,11,0.35);" role="dialog" aria-modal="true">' +
+          '<div class="rnd-head" style="justify-content:center;">' +
+            '<span class="rnd-title" style="color:#fde68a;">🎯 Jogar Teste contra "' + _lxEscape(ps.skillName || 'Habilidade') + '"</span>' +
+          '</div>' +
+          '<div style="font-size:13px;color:rgba(245,234,214,0.72);margin-bottom:10px;">👹 <strong>' + _lxEscape(ps.actorName || 'Inimigo') + '</strong></div>' +
+          '<div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-bottom:12px;">' +
+            '<span style="padding:4px 10px;border-radius:999px;background:rgba(56,189,248,0.16);border:1px solid rgba(56,189,248,0.45);color:#bae6fd;font-family:\'Share Tech Mono\',monospace;font-size:12px;">Teste: ' + _lxEscape(attrLabel) + ' (' + attrUpper + ')</span>' +
+            '<span style="padding:4px 10px;border-radius:999px;background:rgba(245,158,11,0.18);border:1px solid rgba(245,158,11,0.55);color:#fde68a;font-family:\'Share Tech Mono\',monospace;font-size:12px;">CD ' + (ps.cd || 12) + '</span>' +
+          '</div>' +
+          '<div style="background:rgba(0,0,0,0.42);border:1px solid rgba(255,255,255,0.1);border-radius:8px;padding:10px 12px;margin-bottom:12px;font-size:13px;color:#eadbc0;text-align:left;">' +
+            '<div>• Modificador de ' + _lxEscape(attrLabel) + ': <strong style="color:#7dd3fc;">' + (attrMod >= 0 ? '+' : '') + attrMod + '</strong></div>' +
+            (isProf ? ('<div>• Proficiência em ' + _lxEscape(attrLabel) + ': <strong style="color:#fde68a;">+' + profVal + '</strong></div>') : '') +
+            '<div style="margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,0.08);font-size:12px;color:rgba(245,234,214,0.7);">' + _lxEscape(regraTxt) + '</div>' +
+          '</div>' +
+          (hasEmp ? (
+            '<label style="display:inline-flex;align-items:center;gap:8px;margin-bottom:14px;padding:7px 12px;border-radius:8px;background:rgba(168,85,247,0.16);border:1px solid rgba(192,132,252,0.5);color:#f3e8ff;font-size:13px;cursor:pointer;">' +
+              '<input type="checkbox" id="sv-use-emp"> <span>✨ Consumir <strong>Empenho (+' + empDie + ')</strong> neste teste</span>' +
+            '</label>'
+          ) : '') +
+          '<div class="rnd-actions" style="justify-content:center;">' +
+            '<button type="button" class="rnd-ok" id="sv-roll-btn" style="padding:10px 22px;font-size:14px;">🎲 Rolar d20 (' + (totalMod >= 0 ? '+' : '') + totalMod + ' vs CD ' + (ps.cd || 12) + ')</button>' +
+          '</div>' +
+        '</div>';
+
+      document.body.appendChild(bg);
+      try { playAudio('sons/alerta.mp3', 0.45); } catch (_) {}
+
+      bg.querySelector('#sv-roll-btn').onclick = () => {
+        const useEmp = !!(bg.querySelector('#sv-use-emp') && bg.querySelector('#sv-use-emp').checked);
+        bg.remove();
+
+        let empBonus = 0;
+        if (useEmp) {
+          const curIdx = acharBuffEmpenho();
+          if (curIdx >= 0) {
+            state.buffs.splice(curIdx, 1);
+            renderBuffs();
+            save();
+          }
+          empBonus = 1 + Math.floor(Math.random() * 4);
+          if (window.OlaEngine) {
+            try { empBonus = window.OlaEngine.roll(window.OlaEngine.parseExpr(empDie)).total; } catch (_) {}
+          }
+        }
+
+        const d20 = 1 + Math.floor(Math.random() * 20);
+        const modFinal = totalMod + empBonus;
+        const total = d20 + modFinal;
+        const cdVal = parseInt(ps.cd, 10) || 12;
+        const passou = (d20 === 20) || (d20 !== 1 && total >= cdVal);
+
+        const parts = [{ label: 'Rolagem natural do d20', val: d20, isDie: true }];
+        if (attrMod !== 0) parts.push({ label: 'Modificador de ' + attrLabel + ' (' + attrUpper + ')', val: attrMod });
+        if (profVal > 0) parts.push({ label: 'Proficiência (' + attrUpper + ')', val: profVal });
+        if (empBonus > 0) parts.push({ label: 'Buff Empenho (' + empDie + ')', val: empBonus });
+
+        const resTag = passou ? '✅ PASSOU (vs CD ' + cdVal + ')' : '❌ FALHOU (vs CD ' + cdVal + ')';
+        const labelAnim = 'Teste ' + attrUpper + ' · ' + (ps.skillName || 'Habilidade') + ' · ' + resTag;
+
+        if (window.OlaDiceFX && typeof window.OlaDiceFX.play === 'function') {
+          window.OlaDiceFX.play({
+            value: d20,
+            actor: (state.char && state.char.name) || 'Você',
+            label: labelAnim,
+            mod: modFinal,
+            parts: parts
+          });
+        }
+        const sumBreakdown = 'd20 [' + d20 + ']' +
+          (attrMod !== 0 ? (' ' + (attrMod > 0 ? '+' : '') + attrMod + ' ' + attrUpper) : '') +
+          (profVal > 0 ? (' +' + profVal + ' Prof') : '') +
+          (empBonus > 0 ? (' +' + empBonus + ' Empenho') : '') +
+          ' = ' + total + ' vs CD ' + cdVal;
+        wpnToast((passou ? '✅ PASSOU! ' : '❌ FALHOU! ') + (ps.skillName || 'Teste') + ': ' + sumBreakdown);
+
+        if (syncRef) {
+          syncRef.child('pendingSave').remove().catch(() => {});
+          syncRef.child('saveResp').set({
+            nonce: ps.nonce,
+            actorName: ps.actorName || '',
+            monsterId: ps.monsterId || '',
+            skillName: ps.skillName || '',
+            saveAttr: attrUpper,
+            cd: cdVal,
+            passouRegra: ps.passouRegra || 'metade',
+            danoBase: ps.danoBase || 0,
+            danoText: ps.danoText || '',
+            efeitos: ps.efeitos || [],
+            rouboVida: ps.rouboVida || null,
+            d20: d20,
+            mod: totalMod,
+            empBonus: empBonus,
+            total: total,
+            passou: passou,
+            ts: Date.now()
+          }).catch(() => {});
+        }
+      };
+    }
+
     function executarTesteRapido(label, bonus) {
       fecharQuickTestPanel();
       perguntarUsarEmpenho(label, (emp) => {
@@ -17828,6 +17958,14 @@
       });
 
       // Escuta buffs enviados por outros jogadores ou pelo Mestre (suporta único ou lista em lote)
+      if (pendingSaveRef) pendingSaveRef.off();
+      pendingSaveRef = syncRef.child('pendingSave');
+      pendingSaveRef.on('value', (snap) => {
+        const ps = snap.val();
+        if (!ps || !ps.nonce) return;
+        if (ps.ts && (Date.now() - ps.ts) > 120000) return;
+        abrirModalTesteSave(ps);
+      });
       if (incomingBuffRef) incomingBuffRef.off();
       incomingBuffRef = syncRef.child('incomingBuff');
       const capturedBuffRef = incomingBuffRef;
