@@ -139,6 +139,42 @@
       display: flex;
       align-items: center;
       gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .bgm-control {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(var(--accent-rgb), 0.32);
+      background: rgba(255, 255, 255, 0.04);
+      transition: border-color 0.4s ease;
+    }
+    .bgm-toggle-btn {
+      background: none;
+      border: none;
+      color: var(--accent);
+      font-size: 14px;
+      line-height: 1;
+      cursor: pointer;
+      padding: 2px;
+      transition: transform 0.15s;
+    }
+    .bgm-toggle-btn:hover { transform: scale(1.15); }
+    .bgm-slider {
+      width: 78px;
+      accent-color: var(--accent);
+      cursor: pointer;
+      height: 4px;
+    }
+    .bgm-pct {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 10px;
+      color: var(--parchment-dim);
+      min-width: 28px;
+      text-align: right;
     }
 
     .nav-ghost-btn {
@@ -1241,6 +1277,11 @@
       </a>
       <nav class="step-rail" id="step-rail"></nav>
       <div class="topbar-links">
+        <div class="bgm-control" title="Volume da música do Criador">
+          <button type="button" class="bgm-toggle-btn" id="bgm-toggle-btn" aria-label="Pausar ou tocar música">🎵</button>
+          <input type="range" class="bgm-slider" id="bgm-vol-slider" min="0" max="100" step="1" value="35" aria-label="Volume da música" />
+          <span class="bgm-pct" id="bgm-vol-pct">35%</span>
+        </div>
         <a class="nav-ghost-btn" href="Livro base.html">📖 Livro Base</a>
         <a class="nav-ghost-btn" href="Ficha final.html">📜 Ficha</a>
       </div>
@@ -1517,6 +1558,95 @@
 
       function playConfirmSound() {
         playAudioSafe(['sons/confirm sound 2.mp3', 'confirm sound 2.mp3'], 0.5);
+      }
+
+      // ── MÚSICA DE FUNDO (sons/criar_personagem.mp3) ──────────────────────
+      const BGM_VOL_KEY = 'olarpg_creator_bgm_vol';
+      let bgmAudio = null;
+      let bgmUserPaused = false;
+      let bgmVol = 0.35;
+      try {
+        const saved = parseFloat(localStorage.getItem(BGM_VOL_KEY));
+        if (!isNaN(saved)) bgmVol = Math.max(0, Math.min(1, saved));
+      } catch (_) {}
+
+      function updateBgmUI() {
+        const btn = document.getElementById('bgm-toggle-btn');
+        const slider = document.getElementById('bgm-vol-slider');
+        const pct = document.getElementById('bgm-vol-pct');
+        const effectivePct = Math.round(bgmVol * 100);
+        if (slider && parseInt(slider.value, 10) !== effectivePct) slider.value = effectivePct;
+        if (pct) pct.textContent = effectivePct + '%';
+        if (btn) {
+          const isMutedOrPaused = bgmUserPaused || bgmVol <= 0 || (bgmAudio && bgmAudio.paused);
+          btn.textContent = isMutedOrPaused ? '🔇' : '🎵';
+          btn.title = isMutedOrPaused ? 'Tocar música' : 'Pausar música';
+        }
+      }
+
+      function tryStartBgm() {
+        if (!bgmAudio || bgmUserPaused || bgmVol <= 0) return;
+        bgmAudio.volume = bgmVol;
+        const p = bgmAudio.play();
+        if (p && typeof p.then === 'function') {
+          p.then(() => updateBgmUI()).catch(() => updateBgmUI());
+        } else {
+          updateBgmUI();
+        }
+      }
+
+      function initBgm() {
+        bgmAudio = new Audio('sons/criar_personagem.mp3');
+        bgmAudio.loop = true;
+        bgmAudio.volume = bgmVol;
+
+        const slider = document.getElementById('bgm-vol-slider');
+        const btn = document.getElementById('bgm-toggle-btn');
+
+        if (slider) {
+          slider.value = Math.round(bgmVol * 100);
+          slider.addEventListener('input', (e) => {
+            bgmVol = Math.max(0, Math.min(1, (parseInt(e.target.value, 10) || 0) / 100));
+            try { localStorage.setItem(BGM_VOL_KEY, String(bgmVol)); } catch (_) {}
+            if (bgmAudio) {
+              bgmAudio.volume = bgmVol;
+              if (bgmVol > 0 && bgmAudio.paused && !bgmUserPaused) tryStartBgm();
+              else if (bgmVol === 0 && !bgmAudio.paused) bgmAudio.pause();
+            }
+            updateBgmUI();
+          });
+        }
+
+        if (btn) {
+          btn.addEventListener('click', () => {
+            if (!bgmAudio) return;
+            if (bgmAudio.paused) {
+              bgmUserPaused = false;
+              if (bgmVol <= 0) {
+                bgmVol = 0.35;
+                try { localStorage.setItem(BGM_VOL_KEY, String(bgmVol)); } catch (_) {}
+              }
+              tryStartBgm();
+            } else {
+              bgmUserPaused = true;
+              bgmAudio.pause();
+              updateBgmUI();
+            }
+          });
+        }
+
+        // Tenta tocar ao abrir; se o navegador bloquear autoplay, inicia na 1ª interação
+        tryStartBgm();
+        const unlockOnGesture = () => {
+          if (bgmAudio && bgmAudio.paused && !bgmUserPaused && bgmVol > 0) tryStartBgm();
+          if (bgmAudio && !bgmAudio.paused) {
+            window.removeEventListener('pointerdown', unlockOnGesture);
+            window.removeEventListener('keydown', unlockOnGesture);
+          }
+        };
+        window.addEventListener('pointerdown', unlockOnGesture, { passive: true });
+        window.addEventListener('keydown', unlockOnGesture, { passive: true });
+        updateBgmUI();
       }
 
       // ── COLOR / FIREFLIES CANVAS ─────────────────────────────────────────
@@ -2521,6 +2651,13 @@
 
         // Celebratory transition -> redirect to Ficha final.html
         playConfirmSound();
+        if (bgmAudio && !bgmAudio.paused) {
+          const fadeStep = setInterval(() => {
+            if (!bgmAudio) { clearInterval(fadeStep); return; }
+            bgmAudio.volume = Math.max(0, bgmAudio.volume - 0.05);
+            if (bgmAudio.volume <= 0.01) { bgmAudio.pause(); clearInterval(fadeStep); }
+          }, 80);
+        }
         const ov = document.getElementById('forge-overlay');
         document.getElementById('forge-title').textContent = charName.toUpperCase();
         document.getElementById('forge-sub').textContent = `${arch.icon} ${arch.name} · Personagem forjado! Abrindo sua ficha...`;
@@ -2532,6 +2669,7 @@
 
       // ── INIT ─────────────────────────────────────────────────────────────
       initFireflies();
+      initBgm();
       renderStepRail();
       renderCarousel();
     })();
