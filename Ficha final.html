@@ -13468,7 +13468,7 @@
       if (dashBtn) {
         dashBtn.classList.toggle('used', extended);
         dashBtn.disabled = extended;
-        dashBtn.textContent = extended ? '💨 Mov. Dobrado' : '💨 Alongar Mov. (2🟡)';
+        dashBtn.textContent = extended ? '💨 Disparada Usada' : '💨 Disparada (2🟡)';
         dashBtn.title = 'Gasta 2🟡 de Stamina para dobrar seu movimento neste turno (+' + baseMove + ' blocos)';
       }
     }
@@ -13484,7 +13484,7 @@
       }
       const stInfo = typeof getCurAndMaxByResource === 'function' ? getCurAndMaxByResource('st') : { cur: parseFloat(document.getElementById('st-cur')?.value) || 0 };
       if ((stInfo.cur || 0) < 2) {
-        wpnToast('⚠️ Stamina insuficiente para alongar movimento (precisa de 2🟡).');
+        wpnToast('⚠️ Stamina insuficiente para Disparada (precisa de 2🟡).');
         return;
       }
       const res = window.fichaMapCtrl.extendMyMovement();
@@ -13502,9 +13502,9 @@
       save();
       syncPushState(true);
       if (typeof syncSendAction === 'function') {
-        syncSendAction('Alongar Movimento', 'Gastou 2🟡 para dobrar o movimento neste turno (+' + res.added + ' blocos · ' + res.moveLeft + '/' + res.moveMax + ').');
+        syncSendAction('Disparada', 'Gastou 2🟡 para dobrar o movimento neste turno (+' + res.added + ' blocos · ' + res.moveLeft + '/' + res.moveMax + ').');
       }
-      wpnToast('💨 Movimento dobrado! +' + res.added + ' blocos (' + res.moveLeft + '/' + res.moveMax + ') · −2🟡');
+      wpnToast('💨 Disparada! +' + res.added + ' blocos (' + res.moveLeft + '/' + res.moveMax + ') · −2🟡');
     }
 
     function syncBg3HudLayout() {
@@ -14819,18 +14819,18 @@
       if (typeof castFecharPainel === 'function') castFecharPainel();
 
       const bg = document.createElement('div');
-      bg.className = 'cm-back';
+      bg.className = 'cm-bg';
       bg.id = 'cast-modal';
       const hasAdj = adj.length > 0;
       const adjOpts = adj.map(t => '<option value="' + esc(t.id) + '">' + (t.kind === 'monster' ? '👹 ' : '🧑 ') + esc(t.name) + '</option>').join('');
       bg.innerHTML =
-        '<div class="cm-box" style="max-width:460px;">' +
+        '<div class="cm-box" style="max-width:440px;">' +
         '<div class="cm-head">' +
-        '<div class="cm-title">✨ ' + esc(item.name || 'Teletransporte Menor') + '</div>' +
+        '<h3>✨ ' + esc(item.name || 'Teletransporte Menor') + '</h3>' +
         '<div class="cm-cost">' + (c.cost || 0) + ' ' + resIcon + (c.foTax ? ' +' + c.foTax + '🟡' : '') + '</div>' +
         '<button type="button" class="cm-x">✕</button>' +
         '</div>' +
-        '<div class="cm-tags"><span class="cm-tag">Padrão</span><span class="cm-tag">Magia</span><span class="cm-tag">Alcance ' + maxRange + 'b</span><span class="cm-tag">0 Movimento</span></div>' +
+        '<div class="cm-meta"><span>Padrão</span><span>Magia</span><span>Alcance ' + maxRange + 'b</span><span>0 Movimento</span></div>' +
         '<div class="cm-desc">Escolha se deseja se teletransportar sozinho ou levar alguém adjacente (1 bloco) mantendo a exata formação em relação a você. Não consome movimento.</div>' +
         '<div style="display:flex;flex-direction:column;gap:8px;margin:10px 0;">' +
         '<label style="display:flex;align-items:center;gap:8px;padding:9px 11px;border-radius:7px;border:1px solid rgba(201,146,26,0.45);background:rgba(201,146,26,0.08);cursor:pointer;">' +
