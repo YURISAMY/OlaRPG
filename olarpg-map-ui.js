@@ -930,11 +930,15 @@
       if (!listEl) return;
       var arr = Object.keys(state.tokens || {}).map(function (k) { return state.tokens[k]; }).filter(Boolean);
       if (countEl) countEl.textContent = String(arr.length);
-      if (!arr.length) {
+      var zoneArr = Object.keys(state.zones || {}).map(function (k) {
+        var z = state.zones[k];
+        return z ? Object.assign({ id: k }, z) : null;
+      }).filter(Boolean);
+      if (!arr.length && !zoneArr.length) {
         listEl.innerHTML = '<div style="font-size:11px;opacity:0.6;padding:8px;">Clique em <strong>👥 Sincronizar Tokens</strong> para colocar jogadores e criaturas no mapa.</div>';
         return;
       }
-      listEl.innerHTML = arr.map(function (t) {
+      var tokHtml = arr.map(function (t) {
         var meta = S ? S.equipeMeta(t.equipe, t.kind) : { color: '#fff', icon: '●' };
         var fpTxt = t.footprint > 1 ? ' (' + t.footprint + '×' + t.footprint + ')' : '';
         var hasDv = t.kind === 'player' && !!(state.darkvisionIds && state.darkvisionIds[t.refId]);
@@ -952,6 +956,20 @@
           '</div>' +
         '</div>';
       }).join('');
+      var zoneHtml = zoneArr.map(function (z) {
+        var cList = Array.isArray(z.cells) ? z.cells : (z.cells ? Object.values(z.cells) : []);
+        var tInfo = (typeof z.turnsLeft === 'number' && z.turnsLeft > 0) ? (' · ' + z.turnsLeft + 't') : '';
+        return '<div class="vtt-tok-row" data-zid="' + z.id + '" style="border-left:3px solid ' + (z.color || '#f97316') + ';">' +
+          '<div style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' +
+            '<span>🧱</span> <strong>' + (z.name || 'Muralha') + '</strong>' +
+            '<div style="font-size:10px;opacity:0.65;">' + cList.length + ' bloco(s)' + tInfo + (z.casterName ? (' · ' + z.casterName) : '') + '</div>' +
+          '</div>' +
+          '<div class="vtt-tok-actions">' +
+            '<button type="button" class="vtt-mini" data-act="delZone" data-zid="' + z.id + '" title="Remover zona/muralha do mapa">✕</button>' +
+          '</div>' +
+        '</div>';
+      }).join('');
+      listEl.innerHTML = tokHtml + zoneHtml;
       refreshInspector();
     }
 
@@ -1698,7 +1716,8 @@
         var zKeysE = Object.keys(state.zones || {});
         for (var zki = 0; zki < zKeysE.length; zki++) {
           var zObj = state.zones[zKeysE[zki]];
-          if (zObj && Array.isArray(zObj.cells) && zObj.cells.some(function (c) { return c.x === egx && c.y === egy; })) {
+          var zCells = zObj && (Array.isArray(zObj.cells) ? zObj.cells : (zObj.cells ? Object.values(zObj.cells) : []));
+          if (zObj && zCells.some(function (c) { return c && Number(c.x) === egx && Number(c.y) === egy; })) {
             removeZone(zKeysE[zki]);
             toast('🧹 Zona <strong>' + (zObj.name || 'Muralha') + '</strong> removida do mapa.');
             return;
@@ -2488,6 +2507,13 @@
             if (mapRef) mapRef.child('tokens/' + tid).remove();
             renderTokenSideList();
             draw();
+          } else if (act === 'delZone') {
+            var zid = btn.getAttribute('data-zid');
+            var zRem = zid && state.zones && state.zones[zid];
+            if (zRem) {
+              removeZone(zid);
+              toast('🧹 Zona <strong>' + (zRem.name || 'Muralha') + '</strong> removida do mapa.');
+            }
           }
           return;
         }
@@ -2724,6 +2750,7 @@
       if (!state.zones) state.zones = {};
       state.zones[zid] = clean;
       if (mapRef) mapRef.child('zones/' + zid).set(clean);
+      renderTokenSideList();
       draw();
       return clean;
     }
@@ -2732,6 +2759,7 @@
       if (!zoneId || !state.zones || !state.zones[zoneId]) return;
       delete state.zones[zoneId];
       if (mapRef) mapRef.child('zones/' + zoneId).remove();
+      renderTokenSideList();
       draw();
     }
 
