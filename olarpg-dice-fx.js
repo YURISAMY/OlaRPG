@@ -24,6 +24,11 @@
     return K_TOKEN;
   }
 
+  function clampFp(v) {
+    var n = parseInt(v, 10);
+    return (isNaN(n) || n < 1) ? 1 : (n > 4 ? 4 : n);
+  }
+
   function getTokenStyle() {
     try {
       var key = getActiveTokenKey();
@@ -31,7 +36,7 @@
       if (raw) {
         var parsed = JSON.parse(raw);
         if (parsed && typeof parsed === 'object') {
-          return { color: parsed.color || '#38bdf8', avatar: parsed.avatar || null };
+          return { color: parsed.color || '#38bdf8', avatar: parsed.avatar || null, footprint: clampFp(parsed.footprint) };
         }
       }
       // Se não há chave específica desta ficha, não herda imagem de outra ficha
@@ -39,15 +44,15 @@
         var leg = localStorage.getItem(K_TOKEN);
         if (leg) {
           var lp = JSON.parse(leg);
-          if (lp && typeof lp === 'object') return { color: lp.color || '#38bdf8', avatar: lp.avatar || null };
+          if (lp && typeof lp === 'object') return { color: lp.color || '#38bdf8', avatar: lp.avatar || null, footprint: clampFp(lp.footprint) };
         }
       }
     } catch (e) {}
-    return { color: '#38bdf8', avatar: null };
+    return { color: '#38bdf8', avatar: null, footprint: 1 };
   }
 
   function saveTokenStyle(style) {
-    var clean = { color: (style && style.color) || '#38bdf8', avatar: (style && style.avatar) || null };
+    var clean = { color: (style && style.color) || '#38bdf8', avatar: (style && style.avatar) || null, footprint: clampFp(style && style.footprint) };
     try { localStorage.setItem(getActiveTokenKey(), JSON.stringify(clean)); } catch (e) {}
     try { window.dispatchEvent(new CustomEvent('olarpg-token-style-changed', { detail: clean })); } catch (e) {}
     return clean;
@@ -245,6 +250,15 @@
               '<label class="odx-mode-btn" style="flex:1;text-align:center;cursor:pointer;padding:4px 6px;font-size:11px;">🖼️ Foto<input type="file" id="odx-tok-file" accept="image/*" style="display:none;"></label>' +
               '<button type="button" class="odx-mode-btn" id="odx-tok-clear" style="padding:4px 7px;font-size:11px;" title="Remover foto do token">✕</button>' +
             '</div>' +
+            '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">' +
+              '<span style="font-size:11px;color:rgba(245,234,214,0.72);">Tamanho</span>' +
+              '<select id="odx-tok-size" style="background:#090b12;color:#f5ead6;border:1px solid rgba(201,146,26,0.4);border-radius:5px;padding:3px 6px;font-size:11px;cursor:pointer;">' +
+                '<option value="1">1×1 (Médio)</option>' +
+                '<option value="2">2×2 (Grande)</option>' +
+                '<option value="3">3×3 (Enorme)</option>' +
+                '<option value="4">4×4 (Colossal)</option>' +
+              '</select>' +
+            '</div>' +
           '</div>' +
         '</div>' +
       '</div>';
@@ -307,6 +321,12 @@
       saveTokenStyle(cur);
       syncUI();
     });
+    wrap.querySelector('#odx-tok-size').addEventListener('change', function () {
+      var cur = getTokenStyle();
+      cur.footprint = clampFp(this.value);
+      saveTokenStyle(cur);
+      syncUI();
+    });
     wrap.querySelector('#odx-test-btn').addEventListener('click', function () {
       pop.classList.remove('open'); btn.classList.remove('active');
       var sample = 2 + Math.floor(Math.random() * 18);
@@ -355,6 +375,7 @@
     var c6 = document.getElementById('odx-chk-show-hp'); if (c6) c6.checked = isShowHpToOthers();
     var ts = getTokenStyle();
     var tc = document.getElementById('odx-tok-col'); if (tc) tc.value = ts.color;
+    var tsz = document.getElementById('odx-tok-size'); if (tsz) tsz.value = String(ts.footprint || 1);
     var tp = document.getElementById('odx-tok-preview');
     if (tp) {
       tp.style.borderColor = ts.color;

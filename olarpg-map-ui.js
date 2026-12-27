@@ -870,6 +870,7 @@
             '<div style="font-size:10px;opacity:0.65;">(' + t.x + ',' + t.y + ') · 👣 ' + (t.moveLeft != null ? t.moveLeft : 6) + '/' + (t.moveMax || 6) + (t.hidden ? ' · oculto' : '') + (hasDv ? ' · 🌙 visão escuro' : '') + '</div>' +
           '</div>' +
           '<div class="vtt-tok-actions">' +
+            '<button type="button" class="vtt-mini" data-act="size" data-tid="' + t.id + '" title="Alterar tamanho do token (1×1 → 2×2 → 3×3 → 4×4)">' + (t.footprint || 1) + '×' + (t.footprint || 1) + '</button>' +
             (t.kind === 'player' ? '<button type="button" class="vtt-mini' + (hasDv ? ' dv-on' : '') + '" data-act="darkvision" data-tid="' + t.id + '" title="' + (hasDv ? 'Visão no Escuro ATIVA (imune ao modo Escuro 6b)' : 'Ativar Visão no Escuro para este jogador') + '">🌙</button>' : '') +
             '<button type="button" class="vtt-mini" data-act="hide" data-tid="' + t.id + '" title="Ocultar/Mostrar para jogadores">' + (t.hidden ? '🙈' : '👁️') + '</button>' +
             '<button type="button" class="vtt-mini" data-act="del" data-tid="' + t.id + '" title="Remover do mapa">✕</button>' +
@@ -2162,7 +2163,17 @@
         if (btn) {
           var tid = btn.getAttribute('data-tid');
           var act = btn.getAttribute('data-act');
-          if (act === 'darkvision' && state.tokens[tid] && state.tokens[tid].kind === 'player') {
+          if (act === 'size' && state.tokens[tid]) {
+            var curFp = state.tokens[tid].footprint || 1;
+            var nextFp = curFp >= 4 ? 1 : (curFp + 1);
+            state.tokens[tid].footprint = nextFp;
+            state.tokens[tid].x = Math.max(0, Math.min(state.cols - nextFp, state.tokens[tid].x));
+            state.tokens[tid].y = Math.max(0, Math.min(state.rows - nextFp, state.tokens[tid].y));
+            if (mapRef) mapRef.child('tokens/' + tid).update({ footprint: nextFp, x: state.tokens[tid].x, y: state.tokens[tid].y });
+            renderTokenSideList();
+            draw();
+            toast('📐 Tamanho de <strong>' + state.tokens[tid].name + '</strong> alterado para <strong>' + nextFp + '×' + nextFp + '</strong>.');
+          } else if (act === 'darkvision' && state.tokens[tid] && state.tokens[tid].kind === 'player') {
             var pidDv = state.tokens[tid].refId;
             if (!state.darkvisionIds) state.darkvisionIds = {};
             if (state.darkvisionIds[pidDv]) {
@@ -2412,10 +2423,11 @@
 
       var wCenter = screenToWorld(cw / 2, ch / 2);
       var gCenter = worldToGrid(wCenter.x, wCenter.y);
-      var prefX = Math.max(0, Math.min(state.cols - 1, Math.floor(gCenter.x)));
-      var prefY = Math.max(0, Math.min(state.rows - 1, Math.floor(gCenter.y)));
-      var spot = M ? M.findFreeSpot(1, prefX, prefY, state.tokens || {}, { cols: state.cols, rows: state.rows }) : { x: prefX, y: prefY };
       var style = (typeof opts.getTokenStyle === 'function' ? opts.getTokenStyle() : null) || {};
+      var pFp = Math.max(1, Math.min(4, parseInt(style.footprint, 10) || 1));
+      var prefX = Math.max(0, Math.min(state.cols - pFp, Math.floor(gCenter.x)));
+      var prefY = Math.max(0, Math.min(state.rows - pFp, Math.floor(gCenter.y)));
+      var spot = M ? M.findFreeSpot(pFp, prefX, prefY, state.tokens || {}, { cols: state.cols, rows: state.rows }) : { x: prefX, y: prefY };
       var pName = (typeof opts.getPlayerName === 'function' ? opts.getPlayerName() : '') || 'Jogador';
 
       var myBaseM = (typeof opts.getMyBaseMove === 'function' && parseInt(opts.getMyBaseMove(), 10) >= 1)
@@ -2425,7 +2437,7 @@
         id: tid, kind: 'player', refId: myId,
         name: pName,
         x: spot.x, y: spot.y,
-        footprint: 1, equipe: 'jogadores',
+        footprint: pFp, equipe: 'jogadores',
         moveLeft: myBaseM, moveMax: myBaseM,
         hidden: false,
         color: style.color || '#38bdf8',
@@ -2450,8 +2462,18 @@
       if (!tok) return;
       if (style.color) tok.color = style.color;
       tok.avatar = style.avatar || null;
+      var upd = { color: tok.color, avatar: tok.avatar || null };
+      if (style.footprint != null) {
+        var nfp = Math.max(1, Math.min(4, parseInt(style.footprint, 10) || 1));
+        tok.footprint = nfp;
+        tok.x = Math.max(0, Math.min(state.cols - nfp, tok.x));
+        tok.y = Math.max(0, Math.min(state.rows - nfp, tok.y));
+        upd.footprint = nfp;
+        upd.x = tok.x;
+        upd.y = tok.y;
+      }
       if (mapRef) {
-        mapRef.child('tokens/' + tid).update({ color: tok.color, avatar: tok.avatar || null });
+        mapRef.child('tokens/' + tid).update(upd);
       }
       draw();
     }
