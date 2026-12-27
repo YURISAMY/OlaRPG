@@ -14083,6 +14083,44 @@
         getActiveTurnKey: function () { return null; },
         onMoveChange: function (left, tok) { updateBg3MovePill(left, tok); },
         onMapStateChange: onFichaMapStateChange,
+        onZoneHazard: function (ev) {
+          if (!ev || !ev.token || !Array.isArray(ev.hits) || !ev.hits.length) return;
+          if (!state || !state.syncId || ev.token.id !== ('player:' + state.syncId)) return;
+          const meuNome = (state.char && state.char.name) || 'Você';
+          ev.hits.forEach(function (h) {
+            const znName = (h.zone && h.zone.name) || 'Muralha Elemental';
+            const r1 = 1 + Math.floor(Math.random() * 6);
+            const r2 = 1 + Math.floor(Math.random() * 6);
+            const dmg = r1 + r2;
+            const hpEl = document.getElementById('hp-cur');
+            const hpMaxEl = document.getElementById('hp-max');
+            const curHp = parseInt(hpEl && hpEl.value, 10) || 0;
+            const maxHp = parseInt(hpMaxEl && hpMaxEl.value, 10) || curHp;
+            const novoHp = Math.max(0, curHp - dmg);
+            if (hpEl) hpEl.value = novoHp;
+            if (typeof updateBars === 'function') updateBars();
+            save();
+            syncPushState(true);
+            if (window.OlaDiceFX && typeof window.OlaDiceFX.play === 'function') {
+              window.OlaDiceFX.play({
+                value: r1 + r2,
+                sides: 6,
+                actor: meuNome,
+                label: '🧱 ' + znName + ' · 2d6 = ' + dmg + ' de dano!',
+                mod: 0,
+                parts: [
+                  { label: '1º d6 (' + znName + ')', val: r1, isDie: true },
+                  { label: '2º d6 (' + znName + ')', val: r2, isDie: true }
+                ]
+              });
+            }
+            const msg = '🧱🔥 Você atravessou ' + znName + ' e sofreu ' + dmg + ' de dano (2d6: [' + r1 + ', ' + r2 + '])! HP: ' + novoHp + '/' + maxHp;
+            wpnToast(msg);
+            if (typeof syncSendAction === 'function') {
+              syncSendAction(znName, 'Atravessou ' + znName + ' e sofreu ' + dmg + ' de dano (2d6: [' + r1 + ', ' + r2 + ']) · HP ' + novoHp + '/' + maxHp + '.');
+            }
+          });
+        },
         onToast: function (html) { if (typeof syncShowToast === 'function') syncShowToast(html); }
       });
       if (!window._tokenStyleBound) {
@@ -15429,9 +15467,15 @@
             registrarUsoSkill(item);
             if (c.cost > 0) playSkillAudio(c.recurso, c.cost);
             const meuNome = (state.char && state.char.name) || 'Jogador';
+            const myTokZ = window.fichaMapCtrl.getMyCasterToken ? window.fichaMapCtrl.getMyCasterToken() : null;
+            const myCasterKey = (myTokZ && myTokZ.id) ? myTokZ.id : (state.syncId ? ('player:' + state.syncId) : '');
             window.fichaMapCtrl.addZone({
               name: label,
               casterName: meuNome,
+              casterKey: myCasterKey,
+              turnsLeft: isElem ? 2 : null,
+              dmgExpr: isElem ? '2d6' : '',
+              elemNome: elemNome || '',
               color: corHex,
               cells: res.cells
             });

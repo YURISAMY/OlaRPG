@@ -1026,7 +1026,8 @@
         ctx.textAlign = 'center';
         ctx.textBaseline = 'bottom';
         ctx.fillStyle = '#fff';
-        ctx.fillText(String(zn.name || 'Zona').slice(0, 22), zLx, zLy);
+        var zTag = String(zn.name || 'Zona').slice(0, 22) + (typeof zn.turnsLeft === 'number' && zn.turnsLeft > 0 ? (' (' + zn.turnsLeft + 't)') : '');
+        ctx.fillText(zTag, zLx, zLy);
         ctx.restore();
       }
 
@@ -1979,6 +1980,9 @@
           if (mapRef) {
             mapRef.child('tokens/' + tok.id).update({ x: tok.x, y: tok.y });
           }
+          if (tok.x !== dt.origX || tok.y !== dt.origY) {
+            checkCrossedHazardZones(tok, dt.origX, dt.origY, tok.x, tok.y);
+          }
         } else if (dt.previewX !== dt.origX || dt.previewY !== dt.origY) {
           if (dt.check && dt.check.allowed) {
             tok.x = dt.previewX;
@@ -1989,6 +1993,7 @@
             }
             notifyMoveForMyToken();
             toast('👣 <strong>' + tok.name + '</strong> moveu <strong>' + dt.check.cost + '</strong> bloco(s) · restam <strong>' + tok.moveLeft + '/' + (tok.moveMax || 6) + '</strong>.');
+            checkCrossedHazardZones(tok, dt.origX, dt.origY, tok.x, tok.y);
           } else if (dt.check) {
             var msg = dt.check.reason === 'parede'
               ? '🧱 Movimento bloqueado por parede ou porta fechada!'
@@ -2708,6 +2713,10 @@
         id: zid,
         name: zone.name || 'Muralha',
         casterName: zone.casterName || '',
+        casterKey: zone.casterKey || '',
+        turnsLeft: (typeof zone.turnsLeft === 'number' && zone.turnsLeft > 0) ? Math.floor(zone.turnsLeft) : null,
+        dmgExpr: zone.dmgExpr || '',
+        elemNome: zone.elemNome || '',
         color: zone.color || '#f97316',
         cells: zone.cells.map(function (c) { return { x: Math.floor(c.x), y: Math.floor(c.y) }; }),
         createdAt: Date.now()
@@ -2724,6 +2733,65 @@
       delete state.zones[zoneId];
       if (mapRef) mapRef.child('zones/' + zoneId).remove();
       draw();
+    }
+
+    function tickZonesForCaster(casterKey) {
+      if (!casterKey || !state.zones) return [];
+      var expired = [];
+      var changed = false;
+      Object.keys(state.zones).forEach(function (zid) {
+        var zn = state.zones[zid];
+        if (!zn || zn.casterKey !== casterKey) return;
+        if (typeof zn.turnsLeft !== 'number' || zn.turnsLeft <= 0) return;
+        zn.turnsLeft -= 1;
+        changed = true;
+        if (zn.turnsLeft <= 0) {
+          expired.push(zn.name || 'Muralha');
+          delete state.zones[zid];
+          if (mapRef) mapRef.child('zones/' + zid).remove();
+        } else {
+          if (mapRef) mapRef.child('zones/' + zid + '/turnsLeft').set(zn.turnsLeft);
+        }
+      });
+      if (changed) draw();
+      return expired;
+    }
+
+    function checkCrossedHazardZones(tok, fromX, fromY, toX, toY) {
+      if (!tok || !state.zones) return;
+      var zKeys = Object.keys(state.zones);
+      if (!zKeys.length) return;
+      var fp = tok.footprint || 1;
+      var steps = Math.max(1, Math.ceil(Math.hypot(toX - fromX, toY - fromY) * 4));
+      var visited = {};
+      for (var s = 1; s <= steps; s++) {
+        var frac = s / steps;
+        var gx = Math.round(fromX + (toX - fromX) * frac);
+        var gy = Math.round(fromY + (toY - fromY) * frac);
+        for (var dx = 0; dx < fp; dx++) {
+          for (var dy = 0; dy < fp; dy++) {
+            visited[(gx + dx) + ',' + (gy + dy)] = true;
+          }
+        }
+      }
+      var hits = [];
+      for (var zi = 0; zi < zKeys.length; zi++) {
+        var zn = state.zones[zKeys[zi]];
+        if (!zn || !Array.isArray(zn.cells) || !zn.cells.length) continue;
+        var dmgExpr = zn.dmgExpr || (/muralha\s+elemental/i.test(zn.name || '') ? '2d6' : '');
+        if (!dmgExpr) continue;
+        var touched = false;
+        for (var ci = 0; ci < zn.cells.length; ci++) {
+          if (visited[zn.cells[ci].x + ',' + zn.cells[ci].y]) {
+            touched = true;
+            break;
+          }
+        }
+        if (touched) hits.push({ zone: zn, dmgExpr: dmgExpr });
+      }
+      if (hits.length && typeof opts.onZoneHazard === 'function') {
+        opts.onZoneHazard({ token: tok, hits: hits });
+      }
     }
 
     function startTargeting(spec) {
@@ -2945,6 +3013,7 @@
       teleportTokens: teleportTokens,
       addZone: addZone,
       removeZone: removeZone,
+      tickZonesForCaster: tickZonesForCaster,
       refreshInspector: refreshInspector,
       startTargeting: startTargeting,
       stopTargeting: stopTargeting,

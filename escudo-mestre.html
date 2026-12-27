@@ -8882,10 +8882,19 @@
           if (nextIndex >= combatants.length) { nextIndex = 0; roundNumber++; }
         }
       }
+      const prevTurnKey = currentTurnKey;
       const next = combatants[nextIndex];
       currentTurnKey = next.key;
       salvarEstadoTurno();
       pushTurnToFirebase(next);
+      if (window.shieldMapCtrl && prevTurnKey && typeof window.shieldMapCtrl.tickZonesForCaster === 'function') {
+        const expiredZones = window.shieldMapCtrl.tickZonesForCaster(prevTurnKey);
+        if (expiredZones && expiredZones.length) {
+          expiredZones.forEach(zName => {
+            addBattleLog('🧱 Zona expirou', '<span class="log-skill-name">' + _esc(zName) + '</span> dissipou após 2 turnos do conjurador.');
+          });
+        }
+      }
       if (window.shieldMapCtrl && next && next.key) {
         window.shieldMapCtrl.resetTurnMoveFor(next.key);
         window.shieldMapCtrl.redraw();
@@ -9501,6 +9510,68 @@
         getMonsters: function () { return battleMonsters; },
         getActiveTurnKey: function () { return currentTurnKey; },
         renderInspector: renderMapTokenInspector,
+        onZoneHazard: function (ev) {
+          if (!ev || !ev.token || !Array.isArray(ev.hits) || !ev.hits.length) return;
+          const tok = ev.token;
+          ev.hits.forEach(function (h) {
+            const znName = (h.zone && h.zone.name) || 'Muralha Elemental';
+            const r1 = 1 + Math.floor(Math.random() * 6);
+            const r2 = 1 + Math.floor(Math.random() * 6);
+            let dmg = r1 + r2;
+            let extraTxt = '';
+            if (tok.kind === 'monster') {
+              const mm = battleMonsters.find(x => x && String(x.id) === String(tok.refId));
+              if (!mm) return;
+              if (_isDanoEletrico(znName) && _alvoEstaMolhado(mm.effects)) {
+                const wb = _rolarBonusMolhado();
+                dmg += wb.total;
+                extraTxt = ' · 💧⚡ +' + wb.total + ' (Molhado)';
+              }
+              mm.hp = Math.max(0, (mm.hp || 0) - dmg);
+              saveBattleState();
+              renderBattle();
+              const mNome = mm.displayName || mm.name;
+              showToast('🧱 <b>' + _esc(mNome) + '</b> atravessou ' + _esc(znName) + ' e sofreu <b>' + dmg + '</b> de dano (2d6: [' + r1 + ', ' + r2 + '])' + extraTxt + '!');
+              addBattleLog('🧱 ' + _esc(znName), '<span class="log-skill-name">' + _esc(mNome) + '</span> atravessou a muralha e sofreu <b>' + dmg + '</b> de dano (2d6: [' + r1 + ', ' + r2 + '])' + extraTxt + ' · HP ' + mm.hp + '/' + mm.maxHp + (mm.hp === 0 ? ' 💀' : ''));
+              if (syncDb && currentSessionCode) {
+                const cRef = syncDb.ref('sessions/' + currentSessionCode + '/combatFeed');
+                const feedKey = 'mzh_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+                cRef.child(feedKey).set({
+                  type: 'skill',
+                  actor: znName,
+                  skillName: znName,
+                  desc: mNome + ' atravessou a muralha e sofreu ' + dmg + ' de dano (2d6: [' + r1 + ', ' + r2 + '])' + extraTxt + ' · HP ' + mm.hp + '/' + mm.maxHp,
+                  ts: Date.now()
+                });
+                pruneLog(cRef, 40);
+              }
+            } else if (tok.kind === 'player' && tok.refId && sessionPlayers && sessionPlayers[tok.refId]) {
+              const pid = tok.refId;
+              const p = sessionPlayers[pid];
+              const pNome = p.name || tok.name || 'Jogador';
+              if (_isDanoEletrico(znName) && _alvoEstaMolhado(p.buffs)) {
+                const wb = _rolarBonusMolhado();
+                dmg += wb.total;
+                extraTxt = ' · 💧⚡ +' + wb.total + ' (Molhado)';
+              }
+              const ap = _aplicarResultadoNoJogador(pid, dmg, [], znName, znName + ' (2d6: [' + r1 + ', ' + r2 + '])');
+              showToast('🧱 <b>' + _esc(pNome) + '</b> atravessou ' + _esc(znName) + ' e sofreu <b>' + dmg + '</b> de dano (2d6: [' + r1 + ', ' + r2 + '])' + extraTxt + '!');
+              addBattleLog('🧱 ' + _esc(znName), '<span class="log-skill-name">' + _esc(pNome) + '</span> atravessou a muralha e sofreu <b>' + dmg + '</b> de dano (2d6: [' + r1 + ', ' + r2 + '])' + extraTxt + ' · HP ' + ap.novoHp + '/' + ap.hpMax);
+              if (syncDb && currentSessionCode) {
+                const cRef = syncDb.ref('sessions/' + currentSessionCode + '/combatFeed');
+                const feedKey = 'pzh_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+                cRef.child(feedKey).set({
+                  type: 'skill',
+                  actor: znName,
+                  skillName: znName,
+                  desc: pNome + ' atravessou a muralha e sofreu ' + dmg + ' de dano (2d6: [' + r1 + ', ' + r2 + '])' + extraTxt + ' · HP ' + ap.novoHp + '/' + ap.hpMax,
+                  ts: Date.now()
+                });
+                pruneLog(cRef, 40);
+              }
+            }
+          });
+        },
         onToast: showToast
       });
     }
