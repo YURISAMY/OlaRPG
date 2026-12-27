@@ -1,0 +1,2484 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Criador de Personagem — OlaRPG</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@400;600;700;900&family=Crimson+Pro:ital,wght@0,400;0,600;0,700;1,400&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
+  <script src="olarpg-creator-data.js"></script>
+  <script src="olarpg-weapons.js"></script>
+  <style>
+    :root {
+      --accent: #e8b84b;
+      --accent-rgb: 232, 184, 75;
+      --parchment: #f5ead6;
+      --parchment-dim: rgba(245, 234, 214, 0.62);
+      --panel-bg: rgba(10, 10, 15, 0.84);
+      --card-bg: rgba(15, 16, 23, 0.88);
+      --border: rgba(255, 255, 255, 0.1);
+      --gold: #e8b84b;
+      --hp: #e05a65;
+      --st: #e8c34b;
+      --fo: #5a9be8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100vh;
+      background: #030306;
+      color: var(--parchment);
+      font-family: 'Crimson Pro', Georgia, serif;
+      overflow-x: hidden;
+    }
+
+    /* ── ATMOSPHERIC BACKGROUND ── */
+    #fireflies-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .ambient-vignette {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse 70% 55% at 50% 85%, rgba(var(--accent-rgb), 0.13) 0%, transparent 65%),
+        radial-gradient(ellipse 80% 60% at 50% 10%, rgba(var(--accent-rgb), 0.06) 0%, transparent 60%),
+        radial-gradient(circle at 50% 50%, transparent 45%, rgba(0, 0, 0, 0.82) 100%);
+      transition: background 0.9s ease;
+    }
+
+    /* ── TOPBAR ── */
+    .creator-topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(5, 6, 10, 0.84);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid rgba(var(--accent-rgb), 0.25);
+      transition: border-color 0.6s ease;
+    }
+
+    .topbar-inner {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: 'Cinzel', serif;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      font-size: 14px;
+      color: var(--accent);
+      text-decoration: none;
+      transition: color 0.5s ease;
+    }
+
+    .brand-gem {
+      font-size: 18px;
+      filter: drop-shadow(0 0 8px rgba(var(--accent-rgb), 0.7));
+    }
+
+    .step-rail {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .step-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.03);
+      color: rgba(245, 234, 214, 0.45);
+      font-family: 'Cinzel', serif;
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      cursor: default;
+      transition: all 0.25s ease;
+    }
+
+    .step-pill.done {
+      border-color: rgba(var(--accent-rgb), 0.4);
+      color: rgba(245, 234, 214, 0.85);
+      cursor: pointer;
+    }
+    .step-pill.done:hover {
+      background: rgba(var(--accent-rgb), 0.14);
+    }
+    .step-pill.active {
+      border-color: var(--accent);
+      background: rgba(var(--accent-rgb), 0.18);
+      color: #fff;
+      box-shadow: 0 0 14px rgba(var(--accent-rgb), 0.25);
+    }
+
+    .topbar-links {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .nav-ghost-btn {
+      padding: 6px 12px;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--parchment-dim);
+      font-family: 'Cinzel', serif;
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      text-decoration: none;
+      transition: all 0.2s;
+    }
+    .nav-ghost-btn:hover {
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    /* ── MAIN STAGE ── */
+    .stage {
+      position: relative;
+      z-index: 10;
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 34px 20px 110px;
+      min-height: calc(100vh - 60px);
+    }
+
+    .step-panel {
+      display: none;
+      animation: fadeUp 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .step-panel.active {
+      display: block;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .step-header {
+      text-align: center;
+      margin-bottom: 28px;
+    }
+    .step-kicker {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: var(--accent);
+      opacity: 0.9;
+      margin-bottom: 6px;
+      transition: color 0.5s ease;
+    }
+    .step-title {
+      font-family: 'Cinzel Decorative', 'Cinzel', serif;
+      font-size: clamp(24px, 4vw, 36px);
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      color: #fff8ea;
+      text-shadow: 0 0 28px rgba(var(--accent-rgb), 0.35);
+      margin-bottom: 8px;
+    }
+    .step-sub {
+      font-size: 16px;
+      font-style: italic;
+      color: var(--parchment-dim);
+      max-width: 680px;
+      margin: 0 auto;
+    }
+
+    /* ── BUTTONS ── */
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 13px 28px;
+      border-radius: 8px;
+      border: 1px solid var(--accent);
+      background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.32), rgba(var(--accent-rgb), 0.14));
+      color: #fff;
+      font-family: 'Cinzel', serif;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 0 24px rgba(var(--accent-rgb), 0.28);
+      transition: all 0.25s ease;
+    }
+    .btn-primary:hover:not(:disabled) {
+      transform: translateY(-2px);
+      background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.5), rgba(var(--accent-rgb), 0.24));
+      box-shadow: 0 0 34px rgba(var(--accent-rgb), 0.5);
+    }
+    .btn-primary:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 11px 20px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--parchment);
+      font-family: 'Cinzel', serif;
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .btn-secondary:hover {
+      border-color: var(--accent);
+      background: rgba(var(--accent-rgb), 0.12);
+    }
+
+    .step-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-top: 28px;
+      padding-top: 20px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      flex-wrap: wrap;
+    }
+
+    /* ── STEP 1: NOME + CARROSSEL ARQUÉTIPO + PASSIVA ── */
+    .identity-box {
+      max-width: 680px;
+      margin: 0 auto 26px;
+      display: grid;
+      grid-template-columns: 1.5fr 1fr;
+      gap: 14px;
+      padding: 18px 20px;
+      border-radius: 12px;
+      background: var(--panel-bg);
+      border: 1px solid rgba(var(--accent-rgb), 0.28);
+      box-shadow: 0 10px 35px rgba(0, 0, 0, 0.65);
+    }
+    @media (max-width: 640px) {
+      .identity-box { grid-template-columns: 1fr; }
+    }
+
+    .field-group label {
+      display: block;
+      font-family: 'Cinzel', serif;
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 6px;
+    }
+    .field-input {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(4, 5, 9, 0.9);
+      color: #fff;
+      font-family: 'Cinzel', serif;
+      font-size: 16px;
+      letter-spacing: 0.04em;
+      outline: none;
+      transition: border-color 0.25s, box-shadow 0.25s;
+    }
+    .field-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 16px rgba(var(--accent-rgb), 0.3);
+    }
+    .field-input::placeholder {
+      color: rgba(245, 234, 214, 0.28);
+      font-family: 'Crimson Pro', serif;
+      font-style: italic;
+    }
+
+    /* Carousel */
+    .carousel-shell {
+      display: grid;
+      grid-template-columns: 56px 1fr 56px;
+      align-items: center;
+      gap: 14px;
+      max-width: 820px;
+      margin: 0 auto;
+    }
+    @media (max-width: 640px) {
+      .carousel-shell { grid-template-columns: 40px 1fr 40px; gap: 8px; }
+    }
+
+    .carousel-arrow {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      border: 1px solid rgba(var(--accent-rgb), 0.45);
+      background: rgba(10, 10, 16, 0.85);
+      color: var(--accent);
+      font-size: 22px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.25s ease;
+      box-shadow: 0 0 18px rgba(0, 0, 0, 0.7);
+    }
+    .carousel-arrow:hover {
+      background: rgba(var(--accent-rgb), 0.2);
+      transform: scale(1.08);
+      box-shadow: 0 0 24px rgba(var(--accent-rgb), 0.4);
+    }
+    @media (max-width: 640px) {
+      .carousel-arrow { width: 38px; height: 38px; font-size: 16px; }
+    }
+
+    .arch-card {
+      background: var(--card-bg);
+      border: 1px solid rgba(var(--accent-rgb), 0.45);
+      border-radius: 16px;
+      padding: 26px 28px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.78), 0 0 40px rgba(var(--accent-rgb), 0.14);
+      transition: border-color 0.5s ease, box-shadow 0.5s ease;
+    }
+
+    .arch-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid rgba(var(--accent-rgb), 0.25);
+      flex-wrap: wrap;
+    }
+    .arch-name {
+      font-family: 'Cinzel', serif;
+      font-size: clamp(22px, 3vw, 28px);
+      font-weight: 900;
+      letter-spacing: 0.12em;
+      color: var(--accent);
+      text-shadow: 0 0 18px rgba(var(--accent-rgb), 0.5);
+    }
+    .arch-tagline {
+      font-size: 15px;
+      font-style: italic;
+      color: var(--parchment-dim);
+      margin-top: 3px;
+    }
+    .arch-counter {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 12px;
+      color: var(--parchment-dim);
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .stat-badges {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+    .stat-row-pair {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .stat-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 13px;
+      border-radius: 7px;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 13px;
+      width: fit-content;
+      max-width: 100%;
+    }
+    .stat-pill.hp { background: rgba(224, 90, 101, 0.12); border: 1px solid rgba(224, 90, 101, 0.38); color: #ff9ba3; }
+    .stat-pill.st { background: rgba(232, 195, 75, 0.11); border: 1px solid rgba(232, 195, 75, 0.35); color: #f6dc82; }
+    .stat-pill.fo { background: rgba(90, 155, 232, 0.12); border: 1px solid rgba(90, 155, 232, 0.38); color: #9ac5ff; }
+    .stat-pill.rec { background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.16); color: var(--parchment); }
+    .stat-pill.prof { background: rgba(232, 184, 75, 0.09); border: 1px solid rgba(232, 184, 75, 0.32); color: #f3c358; }
+
+    .skills-intro-label {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 12px;
+      letter-spacing: 0.06em;
+      color: var(--parchment-dim);
+      margin-bottom: 10px;
+    }
+
+    .base-skill-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    .base-skill-card {
+      padding: 12px 15px;
+      border-radius: 9px;
+      background: rgba(6, 7, 11, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .base-skill-top {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 4px;
+    }
+    .base-skill-name {
+      font-family: 'Cinzel', serif;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: #fff;
+      text-transform: uppercase;
+    }
+    .base-skill-cost {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 12px;
+      color: var(--gold);
+    }
+    .base-skill-desc {
+      font-size: 14px;
+      line-height: 1.45;
+      color: var(--parchment-dim);
+    }
+
+    .carousel-dots {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 16px;
+    }
+    .carousel-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(255, 255, 255, 0.12);
+      cursor: pointer;
+      transition: all 0.25s;
+    }
+    .carousel-dot.active {
+      transform: scale(1.3);
+      background: var(--accent);
+      border-color: var(--accent);
+      box-shadow: 0 0 12px rgba(var(--accent-rgb), 0.7);
+    }
+
+    /* Passive selection (revealed after confirming archetype) */
+    .passive-reveal {
+      max-width: 860px;
+      margin: 28px auto 0;
+      padding: 24px;
+      border-radius: 14px;
+      background: var(--panel-bg);
+      border: 1px solid rgba(var(--accent-rgb), 0.4);
+      animation: fadeUp 0.4s ease;
+    }
+    .passive-reveal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+    .passive-reveal h3 {
+      font-family: 'Cinzel', serif;
+      font-size: 19px;
+      letter-spacing: 0.1em;
+      color: var(--accent);
+    }
+    .passive-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 12px;
+    }
+    .passive-card {
+      padding: 14px 16px;
+      border-radius: 10px;
+      background: rgba(8, 9, 14, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .passive-card:hover {
+      border-color: rgba(var(--accent-rgb), 0.6);
+      transform: translateY(-2px);
+    }
+    .passive-card.selected {
+      border-color: var(--accent);
+      background: rgba(var(--accent-rgb), 0.16);
+      box-shadow: 0 0 22px rgba(var(--accent-rgb), 0.3);
+    }
+    .passive-card-title {
+      font-family: 'Cinzel', serif;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 6px;
+    }
+    .passive-card-desc {
+      font-size: 14px;
+      line-height: 1.45;
+      color: var(--parchment-dim);
+    }
+
+    /* ── STEP 2 & 6: RACES / PANTHEON GRID ── */
+    .filter-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+    .filter-pill {
+      padding: 6px 13px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--parchment-dim);
+      font-family: 'Cinzel', serif;
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .filter-pill.active, .filter-pill:hover {
+      border-color: var(--accent);
+      background: rgba(var(--accent-rgb), 0.18);
+      color: #fff;
+    }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 14px;
+    }
+    .select-card {
+      padding: 16px 18px;
+      border-radius: 12px;
+      background: var(--card-bg);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: all 0.22s ease;
+    }
+    .select-card:hover {
+      border-color: rgba(var(--accent-rgb), 0.55);
+      transform: translateY(-2px);
+    }
+    .select-card.selected {
+      border-color: var(--accent);
+      background: rgba(var(--accent-rgb), 0.14);
+      box-shadow: 0 0 24px rgba(var(--accent-rgb), 0.28);
+    }
+    .select-card-title {
+      font-family: 'Cinzel', serif;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+    }
+    .select-card-meta {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 11px;
+      color: var(--parchment-dim);
+    }
+    .select-card-lore {
+      font-size: 14px;
+      line-height: 1.45;
+      color: rgba(245, 234, 214, 0.78);
+    }
+    .trait-box {
+      padding: 8px 10px;
+      border-radius: 7px;
+      background: rgba(0, 0, 0, 0.42);
+      border-left: 2px solid var(--accent);
+      font-size: 13px;
+      line-height: 1.4;
+      color: var(--parchment-dim);
+    }
+    .trait-box strong {
+      color: #fff;
+      display: block;
+      font-family: 'Cinzel', serif;
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      margin-bottom: 2px;
+    }
+
+    /* ── STEP 3: ATTRIBUTES DRAG & DROP ── */
+    .attr-pool-box {
+      max-width: 780px;
+      margin: 0 auto 26px;
+      padding: 18px 22px;
+      border-radius: 14px;
+      background: var(--panel-bg);
+      border: 1px solid rgba(var(--accent-rgb), 0.3);
+      text-align: center;
+    }
+    .attr-pool-label {
+      font-family: 'Cinzel', serif;
+      font-size: 12px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 14px;
+    }
+    .orbs-tray {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      min-height: 68px;
+    }
+    .attr-orb {
+      width: 62px;
+      height: 62px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Cinzel', serif;
+      font-size: 22px;
+      font-weight: 900;
+      color: #fff;
+      background: radial-gradient(circle at 35% 30%, rgba(var(--accent-rgb), 0.55), rgba(14, 15, 22, 0.96) 72%);
+      border: 2px solid var(--accent);
+      box-shadow: 0 0 20px rgba(var(--accent-rgb), 0.35), inset 0 0 12px rgba(255, 255, 255, 0.12);
+      cursor: grab;
+      user-select: none;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .attr-orb:hover {
+      transform: scale(1.1);
+      box-shadow: 0 0 28px rgba(var(--accent-rgb), 0.65);
+    }
+    .attr-orb.selected-orb {
+      transform: scale(1.14);
+      box-shadow: 0 0 32px #fff, 0 0 18px var(--accent);
+      border-color: #fff;
+    }
+    .attr-orb:active { cursor: grabbing; }
+
+    .bonus-bar {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 14px;
+      padding: 7px 16px;
+      border-radius: 999px;
+      background: rgba(var(--accent-rgb), 0.12);
+      border: 1px solid rgba(var(--accent-rgb), 0.35);
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 13px;
+      color: #fff;
+    }
+
+    .attr-sockets-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 14px;
+      max-width: 980px;
+      margin: 0 auto;
+    }
+    @media (max-width: 900px) {
+      .attr-sockets-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+    @media (max-width: 520px) {
+      .attr-sockets-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .attr-card {
+      padding: 16px 12px;
+      border-radius: 14px;
+      background: var(--card-bg);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      position: relative;
+      transition: border-color 0.25s, box-shadow 0.25s;
+    }
+    .attr-card.drag-over {
+      border-color: var(--accent);
+      box-shadow: 0 0 26px rgba(var(--accent-rgb), 0.45);
+      background: rgba(var(--accent-rgb), 0.1);
+    }
+    .attr-card-code {
+      font-family: 'Cinzel', serif;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      color: #fff;
+    }
+    .attr-card-full {
+      font-size: 12px;
+      color: var(--parchment-dim);
+      margin-top: -8px;
+    }
+    .prof-tag {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: rgba(232, 184, 75, 0.18);
+      border: 1px solid rgba(232, 184, 75, 0.45);
+      color: #f3c358;
+    }
+
+    .attr-socket {
+      width: 78px;
+      height: 78px;
+      border-radius: 50%;
+      border: 2px dashed rgba(var(--accent-rgb), 0.4);
+      background: rgba(4, 5, 10, 0.85);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.2s;
+      position: relative;
+    }
+    .attr-socket.filled {
+      border-style: solid;
+      border-color: var(--accent);
+      background: radial-gradient(circle at 35% 30%, rgba(var(--accent-rgb), 0.35), rgba(10, 11, 18, 0.96) 72%);
+      box-shadow: 0 0 22px rgba(var(--accent-rgb), 0.3);
+    }
+    .attr-socket-placeholder {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 11px;
+      color: rgba(245, 234, 214, 0.3);
+      text-align: center;
+    }
+    .attr-socket-val {
+      font-family: 'Cinzel', serif;
+      font-size: 26px;
+      font-weight: 900;
+      color: #fff;
+    }
+    .attr-socket-bonus-tag {
+      position: absolute;
+      bottom: -4px;
+      right: -4px;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 11px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: #050508;
+      font-weight: 700;
+    }
+
+    .attr-mod-pill {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 13px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--accent);
+    }
+
+    .attr-bonus-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .mini-round-btn {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.05);
+      color: #fff;
+      font-size: 15px;
+      line-height: 1;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .mini-round-btn:hover:not(:disabled) {
+      border-color: var(--accent);
+      background: rgba(var(--accent-rgb), 0.25);
+    }
+    .mini-round-btn:disabled {
+      opacity: 0.25;
+      cursor: not-allowed;
+    }
+
+    /* ── STEP 4: PERÍCIAS ── */
+    .counter-banner {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      margin-bottom: 20px;
+      padding: 12px 20px;
+      border-radius: 12px;
+      background: var(--panel-bg);
+      border: 1px solid rgba(var(--accent-rgb), 0.35);
+      flex-wrap: wrap;
+    }
+    .counter-big {
+      font-family: 'Cinzel', serif;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .pericias-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 10px;
+      max-width: 980px;
+      margin: 0 auto;
+    }
+    .pericia-card {
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: var(--card-bg);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .pericia-card:hover {
+      border-color: rgba(var(--accent-rgb), 0.55);
+    }
+    .pericia-card.selected {
+      border-color: var(--accent);
+      background: rgba(var(--accent-rgb), 0.18);
+      box-shadow: 0 0 18px rgba(var(--accent-rgb), 0.25);
+    }
+    .pericia-name {
+      font-family: 'Cinzel', serif;
+      font-size: 14px;
+      font-weight: 600;
+      color: #fff;
+    }
+    .pericia-attr {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 11px;
+      color: var(--parchment-dim);
+      text-transform: uppercase;
+    }
+    .pericia-mod {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--accent);
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: rgba(0, 0, 0, 0.45);
+    }
+
+    /* ── STEP 5: MAGIAS & TÉCNICAS ── */
+    .grimorio-sticky {
+      position: sticky;
+      top: 58px;
+      z-index: 30;
+      background: rgba(7, 8, 13, 0.94);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(var(--accent-rgb), 0.35);
+      border-radius: 12px;
+      padding: 14px 18px;
+      margin-bottom: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .grimorio-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .tab-switch {
+      display: inline-flex;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+    .tab-switch-btn {
+      padding: 8px 18px;
+      background: rgba(255, 255, 255, 0.03);
+      border: none;
+      color: var(--parchment-dim);
+      font-family: 'Cinzel', serif;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .tab-switch-btn.active {
+      background: rgba(var(--accent-rgb), 0.28);
+      color: #fff;
+    }
+
+    .search-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .search-input {
+      flex: 1;
+      min-width: 200px;
+      padding: 8px 13px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(3, 4, 8, 0.9);
+      color: #fff;
+      font-family: 'Crimson Pro', serif;
+      font-size: 15px;
+      outline: none;
+    }
+    .search-input:focus { border-color: var(--accent); }
+
+    .selected-chips {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(var(--accent-rgb), 0.22);
+      border: 1px solid var(--accent);
+      font-family: 'Cinzel', serif;
+      font-size: 11px;
+      color: #fff;
+    }
+    .chip button {
+      background: none;
+      border: none;
+      color: #fff;
+      cursor: pointer;
+      font-size: 13px;
+      line-height: 1;
+    }
+
+    .spell-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 12px;
+    }
+    .spell-card {
+      padding: 14px 16px;
+      border-radius: 11px;
+      background: var(--card-bg);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: all 0.2s;
+    }
+    .spell-card:hover {
+      border-color: rgba(var(--accent-rgb), 0.55);
+      transform: translateY(-2px);
+    }
+    .spell-card.selected {
+      border-color: var(--accent);
+      background: rgba(var(--accent-rgb), 0.16);
+      box-shadow: 0 0 20px rgba(var(--accent-rgb), 0.28);
+    }
+    .spell-card.locked {
+      opacity: 0.45;
+    }
+    .spell-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .spell-card-name {
+      font-family: 'Cinzel', serif;
+      font-size: 15px;
+      font-weight: 700;
+      color: #fff;
+    }
+    .spell-cost {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 12px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: rgba(0, 0, 0, 0.5);
+      color: var(--gold);
+      white-space: nowrap;
+    }
+    .spell-meta {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 11px;
+      color: var(--accent);
+      opacity: 0.85;
+    }
+    .spell-desc {
+      font-size: 14px;
+      line-height: 1.42;
+      color: var(--parchment-dim);
+    }
+
+    /* ── STEP 7: LOJA 50 PO ── */
+    .shop-layout {
+      display: grid;
+      grid-template-columns: 1fr 310px;
+      gap: 18px;
+      align-items: start;
+    }
+    @media (max-width: 900px) {
+      .shop-layout { grid-template-columns: 1fr; }
+    }
+
+    .shop-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .shop-item-row {
+      padding: 12px 15px;
+      border-radius: 10px;
+      background: var(--card-bg);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .shop-item-info { flex: 1; }
+    .shop-item-name {
+      font-family: 'Cinzel', serif;
+      font-size: 15px;
+      font-weight: 700;
+      color: #fff;
+    }
+    .shop-item-sub {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 11px;
+      color: var(--accent);
+      margin-left: 8px;
+      opacity: 0.85;
+    }
+    .shop-item-props {
+      font-size: 13.5px;
+      color: var(--parchment-dim);
+      margin-top: 3px;
+    }
+    .shop-buy-btn {
+      padding: 7px 14px;
+      border-radius: 7px;
+      border: 1px solid rgba(232, 184, 75, 0.5);
+      background: rgba(232, 184, 75, 0.14);
+      color: #f6dc82;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 12px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.2s;
+    }
+    .shop-buy-btn:hover:not(:disabled) {
+      background: rgba(232, 184, 75, 0.32);
+      color: #fff;
+    }
+    .shop-buy-btn:disabled {
+      opacity: 0.28;
+      cursor: not-allowed;
+    }
+
+    .cart-panel {
+      position: sticky;
+      top: 72px;
+      padding: 18px;
+      border-radius: 14px;
+      background: var(--panel-bg);
+      border: 1px solid rgba(232, 184, 75, 0.38);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .gold-display {
+      text-align: center;
+      padding: 12px;
+      border-radius: 10px;
+      background: rgba(232, 184, 75, 0.1);
+      border: 1px solid rgba(232, 184, 75, 0.35);
+    }
+    .gold-amount {
+      font-family: 'Cinzel', serif;
+      font-size: 28px;
+      font-weight: 900;
+      color: #f6dc82;
+    }
+    .gold-label {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 11px;
+      color: var(--parchment-dim);
+      letter-spacing: 0.1em;
+    }
+    .cart-items {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 300px;
+      overflow-y: auto;
+    }
+    .cart-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: 7px;
+      background: rgba(255, 255, 255, 0.04);
+      font-size: 13.5px;
+    }
+    .cart-remove {
+      background: none;
+      border: none;
+      color: #ff8a92;
+      cursor: pointer;
+      font-size: 15px;
+      padding: 0 4px;
+    }
+
+    /* ── FORGE OVERLAY ── */
+    .forge-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 999;
+      background: rgba(2, 2, 5, 0.94);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 16px;
+      text-align: center;
+      padding: 20px;
+    }
+    .forge-overlay.show { display: flex; animation: fadeUp 0.5s ease; }
+    .forge-title {
+      font-family: 'Cinzel Decorative', 'Cinzel', serif;
+      font-size: clamp(26px, 5vw, 44px);
+      letter-spacing: 0.18em;
+      color: var(--accent);
+      text-shadow: 0 0 36px rgba(var(--accent-rgb), 0.75);
+    }
+    .forge-sub {
+      font-size: 18px;
+      font-style: italic;
+      color: var(--parchment-dim);
+    }
+
+    .pulse-warn {
+      animation: pulseWarn 0.45s ease;
+    }
+    @keyframes pulseWarn {
+      0%, 100% { transform: scale(1); }
+      40% { transform: scale(1.06); box-shadow: 0 0 24px rgba(255, 90, 90, 0.65); }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="fireflies-canvas"></canvas>
+  <div class="ambient-vignette"></div>
+
+  <header class="creator-topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="Livro base.html">
+        <span class="brand-gem">✦</span>
+        <span>OLARPG · CRIADOR</span>
+      </a>
+      <nav class="step-rail" id="step-rail"></nav>
+      <div class="topbar-links">
+        <a class="nav-ghost-btn" href="Livro base.html">📖 Livro Base</a>
+        <a class="nav-ghost-btn" href="Ficha final.html">📜 Ficha</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="stage">
+    <!-- ════════ STEP 1: NOME + ARQUÉTIPO + PASSIVA ════════ -->
+    <section class="step-panel active" id="step-1">
+      <div class="step-header">
+        <div class="step-kicker">Etapa I · A Origem</div>
+        <h1 class="step-title">Desperte Seu Personagem</h1>
+        <p class="step-sub">Dê um nome à sua lenda e percorra os cinco arquétipos para escolher seu destino.</p>
+      </div>
+
+      <div class="identity-box">
+        <div class="field-group">
+          <label for="inp-char-name">Nome do Personagem *</label>
+          <input id="inp-char-name" class="field-input" type="text" placeholder="Ex.: Kaelen das Cinzas" autocomplete="off" />
+        </div>
+        <div class="field-group">
+          <label for="inp-player-name">Jogador (opcional)</label>
+          <input id="inp-player-name" class="field-input" type="text" placeholder="Seu nome" autocomplete="off" />
+        </div>
+      </div>
+
+      <div class="carousel-shell">
+        <button class="carousel-arrow" id="btn-arch-prev" title="Arquétipo anterior" aria-label="Anterior">◀</button>
+        <div class="arch-card" id="arch-card-view"></div>
+        <button class="carousel-arrow" id="btn-arch-next" title="Próximo arquétipo" aria-label="Próximo">▶</button>
+      </div>
+      <div class="carousel-dots" id="arch-dots"></div>
+
+      <div id="passive-reveal-container" style="display:none;"></div>
+    </section>
+
+    <!-- ════════ STEP 2: RAÇA / LINHAGEM ════════ -->
+    <section class="step-panel" id="step-2">
+      <div class="step-header">
+        <div class="step-kicker">Etapa II · Linhagem</div>
+        <h1 class="step-title">Escolha Sua Raça</h1>
+        <p class="step-sub">Cada raça carrega a marca do deus que a criou — suas habilidades raciais serão importadas para a ficha.</p>
+      </div>
+      <div class="filter-bar" id="race-filters"></div>
+      <div class="cards-grid" id="race-grid"></div>
+      <div id="race-extra-container" style="display:none;"></div>
+      <div class="step-actions">
+        <button class="btn-secondary" onclick="goStep(1)">← Voltar</button>
+        <button class="btn-primary" id="btn-step2-next" disabled onclick="goStep(3)">Continuar para Atributos →</button>
+      </div>
+    </section>
+
+    <!-- ════════ STEP 3: ATRIBUTOS (DRAG & DROP + 3 PONTOS) ════════ -->
+    <section class="step-panel" id="step-3">
+      <div class="step-header">
+        <div class="step-kicker">Etapa III · Essência</div>
+        <h1 class="step-title">Alocação de Atributos</h1>
+        <p class="step-sub">Arraste (ou clique) nos blocos redondos para encaixar em cada atributo e distribua seus 3 pontos extras.</p>
+      </div>
+
+      <div class="attr-pool-box">
+        <div class="attr-pool-label">Valores Disponíveis — Arraste ou clique para encaixar</div>
+        <div class="orbs-tray" id="attr-orbs-tray"></div>
+        <div class="bonus-bar" id="attr-bonus-bar"></div>
+      </div>
+
+      <div class="attr-sockets-grid" id="attr-sockets-grid"></div>
+
+      <div class="step-actions">
+        <button class="btn-secondary" onclick="goStep(2)">← Voltar</button>
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+          <span id="attr-status-hint" style="font-family:'Share Tech Mono',monospace;font-size:12px;color:var(--parchment-dim);"></span>
+          <button class="btn-secondary" onclick="resetAttributes()">↺ Resetar</button>
+          <button class="btn-primary" id="btn-step3-next" disabled onclick="goStep(4)">Finalizar Atributos →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ════════ STEP 4: PERÍCIAS (4 ESCOLHAS) ════════ -->
+    <section class="step-panel" id="step-4">
+      <div class="step-header">
+        <div class="step-kicker">Etapa IV · Maestria</div>
+        <h1 class="step-title">Escolha 4 Perícias</h1>
+        <p class="step-sub">Selecione 4 perícias à sua escolha para receber o Bônus de Proficiência (+2 no Nível 1).</p>
+      </div>
+
+      <div class="counter-banner" id="pericias-counter-banner">
+        <span class="counter-big" id="pericias-count-label">0 / 4 selecionadas</span>
+      </div>
+
+      <div class="pericias-grid" id="pericias-grid"></div>
+
+      <div class="step-actions">
+        <button class="btn-secondary" onclick="goStep(3)">← Voltar</button>
+        <button class="btn-primary" id="btn-step4-next" disabled onclick="goStep(5)">Continuar para Magias &amp; Técnicas →</button>
+      </div>
+    </section>
+
+    <!-- ════════ STEP 5: MAGIAS & TÉCNICAS ════════ -->
+    <section class="step-panel" id="step-5">
+      <div class="step-header">
+        <div class="step-kicker">Etapa V · Grimório &amp; Artes</div>
+        <h1 class="step-title">Magias &amp; Técnicas</h1>
+        <p class="step-sub" id="spells-rule-desc"></p>
+      </div>
+
+      <div class="grimorio-sticky">
+        <div class="grimorio-top-row">
+          <div class="tab-switch">
+            <button class="tab-switch-btn" id="tab-btn-tecnicas" onclick="setSpellTab('tecnica')">⚔️ Técnicas</button>
+            <button class="tab-switch-btn" id="tab-btn-magias" onclick="setSpellTab('magia')">🔮 Magias</button>
+          </div>
+          <div id="spell-limit-badge" class="counter-big">0 / 1</div>
+          <button class="btn-primary" id="btn-step5-top-next" disabled onclick="goStep(6)" style="padding:9px 20px;">Concluir →</button>
+        </div>
+        <div class="search-row">
+          <input class="search-input" id="spell-search" type="text" placeholder="Buscar por nome, escola ou efeito..." oninput="renderSpellStep()" />
+          <label style="display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--parchment-dim);cursor:pointer;">
+            <input type="checkbox" id="spell-include-excl" onchange="renderSpellStep()" />
+            Incluir exclusivas
+          </label>
+        </div>
+        <div class="selected-chips" id="spell-selected-chips"></div>
+      </div>
+
+      <div class="spell-grid" id="spell-grid"></div>
+
+      <div class="step-actions">
+        <button class="btn-secondary" onclick="goStep(4)">← Voltar</button>
+        <button class="btn-primary" id="btn-step5-next" disabled onclick="goStep(6)">Concluir Magias &amp; Técnicas →</button>
+      </div>
+    </section>
+
+    <!-- ════════ STEP 6: DEVOÇÃO & PANTEÃO ════════ -->
+    <section class="step-panel" id="step-6">
+      <div class="step-header">
+        <div class="step-kicker">Etapa VI · Devoção</div>
+        <h1 class="step-title">Panteão dos Dez Céus</h1>
+        <p class="step-sub">Escolha a divindade que observa seu caminho — ou siga livre de devoções.</p>
+      </div>
+
+      <div style="text-align:center;margin-bottom:20px;">
+        <button class="btn-secondary" onclick="chooseDeity(null); goStep(7);">Sem Devoção · Pular para a Loja →</button>
+      </div>
+
+      <div class="cards-grid" id="deity-grid"></div>
+
+      <div class="step-actions">
+        <button class="btn-secondary" onclick="goStep(5)">← Voltar</button>
+        <button class="btn-primary" id="btn-step6-next" onclick="goStep(7)">Continuar para a Loja (50 PO) →</button>
+      </div>
+    </section>
+
+    <!-- ════════ STEP 7: LOJA INICIAL (50 PO) ════════ -->
+    <section class="step-panel" id="step-7">
+      <div class="step-header">
+        <div class="step-kicker">Etapa VII · Equipamento Inicial</div>
+        <h1 class="step-title">Forja &amp; Mercado</h1>
+        <p class="step-sub">Você começa com 50 Peças de Ouro (PO). Adquira suas armas, armadura e suprimentos — o restante fica no seu bolso.</p>
+      </div>
+
+      <div class="filter-bar" id="shop-filters"></div>
+      <div style="max-width:520px;margin:0 auto 18px;">
+        <input class="search-input" id="shop-search" style="width:100%;" type="text" placeholder="Buscar arma, armadura, poção ou item..." oninput="renderShop()" />
+      </div>
+
+      <div class="shop-layout">
+        <div class="shop-list" id="shop-list"></div>
+        <aside class="cart-panel">
+          <div class="gold-display">
+            <div class="gold-amount" id="shop-gold-left">50 PO</div>
+            <div class="gold-label">OURO DISPONÍVEL</div>
+          </div>
+          <div style="font-family:'Cinzel',serif;font-size:13px;letter-spacing:0.08em;color:var(--accent);">Mochila Inicial (<span id="cart-count">0</span>)</div>
+          <div class="cart-items" id="cart-items"></div>
+          <button class="btn-primary" style="width:100%;margin-top:6px;" onclick="finalizeCharacter()">✦ Concluir Criação</button>
+          <button class="btn-secondary" style="width:100%;" onclick="goStep(6)">← Voltar</button>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <div class="forge-overlay" id="forge-overlay">
+    <div class="forge-title" id="forge-title">PERSONAGEM FORJADO</div>
+    <div class="forge-sub" id="forge-sub">Importando para sua ficha...</div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+      const DATA = window.OlaCreatorData;
+      if (!DATA) {
+        alert('Erro ao carregar dados do criador (olarpg-creator-data.js).');
+        return;
+      }
+
+      const ATTR_META = [
+        { key: 'for', code: 'FOR', full: 'Força' },
+        { key: 'des', code: 'DES', full: 'Destreza' },
+        { key: 'con', code: 'CON', full: 'Constituição' },
+        { key: 'int', code: 'INT', full: 'Inteligência' },
+        { key: 'sab', code: 'SAB', full: 'Sabedoria' },
+        { key: 'car', code: 'CAR', full: 'Carisma' }
+      ];
+
+      const STEPS = [
+        { n: 1, label: 'Arquétipo' },
+        { n: 2, label: 'Raça' },
+        { n: 3, label: 'Atributos' },
+        { n: 4, label: 'Perícias' },
+        { n: 5, label: 'Magias/Téc.' },
+        { n: 6, label: 'Panteão' },
+        { n: 7, label: 'Loja' }
+      ];
+
+      const wizard = {
+        step: 1,
+        maxReached: 1,
+        charName: '',
+        playerName: '',
+        carouselIdx: 0,
+        archId: null,
+        passiveIdx: null,
+        raceId: null,
+        raceFilter: 'all',
+        raceElementIdx: null, // Elemental: escolhe 1 dos 4 elementos
+        ossianMemorySkill: null, // Filhos de Ossian: 1 skill base de outro arquétipo
+        // Attributes
+        pool: DATA.attrPool.map((val, idx) => ({ id: 'orb-' + idx, val })),
+        assigned: { for: null, des: null, con: null, int: null, sab: null, car: null },
+        bonus: { for: 0, des: 0, con: 0, int: 0, sab: 0, car: 0 },
+        selectedOrbId: null,
+        // Pericias
+        pericias: [],
+        // Spells & Techniques
+        spellTab: 'tecnica',
+        pickedSkills: [], // { kind, id, name, custo, recurso, tipo, desc, escola }
+        // Deity
+        deityId: null,
+        // Shop
+        shopCat: 'armas',
+        goldLeft: DATA.startingGold,
+        cart: [] // array of shop items
+      };
+
+      // ── COLOR / FIREFLIES CANVAS ─────────────────────────────────────────
+      let targetRGB = [232, 184, 75];
+      let currentRGB = [232, 184, 75];
+
+      function hexToRgb(hex) {
+        const h = hex.replace('#', '');
+        const n = parseInt(h.length === 3 ? h.split('').map(c => c + c).join('') : h, 16);
+        return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+      }
+
+      function setThemeColor(hex) {
+        const rgb = hexToRgb(hex);
+        targetRGB = rgb;
+        document.documentElement.style.setProperty('--accent', hex);
+        document.documentElement.style.setProperty('--accent-rgb', rgb.join(', '));
+      }
+
+      function initFireflies() {
+        const canvas = document.getElementById('fireflies-canvas');
+        const ctx = canvas.getContext('2d');
+        let w = 0, h = 0;
+        const particles = [];
+        const COUNT = 68;
+
+        function resize() {
+          w = canvas.width = window.innerWidth;
+          h = canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        for (let i = 0; i < COUNT; i++) {
+          particles.push({
+            x: Math.random() * w,
+            y: Math.random() * h,
+            r: 0.9 + Math.random() * 2.2,
+            vx: (Math.random() - 0.5) * 0.22,
+            vy: -0.08 - Math.random() * 0.24,
+            phase: Math.random() * Math.PI * 2,
+            speed: 0.008 + Math.random() * 0.018,
+            driftAmp: 0.12 + Math.random() * 0.28
+          });
+        }
+
+        function tick() {
+          for (let c = 0; c < 3; c++) {
+            currentRGB[c] += (targetRGB[c] - currentRGB[c]) * 0.035;
+          }
+          const r = Math.round(currentRGB[0]);
+          const g = Math.round(currentRGB[1]);
+          const b = Math.round(currentRGB[2]);
+
+          ctx.clearRect(0, 0, w, h);
+
+          for (const p of particles) {
+            p.phase += p.speed;
+            p.x += p.vx + Math.sin(p.phase * 0.7) * p.driftAmp;
+            p.y += p.vy;
+
+            if (p.y < -15) { p.y = h + 15; p.x = Math.random() * w; }
+            if (p.x < -15) p.x = w + 15;
+            if (p.x > w + 15) p.x = -15;
+
+            const alpha = 0.18 + 0.65 * (0.5 + 0.5 * Math.sin(p.phase));
+            const glowR = p.r * 5.2;
+            const grad = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, glowR);
+            grad.addColorStop(0, `rgba(255, 250, 240, ${alpha.toFixed(3)})`);
+            grad.addColorStop(0.28, `rgba(${r}, ${g}, ${b}, ${(alpha * 0.75).toFixed(3)})`);
+            grad.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`);
+
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, glowR, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          requestAnimationFrame(tick);
+        }
+        tick();
+      }
+
+      // ── HELPERS ──────────────────────────────────────────────────────────
+      function getArch() {
+        return DATA.archetypes.find(a => a.id === wizard.archId) || DATA.archetypes[wizard.carouselIdx];
+      }
+      function calcMod(v) { return Math.floor((v - 10) / 2); }
+      function fmtMod(m) { return (m >= 0 ? '+' : '') + m; }
+      function getTotalAttr(k) {
+        const base = wizard.assigned[k] ? wizard.assigned[k].val : 10;
+        return base + (wizard.bonus[k] || 0);
+      }
+      function getArcMod() {
+        return Math.max(
+          calcMod(getTotalAttr('int')),
+          calcMod(getTotalAttr('sab')),
+          calcMod(getTotalAttr('car'))
+        );
+      }
+      function getSpellLimit() {
+        const arch = getArch();
+        if (arch && arch.isMagic) return Math.max(1, getArcMod());
+        return 1;
+      }
+      function esc(s) {
+        return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+
+      // ── STEP NAVIGATION ──────────────────────────────────────────────────
+      function renderStepRail() {
+        const rail = document.getElementById('step-rail');
+        rail.innerHTML = STEPS.map(s => {
+          const cls = s.n === wizard.step ? 'active' : (s.n <= wizard.maxReached ? 'done' : '');
+          return `<button type="button" class="step-pill ${cls}" ${s.n <= wizard.maxReached ? `onclick="goStep(${s.n})"` : 'disabled'}>${s.n}. ${s.label}</button>`;
+        }).join('');
+      }
+
+      window.goStep = function (n) {
+        if (n > 1 && (!wizard.charName.trim() || !wizard.archId || wizard.passiveIdx === null)) {
+          const nameEl = document.getElementById('inp-char-name');
+          if (!wizard.charName.trim() && nameEl) {
+            nameEl.focus();
+            nameEl.classList.add('pulse-warn');
+            setTimeout(() => nameEl.classList.remove('pulse-warn'), 500);
+          }
+          return;
+        }
+        wizard.step = n;
+        if (n > wizard.maxReached) wizard.maxReached = n;
+
+        document.querySelectorAll('.step-panel').forEach(el => el.classList.remove('active'));
+        const panel = document.getElementById('step-' + n);
+        if (panel) panel.classList.add('active');
+
+        renderStepRail();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+
+        if (n === 2) renderRaces();
+        if (n === 3) renderAttributes();
+        if (n === 4) renderPericias();
+        if (n === 5) {
+          const arch = getArch();
+          wizard.spellTab = arch.isMagic ? 'magia' : 'tecnica';
+          // Trim picked skills if limit decreased after changing attributes
+          const lim = getSpellLimit();
+          if (wizard.pickedSkills.length > lim) wizard.pickedSkills = wizard.pickedSkills.slice(0, lim);
+          renderSpellStep();
+        }
+        if (n === 6) renderDeities();
+        if (n === 7) renderShop();
+      };
+
+      // ── STEP 1: CAROUSEL & PASSIVES ──────────────────────────────────────
+      function renderCarousel() {
+        const arch = DATA.archetypes[wizard.carouselIdx];
+        setThemeColor(arch.color);
+
+        const isSelected = wizard.archId === arch.id;
+        const view = document.getElementById('arch-card-view');
+        view.innerHTML = `
+          <div class="arch-card-head">
+            <div>
+              <div class="arch-name">${arch.icon} ${esc(arch.name).toUpperCase()}</div>
+              <div class="arch-tagline">${esc(arch.tagline)}</div>
+            </div>
+            <div class="arch-counter">${wizard.carouselIdx + 1} / ${DATA.archetypes.length}</div>
+          </div>
+
+          <div class="stat-badges">
+            <div class="stat-pill hp">❤️ HP: ${arch.hpBase} (${esc(arch.hpScale)})</div>
+            <div class="stat-pill st">🟡 ST: ${arch.stBase} (${esc(arch.stScale)})</div>
+            <div class="stat-row-pair">
+              <div class="stat-pill fo">🔵 FO: ${arch.foBase} (${esc(arch.foScale)})</div>
+              <div class="stat-pill rec">Rec: ${esc(arch.recLabel)}</div>
+            </div>
+            <div class="stat-pill prof">🎯 Prof: ${esc(arch.profLabel)}</div>
+          </div>
+
+          <div class="skills-intro-label">Você receberá as seguintes skills:</div>
+          <div class="base-skill-list">
+            ${arch.baseSkills.map(sk => `
+              <div class="base-skill-card">
+                <div class="base-skill-top">
+                  <span class="base-skill-name">${esc(sk.rawName || sk.name)}</span>
+                  <span class="base-skill-cost">${esc(sk.costLabel || sk.custo)}</span>
+                </div>
+                <div class="base-skill-desc">${esc(sk.desc)}</div>
+              </div>
+            `).join('')}
+          </div>
+
+          <div style="display:flex;justify-content:center;">
+            <button type="button" class="btn-primary" onclick="selectArchetype('${arch.id}')">
+              ${isSelected ? '✓ Arquétipo Selecionado — Escolha sua Passiva Abaixo' : `✦ Escolher ${esc(arch.name)}`}
+            </button>
+          </div>
+        `;
+
+        const dots = document.getElementById('arch-dots');
+        dots.innerHTML = DATA.archetypes.map((a, i) => `
+          <button type="button" class="carousel-dot ${i === wizard.carouselIdx ? 'active' : ''}"
+            title="${esc(a.name)}" onclick="jumpCarousel(${i})"></button>
+        `).join('');
+      }
+
+      window.jumpCarousel = function (idx) {
+        wizard.carouselIdx = (idx + DATA.archetypes.length) % DATA.archetypes.length;
+        renderCarousel();
+      };
+
+      window.selectArchetype = function (archId) {
+        if (wizard.archId !== archId) {
+          wizard.archId = archId;
+          wizard.passiveIdx = null;
+        }
+        renderCarousel();
+        renderPassives();
+        const rev = document.getElementById('passive-reveal-container');
+        if (rev) rev.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      };
+
+      function renderPassives() {
+        const wrap = document.getElementById('passive-reveal-container');
+        if (!wizard.archId) {
+          wrap.style.display = 'none';
+          return;
+        }
+        const arch = getArch();
+        wrap.style.display = 'block';
+        const canProceed = wizard.charName.trim().length > 0 && wizard.passiveIdx !== null;
+        wrap.innerHTML = `
+          <div class="passive-reveal">
+            <div class="passive-reveal-head">
+              <h3>✦ Escolha sua Passiva de ${esc(arch.name)}</h3>
+              <span style="font-family:'Share Tech Mono',monospace;font-size:12px;color:var(--parchment-dim);">1 passiva inicial no Nível 1</span>
+            </div>
+            <div class="passive-grid">
+              ${arch.passives.map((p, i) => `
+                <div class="passive-card ${wizard.passiveIdx === i ? 'selected' : ''}" onclick="pickPassive(${i})">
+                  <div class="passive-card-title">${wizard.passiveIdx === i ? '✦ ' : ''}${esc(p.name)}</div>
+                  <div class="passive-card-desc">${esc(p.desc)}</div>
+                </div>
+              `).join('')}
+            </div>
+            <div class="step-actions">
+              <span style="font-family:'Share Tech Mono',monospace;font-size:12px;color:var(--parchment-dim);">
+                ${!wizard.charName.trim() ? '⚠️ Preencha o nome do personagem lá em cima para continuar.' : (wizard.passiveIdx === null ? 'Clique em uma passiva acima.' : '✓ Tudo pronto para escolher sua raça!')}
+              </span>
+              <button type="button" class="btn-primary" id="btn-step1-next" ${canProceed ? '' : 'disabled'} onclick="goStep(2)">
+                Continuar para Raça →
+              </button>
+            </div>
+          </div>
+        `;
+      }
+
+      window.pickPassive = function (i) {
+        wizard.passiveIdx = i;
+        renderPassives();
+      };
+
+      document.getElementById('btn-arch-prev').addEventListener('click', () => jumpCarousel(wizard.carouselIdx - 1));
+      document.getElementById('btn-arch-next').addEventListener('click', () => jumpCarousel(wizard.carouselIdx + 1));
+      document.addEventListener('keydown', (e) => {
+        if (wizard.step !== 1) return;
+        if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+        if (e.key === 'ArrowLeft') jumpCarousel(wizard.carouselIdx - 1);
+        if (e.key === 'ArrowRight') jumpCarousel(wizard.carouselIdx + 1);
+      });
+
+      document.getElementById('inp-char-name').addEventListener('input', (e) => {
+        wizard.charName = e.target.value;
+        if (wizard.archId) renderPassives();
+      });
+      document.getElementById('inp-player-name').addEventListener('input', (e) => {
+        wizard.playerName = e.target.value;
+      });
+
+      // ── STEP 2: RACES ────────────────────────────────────────────────────
+      function renderRaces() {
+        const groups = ['all', ...new Set(DATA.races.map(r => r.group))];
+        document.getElementById('race-filters').innerHTML = groups.map(g => `
+          <button type="button" class="filter-pill ${wizard.raceFilter === g ? 'active' : ''}" onclick="setRaceFilter('${esc(g)}')">
+            ${g === 'all' ? '✦ Todas' : esc(g)}
+          </button>
+        `).join('');
+
+        const list = wizard.raceFilter === 'all' ? DATA.races : DATA.races.filter(r => r.group === wizard.raceFilter);
+        document.getElementById('race-grid').innerHTML = list.map(r => `
+          <div class="select-card ${wizard.raceId === r.id ? 'selected' : ''}" onclick="pickRace('${r.id}')">
+            <div class="select-card-title" style="color:${esc(r.color)}">${esc(r.name)}</div>
+            <div class="select-card-meta">${esc(r.group)}${r.deus ? ' · ' + esc(r.deus) : ''}</div>
+            <div class="select-card-lore">${esc(r.lore)}</div>
+            ${r.traits.map(t => `
+              <div class="trait-box">
+                <strong>${esc(t.label)}</strong>
+                ${esc(t.desc)}
+              </div>
+            `).join('')}
+          </div>
+        `).join('');
+
+        const race = DATA.races.find(r => r.id === wizard.raceId);
+        const extraBox = document.getElementById('race-extra-container');
+        let extraReady = true;
+
+        if (race && race.chooseOneTrait) {
+          extraReady = wizard.raceElementIdx !== null;
+          extraBox.style.display = 'block';
+          extraBox.innerHTML = `
+            <div class="passive-reveal">
+              <div class="passive-reveal-head">
+                <h3>🌪️ Escolha seu Elemento Primordial</h3>
+                <span style="font-family:'Share Tech Mono',monospace;font-size:12px;color:var(--parchment-dim);">Define sua passiva e bônus de CA/Movimento</span>
+              </div>
+              <div class="passive-grid">
+                ${race.traits.map((t, i) => `
+                  <div class="passive-card ${wizard.raceElementIdx === i ? 'selected' : ''}" onclick="pickRaceElement(${i})">
+                    <div class="passive-card-title">${wizard.raceElementIdx === i ? '✦ ' : ''}${esc(t.label)}</div>
+                    <div class="passive-card-desc">${esc(t.desc)}</div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          `;
+        } else if (race && /ossian/i.test(race.name)) {
+          extraReady = !!wizard.ossianMemorySkill;
+          const otherSkills = [];
+          DATA.archetypes.filter(a => a.id !== wizard.archId).forEach(a => {
+            a.baseSkills.forEach(sk => otherSkills.push({ archName: a.name, archColor: a.color, ...sk }));
+          });
+          extraBox.style.display = 'block';
+          extraBox.innerHTML = `
+            <div class="passive-reveal">
+              <div class="passive-reveal-head">
+                <h3>⏳ Memória de Outra Vida — Escolha 1 Skill Base</h3>
+                <span style="font-family:'Share Tech Mono',monospace;font-size:12px;color:var(--parchment-dim);">De qualquer arquétipo diferente do seu</span>
+              </div>
+              <div class="passive-grid">
+                ${otherSkills.map(sk => {
+                  const sel = wizard.ossianMemorySkill && wizard.ossianMemorySkill.id === sk.id;
+                  return `
+                    <div class="passive-card ${sel ? 'selected' : ''}" onclick="pickOssianSkill('${esc(sk.id)}')">
+                      <div class="passive-card-title" style="color:${esc(sk.archColor)}">${sel ? '✦ ' : ''}${esc(sk.name)} <small style="opacity:.75">(${esc(sk.archName)})</small></div>
+                      <div style="font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--gold);margin-bottom:4px;">${esc(sk.costLabel || sk.custo)}</div>
+                      <div class="passive-card-desc">${esc(sk.desc)}</div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          `;
+        } else {
+          extraBox.style.display = 'none';
+          extraBox.innerHTML = '';
+        }
+
+        document.getElementById('btn-step2-next').disabled = !wizard.raceId || !extraReady;
+      }
+
+      window.setRaceFilter = function (g) { wizard.raceFilter = g; renderRaces(); };
+      window.pickRace = function (id) {
+        if (wizard.raceId !== id) {
+          wizard.raceId = id;
+          wizard.raceElementIdx = null;
+          wizard.ossianMemorySkill = null;
+        }
+        renderRaces();
+        const extraBox = document.getElementById('race-extra-container');
+        if (extraBox && extraBox.style.display !== 'none') {
+          extraBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+      };
+      window.pickRaceElement = function (i) { wizard.raceElementIdx = i; renderRaces(); };
+      window.pickOssianSkill = function (id) {
+        for (const a of DATA.archetypes) {
+          const sk = a.baseSkills.find(s => s.id === id);
+          if (sk) { wizard.ossianMemorySkill = sk; break; }
+        }
+        renderRaces();
+      };
+
+      // ── STEP 3: ATTRIBUTES (DRAG & DROP + 3 BONUS POINTS) ────────────────
+      function getUsedBonus() {
+        return Object.values(wizard.bonus).reduce((a, b) => a + b, 0);
+      }
+
+      function placeOrbInSocket(orbId, targetKey) {
+        // Find where orb currently is (pool or another socket)
+        let orbObj = null;
+        let sourceSocket = null;
+        const poolIdx = wizard.pool.findIndex(o => o.id === orbId);
+        if (poolIdx >= 0) {
+          orbObj = wizard.pool.splice(poolIdx, 1)[0];
+        } else {
+          for (const k of Object.keys(wizard.assigned)) {
+            if (wizard.assigned[k] && wizard.assigned[k].id === orbId) {
+              orbObj = wizard.assigned[k];
+              sourceSocket = k;
+              wizard.assigned[k] = null;
+              break;
+            }
+          }
+        }
+        if (!orbObj) return;
+
+        // If target socket already has an orb, swap it back to sourceSocket or pool
+        const existing = wizard.assigned[targetKey];
+        if (existing) {
+          if (sourceSocket) wizard.assigned[sourceSocket] = existing;
+          else wizard.pool.push(existing);
+        }
+        wizard.assigned[targetKey] = orbObj;
+        wizard.selectedOrbId = null;
+        renderAttributes();
+      }
+
+      function returnOrbToPool(attrKey) {
+        const orb = wizard.assigned[attrKey];
+        if (!orb) return;
+        wizard.assigned[attrKey] = null;
+        wizard.pool.push(orb);
+        wizard.pool.sort((a, b) => b.val - a.val);
+        wizard.selectedOrbId = null;
+        renderAttributes();
+      }
+
+      window.resetAttributes = function () {
+        wizard.pool = DATA.attrPool.map((val, idx) => ({ id: 'orb-' + idx, val }));
+        ATTR_META.forEach(a => { wizard.assigned[a.key] = null; wizard.bonus[a.key] = 0; });
+        wizard.selectedOrbId = null;
+        renderAttributes();
+      };
+
+      window.changeBonus = function (key, delta) {
+        const used = getUsedBonus();
+        if (delta > 0 && used >= DATA.extraAttrPoints) return;
+        if (delta < 0 && wizard.bonus[key] <= 0) return;
+        wizard.bonus[key] += delta;
+        renderAttributes();
+      };
+
+      window.clickOrb = function (orbId) {
+        wizard.selectedOrbId = (wizard.selectedOrbId === orbId) ? null : orbId;
+        renderAttributes();
+      };
+
+      window.clickSocket = function (key) {
+        if (wizard.selectedOrbId) {
+          placeOrbInSocket(wizard.selectedOrbId, key);
+        } else if (wizard.assigned[key]) {
+          returnOrbToPool(key);
+        }
+      };
+
+      function renderAttributes() {
+        const arch = getArch();
+        const usedBonus = getUsedBonus();
+        const leftBonus = DATA.extraAttrPoints - usedBonus;
+
+        const tray = document.getElementById('attr-orbs-tray');
+        if (wizard.pool.length === 0) {
+          tray.innerHTML = `<span style="font-family:'Share Tech Mono',monospace;font-size:13px;color:var(--accent);">✓ Todos os 6 valores encaixados! (Clique em um encaixe para remover ou arraste para trocar)</span>`;
+        } else {
+          tray.innerHTML = wizard.pool.map(o => `
+            <div class="attr-orb ${wizard.selectedOrbId === o.id ? 'selected-orb' : ''}"
+                 draggable="true" data-orb="${o.id}"
+                 onclick="clickOrb('${o.id}')">${o.val}</div>
+          `).join('');
+        }
+
+        document.getElementById('attr-bonus-bar').innerHTML = `
+          <span>✨ Pontos Extras Restantes:</span>
+          <strong style="color:var(--accent);font-size:15px;">${leftBonus} / ${DATA.extraAttrPoints}</strong>
+        `;
+
+        const grid = document.getElementById('attr-sockets-grid');
+        grid.innerHTML = ATTR_META.map(a => {
+          const orb = wizard.assigned[a.key];
+          const b = wizard.bonus[a.key] || 0;
+          const total = (orb ? orb.val : 0) + b;
+          const mod = orb ? calcMod(total) : null;
+          const isProf = arch.profAttrs.includes(a.key);
+
+          return `
+            <div class="attr-card" data-socket-card="${a.key}">
+              ${isProf ? '<span class="prof-tag">🎯 Prof</span>' : ''}
+              <div class="attr-card-code">${a.code}</div>
+              <div class="attr-card-full">${a.full}</div>
+              <div class="attr-socket ${orb ? 'filled' : ''}"
+                   ${orb ? `draggable="true" data-orb="${orb.id}"` : ''}
+                   onclick="clickSocket('${a.key}')"
+                   title="${orb ? 'Clique para devolver ou arraste para trocar' : 'Solte um bloco redondo aqui'}">
+                ${orb
+                  ? `<span class="attr-socket-val">${total}</span>${b > 0 ? `<span class="attr-socket-bonus-tag">+${b}</span>` : ''}`
+                  : `<span class="attr-socket-placeholder">Solte<br>aqui</span>`}
+              </div>
+              <div class="attr-mod-pill">${mod !== null ? 'Mod ' + fmtMod(mod) : '—'}</div>
+              <div class="attr-bonus-controls">
+                <button type="button" class="mini-round-btn" onclick="changeBonus('${a.key}', -1)" ${b <= 0 ? 'disabled' : ''}>−</button>
+                <span style="font-family:'Share Tech Mono',monospace;font-size:12px;min-width:22px;text-align:center;">+${b}</span>
+                <button type="button" class="mini-round-btn" onclick="changeBonus('${a.key}', 1)" ${leftBonus <= 0 ? 'disabled' : ''}>+</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        // Wire HTML5 Drag & Drop
+        document.querySelectorAll('[draggable="true"][data-orb]').forEach(el => {
+          el.addEventListener('dragstart', (e) => {
+            e.dataTransfer.setData('text/plain', el.dataset.orb);
+            e.dataTransfer.effectAllowed = 'move';
+          });
+        });
+
+        document.querySelectorAll('[data-socket-card]').forEach(card => {
+          const key = card.dataset.socketCard;
+          card.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            card.classList.add('drag-over');
+          });
+          card.addEventListener('dragleave', () => card.classList.remove('drag-over'));
+          card.addEventListener('drop', (e) => {
+            e.preventDefault();
+            card.classList.remove('drag-over');
+            const orbId = e.dataTransfer.getData('text/plain');
+            if (orbId) placeOrbInSocket(orbId, key);
+          });
+        });
+
+        const allFilled = ATTR_META.every(a => wizard.assigned[a.key] !== null);
+        const ready = allFilled && leftBonus === 0;
+        document.getElementById('btn-step3-next').disabled = !ready;
+        const hint = document.getElementById('attr-status-hint');
+        if (ready) hint.textContent = '✓ Todos os atributos e pontos alocados!';
+        else {
+          const missing = ATTR_META.filter(a => !wizard.assigned[a.key]).length;
+          const parts = [];
+          if (missing > 0) parts.push(`faltam ${missing} atributo(s)`);
+          if (leftBonus > 0) parts.push(`faltam ${leftBonus} ponto(s) extra(s)`);
+          hint.textContent = 'Pendências: ' + parts.join(' · ');
+        }
+      }
+
+      // ── STEP 4: PERÍCIAS ─────────────────────────────────────────────────
+      function renderPericias() {
+        const count = wizard.pericias.length;
+        const limit = DATA.periciaLimit;
+        document.getElementById('pericias-count-label').textContent = `${count} / ${limit} perícias escolhidas`;
+        document.getElementById('btn-step4-next').disabled = count !== limit;
+
+        document.getElementById('pericias-grid').innerHTML = DATA.pericias.map(p => {
+          const sel = wizard.pericias.includes(p.id);
+          const baseMod = calcMod(getTotalAttr(p.attr));
+          const total = baseMod + (sel ? 2 : 0);
+          return `
+            <div class="pericia-card ${sel ? 'selected' : ''}" onclick="togglePericia('${p.id}')">
+              <div>
+                <div class="pericia-name">${sel ? '✦ ' : ''}${esc(p.nome)}</div>
+                <div class="pericia-attr">${p.attr.toUpperCase()}</div>
+              </div>
+              <div class="pericia-mod">${fmtMod(total)}</div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      window.togglePericia = function (id) {
+        const idx = wizard.pericias.indexOf(id);
+        if (idx >= 0) {
+          wizard.pericias.splice(idx, 1);
+        } else {
+          if (wizard.pericias.length >= DATA.periciaLimit) {
+            const b = document.getElementById('pericias-counter-banner');
+            b.classList.add('pulse-warn');
+            setTimeout(() => b.classList.remove('pulse-warn'), 450);
+            return;
+          }
+          wizard.pericias.push(id);
+        }
+        renderPericias();
+      };
+
+      // ── STEP 5: MAGIAS & TÉCNICAS ────────────────────────────────────────
+      window.setSpellTab = function (tab) {
+        wizard.spellTab = tab;
+        renderSpellStep();
+      };
+
+      window.togglePickSkill = function (kind, id) {
+        const idx = wizard.pickedSkills.findIndex(x => x.kind === kind && x.id === id);
+        if (idx >= 0) {
+          wizard.pickedSkills.splice(idx, 1);
+        } else {
+          const limit = getSpellLimit();
+          if (wizard.pickedSkills.length >= limit) {
+            const b = document.getElementById('spell-limit-badge');
+            b.classList.add('pulse-warn');
+            setTimeout(() => b.classList.remove('pulse-warn'), 450);
+            return;
+          }
+          const src = kind === 'magia' ? DATA.spells : DATA.techniques;
+          const item = src.find(x => x.id === id);
+          if (item) wizard.pickedSkills.push(item);
+        }
+        renderSpellStep();
+      };
+
+      window.renderSpellStep = function () {
+        const arch = getArch();
+        const limit = getSpellLimit();
+        const picked = wizard.pickedSkills.length;
+        const arcMod = getArcMod();
+
+        document.getElementById('spells-rule-desc').textContent = arch.isMagic
+          ? `${arch.name} (Classe Mágica): seu Modificador Arcano é ${fmtMod(arcMod)}, permitindo escolher ${limit} magia(s) ou técnica(s) no Nível 1.`
+          : `${arch.name} (Classe Marcial): no Nível 1 você escolhe 1 técnica ou magia (classes marciais podem pegar magias, limitadas pelo Foco).`;
+
+        document.getElementById('tab-btn-tecnicas').classList.toggle('active', wizard.spellTab === 'tecnica');
+        document.getElementById('tab-btn-magias').classList.toggle('active', wizard.spellTab === 'magia');
+        document.getElementById('spell-limit-badge').textContent = `Limite: ${picked} / ${limit}`;
+
+        const done = picked === limit;
+        document.getElementById('btn-step5-top-next').disabled = !done;
+        document.getElementById('btn-step5-next').disabled = !done;
+
+        document.getElementById('spell-selected-chips').innerHTML = wizard.pickedSkills.map(s => `
+          <span class="chip">
+            ${s.kind === 'magia' ? '🔮' : '⚔️'} ${esc(s.name)}
+            <button type="button" onclick="togglePickSkill('${s.kind}', '${esc(s.id)}')" title="Remover">×</button>
+          </span>
+        `).join('');
+
+        const q = (document.getElementById('spell-search').value || '').toLowerCase().trim();
+        const incExcl = document.getElementById('spell-include-excl').checked;
+        const pool = (wizard.spellTab === 'magia' ? DATA.spells : DATA.techniques).filter(item => {
+          if (!incExcl && item.scope !== 'geral') return false;
+          if (!q) return true;
+          return (item.name + ' ' + item.escola + ' ' + item.desc).toLowerCase().includes(q);
+        });
+
+        const atCap = picked >= limit;
+        document.getElementById('spell-grid').innerHTML = pool.map(item => {
+          const isSel = wizard.pickedSkills.some(x => x.kind === item.kind && x.id === item.id);
+          return `
+            <div class="spell-card ${isSel ? 'selected' : (atCap ? 'locked' : '')}" onclick="togglePickSkill('${item.kind}', '${esc(item.id)}')">
+              <div class="spell-card-head">
+                <span class="spell-card-name">${isSel ? '✦ ' : ''}${esc(item.name)}</span>
+                <span class="spell-cost">${esc(item.custo || '—')}</span>
+              </div>
+              <div class="spell-meta">${esc(item.escola)} · ${item.tipo === 'rapida' ? 'Ação Rápida' : 'Ação Padrão'}${item.scope !== 'geral' ? ' · Exclusiva' : ''}</div>
+              <div class="spell-desc">${esc(item.desc)}</div>
+            </div>
+          `;
+        }).join('') || `<p style="color:var(--parchment-dim);grid-column:1/-1;text-align:center;padding:24px;">Nenhum resultado encontrado.</p>`;
+      };
+
+      // ── STEP 6: PANTHEON ─────────────────────────────────────────────────
+      window.chooseDeity = function (id) {
+        wizard.deityId = id;
+        renderDeities();
+      };
+
+      function renderDeities() {
+        document.getElementById('deity-grid').innerHTML = DATA.deities.map(d => `
+          <div class="select-card ${wizard.deityId === d.id ? 'selected' : ''}" onclick="chooseDeity('${d.id}')">
+            <div class="select-card-title" style="color:${esc(d.color)}">${esc(d.name)}</div>
+            <div class="select-card-meta">Domínios: ${esc(d.dominios)}</div>
+            <div class="select-card-lore">${esc(d.desc)}</div>
+          </div>
+        `).join('');
+      }
+
+      // ── STEP 7: SHOP (50 PO) ─────────────────────────────────────────────
+      const SHOP_CATS = [
+        { id: 'armas', label: '⚔️ Armas' },
+        { id: 'armaduras', label: '🛡️ Armaduras' },
+        { id: 'escudos', label: '🔰 Escudos' },
+        { id: 'consumiveis', label: '🧪 Consumíveis' },
+        { id: 'especiais', label: '✨ Especiais' }
+      ];
+
+      window.setShopCat = function (c) { wizard.shopCat = c; renderShop(); };
+
+      window.buyShopItem = function (id) {
+        const it = DATA.shopItems.find(x => x.id === id);
+        if (!it || it.price > wizard.goldLeft) return;
+        wizard.goldLeft = Math.round((wizard.goldLeft - it.price) * 100) / 100;
+        wizard.cart.push(it);
+        renderShop();
+      };
+
+      window.removeCartIdx = function (idx) {
+        const it = wizard.cart.splice(idx, 1)[0];
+        if (it) wizard.goldLeft = Math.round((wizard.goldLeft + it.price) * 100) / 100;
+        renderShop();
+      };
+
+      window.renderShop = function () {
+        document.getElementById('shop-filters').innerHTML = SHOP_CATS.map(c => `
+          <button type="button" class="filter-pill ${wizard.shopCat === c.id ? 'active' : ''}" onclick="setShopCat('${c.id}')">${c.label}</button>
+        `).join('');
+
+        const q = (document.getElementById('shop-search').value || '').toLowerCase().trim();
+        const items = DATA.shopItems.filter(it => {
+          if (it.category !== wizard.shopCat) return false;
+          if (!q) return true;
+          return (it.name + ' ' + it.subGroup + ' ' + it.props).toLowerCase().includes(q);
+        });
+
+        document.getElementById('shop-list').innerHTML = items.map(it => {
+          const canAfford = it.price <= wizard.goldLeft;
+          return `
+            <div class="shop-item-row">
+              <div class="shop-item-info">
+                <div>
+                  <span class="shop-item-name">${esc(it.name)}</span>
+                  ${it.subGroup ? `<span class="shop-item-sub">${esc(it.subGroup)}</span>` : ''}
+                </div>
+                <div class="shop-item-props">${esc(it.props)}</div>
+              </div>
+              <button type="button" class="shop-buy-btn" ${canAfford ? '' : 'disabled'} onclick="buyShopItem('${esc(it.id)}')">
+                Comprar · ${it.price} PO
+              </button>
+            </div>
+          `;
+        }).join('') || `<p style="color:var(--parchment-dim);text-align:center;padding:24px;">Nenhum item encontrado nesta categoria.</p>`;
+
+        document.getElementById('shop-gold-left').textContent = wizard.goldLeft + ' PO';
+        document.getElementById('cart-count').textContent = wizard.cart.length;
+        document.getElementById('cart-items').innerHTML = wizard.cart.length
+          ? wizard.cart.map((it, i) => `
+              <div class="cart-row">
+                <span>${esc(it.name)} <small style="color:var(--gold);">(${it.price} PO)</small></span>
+                <button type="button" class="cart-remove" title="Devolver" onclick="removeCartIdx(${i})">×</button>
+              </div>
+            `).join('')
+          : `<div style="font-size:13px;font-style:italic;color:var(--parchment-dim);text-align:center;padding:10px;">Nenhum item comprado ainda.</div>`;
+      };
+
+      // ── FINALIZE & IMPORT INTO FICHA FINAL.HTML ──────────────────────────
+      function computeStartingCA(desMod, race) {
+        let ca = 10 + desMod;
+        const armor = wizard.cart.find(it => it.category === 'armaduras');
+        const isGalapianTerr = race && /galapians?\s+terrestres/i.test(race.name);
+        if (isGalapianTerr && !armor) {
+          // Pele Grossa: +2 de CA base (não usa armadura)
+          ca = 12 + desMod;
+        } else if (armor) {
+          const p = armor.props || '';
+          const m = p.match(/CA\s*(\d+)/i);
+          if (m) {
+            const base = parseInt(m[1], 10);
+            if (/Des\s*\(máx\s*2\)|máx\s*2/i.test(p)) ca = base + Math.min(2, desMod);
+            else if (/\+\s*Des/i.test(p)) ca = base + desMod;
+            else ca = base;
+          }
+        }
+        // Elemental da Água (Forma Maleável): +1 CA permanente no nível 1
+        if (race && race.chooseOneTrait && wizard.raceElementIdx !== null) {
+          const elemTrait = race.traits[wizard.raceElementIdx];
+          if (elemTrait && /ÁGUA|Forma Maleável/i.test(elemTrait.label)) ca += 1;
+        }
+        const shield = wizard.cart.find(it => it.category === 'escudos');
+        if (shield) {
+          const sm = (shield.props || '').match(/\+(\d+)\s*CA/i);
+          ca += sm ? parseInt(sm[1], 10) : 2;
+        }
+        return ca;
+      }
+
+      function buildWeaponState() {
+        const boughtWpn = wizard.cart.find(it => it.category === 'armas');
+        if (!boughtWpn) {
+          return { name: '', dano: '', mod: 0, attr: 'for', skill: '', bAtk: 0, bDano: 0, addAttr: true };
+        }
+        // Try matching against window.OlaWeapons for exact damage/attr/skill
+        if (window.OlaWeapons && Array.isArray(window.OlaWeapons.LIST)) {
+          const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+          const target = norm(boughtWpn.name);
+          const match = window.OlaWeapons.LIST.find(w => norm(w.name) === target || norm(w.name).includes(target));
+          if (match) {
+            return {
+              name: match.name,
+              dano: match.dano || '',
+              mod: 0,
+              attr: match.attr || 'for',
+              skill: (match.skills && match.skills[0] && match.skills[0].name) || '',
+              bAtk: 0,
+              bDano: 0,
+              addAttr: true
+            };
+          }
+        }
+        const dmgM = (boughtWpn.props || '').match(/(\d+d\d+)/i);
+        return {
+          name: boughtWpn.name,
+          dano: dmgM ? dmgM[1] : '1d6',
+          mod: 0,
+          attr: 'for',
+          skill: '',
+          bAtk: 0,
+          bDano: 0,
+          addAttr: true
+        };
+      }
+
+      function mapShopCategory(cat) {
+        if (cat === 'armas') return 'arma';
+        if (cat === 'armaduras' || cat === 'escudos') return 'armadura';
+        if (cat === 'consumiveis') return 'consumivel';
+        return 'outro';
+      }
+
+      window.finalizeCharacter = function () {
+        const arch = getArch();
+        const race = DATA.races.find(r => r.id === wizard.raceId);
+        const deity = DATA.deities.find(d => d.id === wizard.deityId);
+        const passive = arch.passives[wizard.passiveIdx];
+
+        const attrs = {};
+        ATTR_META.forEach(a => { attrs[a.key] = getTotalAttr(a.key); });
+        const desMod = calcMod(attrs.des);
+        const arcMod = Math.max(calcMod(attrs.int), calcMod(attrs.sab), calcMod(attrs.car));
+        const recFo = Math.max(1, arch.recFo + (arch.recFoAddArc ? Math.max(0, arcMod) : 0));
+
+        const magias = [];
+        const tecnicas = [];
+        const passivas = [];
+
+        // 1. Archetype base skills
+        arch.baseSkills.forEach(sk => {
+          const entry = { name: sk.name, tipo: sk.tipo || 'padrao', custo: sk.custo || '', recurso: sk.recurso || 'st', desc: sk.desc || '' };
+          if (sk.kind === 'magia' || sk.recurso === 'fo') magias.push(entry);
+          else tecnicas.push(entry);
+        });
+
+        // 2. Chosen archetype passive
+        if (passive) {
+          passivas.push({ name: passive.name, tipo: 'passiva', origem: arch.name, desc: passive.desc, custo: '', recurso: '' });
+        }
+
+        // 3. Race traits
+        let raceLabel = race ? race.name : '';
+        let baseMove = 6;
+        let hpBonus = 0;
+
+        if (race) {
+          if (/katte/i.test(race.name)) baseMove += 1; // Pequeno e Rápido: +1 bloco
+          if (/cora[çc][ãa]o de ouro/i.test(race.name)) hpBonus += 4; // Resistência de Gorrath: +4 HP base
+
+          const traitsToImport = (race.chooseOneTrait && wizard.raceElementIdx !== null)
+            ? [race.traits[wizard.raceElementIdx]].filter(Boolean)
+            : (race.traits || []);
+
+          if (race.chooseOneTrait && traitsToImport[0]) {
+            const elLabel = traitsToImport[0].label;
+            const shortEl = elLabel.split('—')[0].trim();
+            raceLabel = `${race.name} (${shortEl})`;
+            if (/TERRA|Corpo de Pedra/i.test(elLabel)) baseMove -= 1;
+            if (/AR|Passo Leve/i.test(elLabel)) baseMove += 2;
+          }
+
+          traitsToImport.forEach(t => {
+            if (t.kind === 'ativa') {
+              const cleanName = t.label.replace(/^ATIVA\s*[—–-]\s*/i, '').trim() || t.label;
+              tecnicas.push({ name: cleanName, tipo: 'padrao', custo: '0', recurso: 'st', desc: `[Racial · 1×/combate] ${t.desc}` });
+            } else {
+              const cleanName = t.label.replace(/^(PASSIVA|ESCALA)\s*[—–-]\s*/i, '').trim() || t.label;
+              passivas.push({ name: cleanName, tipo: 'passiva', origem: raceLabel, desc: t.desc, custo: '', recurso: '' });
+            }
+          });
+
+          // Filhos de Ossian: Memória de Outra Vida (1 skill base de outro arquétipo)
+          if (wizard.ossianMemorySkill) {
+            const sk = wizard.ossianMemorySkill;
+            const entry = { name: sk.name, tipo: sk.tipo || 'padrao', custo: sk.custo || '', recurso: sk.recurso || 'st', desc: `[Memória de Outra Vida] ${sk.desc || ''}` };
+            if (sk.kind === 'magia' || sk.recurso === 'fo') magias.push(entry);
+            else tecnicas.push(entry);
+          }
+        }
+
+        // 4. Picked spells & techniques
+        wizard.pickedSkills.forEach(sk => {
+          const entry = { name: sk.name, tipo: sk.tipo || 'padrao', custo: sk.custo || '', recurso: sk.recurso || (sk.kind === 'magia' ? 'fo' : 'st'), desc: sk.desc || '' };
+          if (sk.kind === 'magia') magias.push(entry);
+          else tecnicas.push(entry);
+        });
+
+        // 5. Pericias object
+        const periciasObj = {};
+        wizard.pericias.forEach(id => { periciasObj[id] = true; });
+
+        // 6. Group cart items
+        const itensMap = new Map();
+        wizard.cart.forEach(it => {
+          if (itensMap.has(it.id)) {
+            itensMap.get(it.id).quantidade += 1;
+          } else {
+            itensMap.set(it.id, {
+              name: it.name,
+              categoria: mapShopCategory(it.category),
+              quantidade: 1,
+              desc: it.props || ''
+            });
+          }
+        });
+
+        const ca = computeStartingCA(desMod, race);
+        const charName = wizard.charName.trim() || 'Novo Personagem';
+
+        const newState = {
+          level: 1,
+          char: {
+            name: charName,
+            iniciativa: fmtMod(desMod),
+            ca: String(ca),
+            movimento: String(baseMove),
+            cd: String(8 + 2 + arcMod),
+            ouro: String(wizard.goldLeft),
+            raca: raceLabel,
+            subclasse: '',
+            arquetipo: arch.id,
+            especializacao: '',
+            multi: '',
+            jogador: wizard.playerName.trim(),
+            origem: deity ? ('Devoção: ' + deity.name) : ''
+          },
+          attrs,
+          profAttrs: [...arch.profAttrs],
+          resources: {
+            hpCur: arch.hpBase + hpBonus, hpMax: arch.hpBase + hpBonus,
+            stCur: arch.stBase, stMax: arch.stBase,
+            foCur: arch.foBase, foMax: arch.foBase,
+            recSt: arch.recSt, recFo
+          },
+          magias,
+          tecnicas,
+          passivas,
+          buffs: [],
+          relacoes: { pontosLivres: 0, lista: [], lastTs: 0 },
+          itens: Array.from(itensMap.values()),
+          artefatos: [
+            { name: '', effect: '', raridade: 'comum' },
+            { name: '', effect: '', raridade: 'comum' },
+            { name: '', effect: '', raridade: 'comum' },
+            { name: '', effect: '', raridade: 'comum' }
+          ],
+          statuses: [],
+          notes: '',
+          historia: '',
+          pericias: periciasObj,
+          weapon: buildWeaponState(),
+          sessionCode: '',
+          syncId: null,
+          battleInitiative: null,
+          deathSaves: { s: 0, f: 0 },
+          levelHpGains: {}
+        };
+
+        // Save directly into Ficha final.html's localStorage format
+        const FICHAS_KEY = 'rpg-fichas-v2';
+        const ATIVA_KEY = 'rpg-ficha-ativa';
+        let fichas = {};
+        try {
+          const raw = localStorage.getItem(FICHAS_KEY);
+          if (raw) fichas = JSON.parse(raw) || {};
+        } catch (_) {}
+
+        const newId = 'f' + Date.now() + Math.random().toString(36).slice(2, 7);
+        fichas[newId] = { nome: charName, dados: newState };
+        try {
+          localStorage.setItem(FICHAS_KEY, JSON.stringify(fichas));
+          localStorage.setItem(ATIVA_KEY, newId);
+        } catch (e) {
+          alert('Não foi possível salvar no navegador (localStorage bloqueado ou cheio).');
+          return;
+        }
+
+        // Celebratory transition -> redirect to Ficha final.html
+        const ov = document.getElementById('forge-overlay');
+        document.getElementById('forge-title').textContent = charName.toUpperCase();
+        document.getElementById('forge-sub').textContent = `${arch.icon} ${arch.name} · Personagem forjado! Abrindo sua ficha...`;
+        ov.classList.add('show');
+        setTimeout(() => {
+          window.location.href = 'Ficha final.html';
+        }, 1250);
+      };
+
+      // ── INIT ─────────────────────────────────────────────────────────────
+      initFireflies();
+      renderStepRail();
+      renderCarousel();
+    })();
+  </script>
+</body>
+</html>

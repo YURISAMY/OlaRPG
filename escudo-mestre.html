@@ -5141,6 +5141,10 @@
           <span class="link-icon">🩸</span>
           <span class="link-text">Ficha</span>
         </a>
+        <a href="criador-personagem.html" class="topbar-link">
+          <span class="link-icon">✦</span>
+          <span class="link-text">Criar Personagem</span>
+        </a>
         <a href="Livro base.html" class="topbar-link">
           <span class="link-icon">📜</span>
           <span class="link-text">Livro de Regras</span>
@@ -6976,6 +6980,58 @@
       return { total: d1 + d2, rolls: [d1, d2] };
     }
 
+    function _aplicarDefesaRacialJogador(p, dmg, descDano) {
+      let finalDmg = Math.max(0, parseInt(dmg, 10) || 0);
+      if (!p || finalDmg <= 0) return { dmg: finalDmg, stGain: 0, note: '' };
+      const r = String(p.raca || '').toLowerCase();
+      const lv = parseInt(p.level, 10) || 1;
+      const desc = String(descDano || '');
+      const isEletrico = _isDanoEletrico(desc);
+      const isElementalNaoFisico = isEletrico || /fogo|gelo|frio|ácido|acido|veneno|necr[oó]tico|radiante|ps[ií]quico|arcano|sagrado|sombras|trevas/i.test(desc);
+
+      if (isEletrico && /tempestade/.test(r)) {
+        return { dmg: 0, stGain: 1, note: ' · 🌩️ Marca do Trovão (imune elétrico, +1🟡 ST)' };
+      }
+      if (!isElementalNaoFisico) {
+        if (/sangue de pedra/.test(r)) {
+          const rd = lv >= 13 ? 3 : (lv >= 7 ? 2 : 1);
+          const red = Math.min(finalDmg, rd);
+          finalDmg -= red;
+          return { dmg: finalDmg, stGain: 0, note: ' · 🪨 Pele de Pedra (−' + red + ' RD)' };
+        }
+        if (/elemental.*terra|corpo de pedra/.test(r)) {
+          const rd = lv >= 13 ? 4 : (lv >= 7 ? 3 : 2);
+          const red = Math.min(finalDmg, rd);
+          finalDmg -= red;
+          return { dmg: finalDmg, stGain: 0, note: ' · 🪨 Corpo de Pedra (−' + red + ' RD)' };
+        }
+      }
+      return { dmg: finalDmg, stGain: 0, note: '' };
+    }
+
+    function _calcBonusOfensivoRacial(attackerP, alvoHpAntes, alvoHpMax) {
+      const r = String((attackerP && attackerP.raca) || '').toLowerCase();
+      if (/orc/.test(r) && alvoHpMax > 0 && alvoHpAntes < (alvoHpMax / 2)) {
+        return { bonusDmg: 1, note: ' · 🪓 +1 (Crueldade de Guerra)' };
+      }
+      return { bonusDmg: 0, note: '' };
+    }
+
+    function _calcStGainOfensivoRacial(attackerP, alvoHpAntes, alvoHpDepois, alvoHpMax) {
+      const r = String((attackerP && attackerP.raca) || '').toLowerCase();
+      let stGain = 0;
+      const notes = [];
+      if (/val'?hir/.test(r) && !/orc/.test(r) && alvoHpAntes > 0 && alvoHpDepois === 0) {
+        stGain += 1;
+        notes.push('⚡ Oração de Batalha (+1🟡 ST)');
+      }
+      if (/orc/.test(r) && alvoHpMax > 0 && alvoHpAntes >= (alvoHpMax / 2) && alvoHpDepois < (alvoHpMax / 2)) {
+        stGain += 1;
+        notes.push('🪓 Crueldade de Guerra (+1🟡 ST)');
+      }
+      return { stGain, note: notes.length ? (' · ' + notes.join(' · ')) : '' };
+    }
+
     function processarAtaques() {
       if (!playersRef) return;
       Object.entries(sessionPlayers || {}).forEach(([id, p]) => {
@@ -7008,11 +7064,22 @@
             }
             const alvo = tgtP.name || a.targetName || 'Jogador';
             const tsP = Date.now();
+            let racialDefStP = 0;
+            if (hit && dmg > 0) {
+              const rDef = _aplicarDefesaRacialJogador(tgtP, dmg, (a.weapon || '') + ' ' + (a.skill || '') + ' ' + (a.dmgText || '') + ' ' + (a.dmgType || ''));
+              dmg = rDef.dmg;
+              racialDefStP = rDef.stGain;
+              if (rDef.note) wetTxtP += rDef.note;
+            }
             const novoHp = hit ? Math.max(0, (tgtP.hpCur || 0) - dmg) : (tgtP.hpCur || 0);
             const appliedEfs = [];
             if (hit) {
               const golpePesado = (tgtP.hpMax || 0) > 0 && dmg > (tgtP.hpMax * LIMITE_GOLPE_PESADO);
               const upd = { hpCur: novoHp, lastEvent: { stat: 'hp', amount: -dmg, source: nome, ts: tsP } };
+              if (racialDefStP > 0) {
+                const curStT = parseInt(tgtP.stCur, 10) || 0, maxStT = parseInt(tgtP.stMax, 10) || 0;
+                upd.stCur = maxStT > 0 ? Math.min(maxStT, curStT + racialDefStP) : (curStT + racialDefStP);
+              }
               if (golpePesado) upd.effect = { tipo: 'impacto', ts: tsP };
               playersRef.child(a.targetId).update(upd);
               if (golpePesado) limparEfeitoDepois(playersRef.child(a.targetId).child('effect'), tsP);
@@ -7075,14 +7142,19 @@
             const mt = String(ef.texto || '').match(/\+(\d+)\s*dano(?:\s*sagrado)?\s*de\s*aliados/i);
             return mt ? acc + (parseInt(mt[1], 10) || 0) : acc;
           }, 0);
-          let dmg = hit ? Math.max(0, (parseInt(a.dmg) || 0) + markBonusDmg) : 0;
-          let wetTxtM = '';
+          const mHpAntes = m.hp || 0;
+          const mHpMax = m.maxHp || m.hpMax || mHpAntes;
+          const orcBonusM = hit ? _calcBonusOfensivoRacial(p, mHpAntes, mHpMax) : { bonusDmg: 0, note: '' };
+          let dmg = hit ? Math.max(0, (parseInt(a.dmg) || 0) + markBonusDmg + orcBonusM.bonusDmg) : 0;
+          let wetTxtM = orcBonusM.note || '';
           if (hit && dmg > 0 && _isDanoEletrico((a.weapon || '') + ' ' + (a.skill || '') + ' ' + (a.dmgText || '') + ' ' + (a.dmgType || '')) && _alvoEstaMolhado(m.effects)) {
             const wb = _rolarBonusMolhado();
             dmg += wb.total;
-            wetTxtM = ' · 💧⚡ +' + wb.total + ' elétrico (Molhado [' + wb.rolls.join(',') + '])';
+            wetTxtM += ' · 💧⚡ +' + wb.total + ' elétrico (Molhado [' + wb.rolls.join(',') + '])';
           }
           if (hit) m.hp = Math.max(0, m.hp - dmg);
+          const racialOffM = hit ? _calcStGainOfensivoRacial(p, mHpAntes, m.hp, mHpMax) : { stGain: 0, note: '' };
+          if (racialOffM.note) wetTxtM += racialOffM.note;
           const appliedEfs = [];
           if (hit && Array.isArray(a.efeitos) && a.efeitos.length) {
             if (!m.effects) m.effects = [];
@@ -7110,6 +7182,10 @@
           const caLogTxt = caPenalidade > 0 ? (ca + ' (' + caBase + '−' + caPenalidade + ')') : String(ca);
           let vampHealedM = 0;
           const atkUpdM = { atkResult: { nonce: a.nonce, hit: hit, dmg: dmg, target: alvo, killed: hit && m.hp === 0, efs: appliedEfs } };
+          if (racialOffM.stGain > 0) {
+            const aCurSt = parseInt(p.stCur, 10) || 0, aMaxSt = parseInt(p.stMax, 10) || 0;
+            atkUpdM.stCur = aMaxSt > 0 ? Math.min(aMaxSt, aCurSt + racialOffM.stGain) : (aCurSt + racialOffM.stGain);
+          }
           if (hit && dmg > 0 && a.vampiricHeal) {
             const curaV = Math.floor(dmg / 2);
             if (curaV > 0) {
@@ -7730,16 +7806,22 @@
       if (!p) return;
       const qtdInput = document.getElementById('dano-' + id);
       const atacanteSelect = document.getElementById('atacante-' + id);
-      const qtd = Math.max(0, parseInt(qtdInput.value) || 0);
-      if (qtd === 0) return;
-      const novoHp = Math.max(0, (p.hpCur || 0) - qtd);
+      const qtdRaw = Math.max(0, parseInt(qtdInput.value) || 0);
+      if (qtdRaw === 0) return;
       const atacante = atacanteSelect ? atacanteSelect.value : '';
+      const rDefMan = _aplicarDefesaRacialJogador(p, qtdRaw, atacante);
+      const qtd = rDefMan.dmg;
+      const novoHp = Math.max(0, (p.hpCur || 0) - qtd);
       const ts = Date.now();
       const golpePesado = (p.hpMax || 0) > 0 && qtd > (p.hpMax * LIMITE_GOLPE_PESADO);
       const upd = {
         hpCur: novoHp,
         lastEvent: { stat: 'hp', amount: -qtd, source: atacante || null, ts }
       };
+      if (rDefMan.stGain > 0) {
+        const curStM = parseInt(p.stCur, 10) || 0, maxStM = parseInt(p.stMax, 10) || 0;
+        upd.stCur = maxStM > 0 ? Math.min(maxStM, curStM + rDefMan.stGain) : (curStM + rDefMan.stGain);
+      }
       if (golpePesado) upd.effect = { tipo: 'impacto', ts };
       playersRef.child(id).update(upd);
       if (golpePesado) limparEfeitoDepois(playersRef.child(id).child('effect'), ts);

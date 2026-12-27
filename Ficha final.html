@@ -9418,6 +9418,10 @@
           <span class="link-icon">🩸</span>
           <span class="link-text">Ficha</span>
         </a>
+        <a href="criador-personagem.html" class="topbar-link">
+          <span class="link-icon">✦</span>
+          <span class="link-text">Criar Personagem</span>
+        </a>
         <a href="Livro base.html" class="topbar-link">
           <span class="link-icon">📜</span>
           <span class="link-text">Livro de Regras</span>
@@ -10768,16 +10772,43 @@
       };
     }
 
-    function calcArquetipoStepGain(arq, level, conMod, dieRollOverride) {
+    function getRacialHpPerLevelBonus(racaStr, level) {
+      const r = String(racaStr || '').toLowerCase();
+      if (/cora[çc][ãa]o de ouro/.test(r)) return level >= 6 ? 2 : 1;
+      return 0;
+    }
+    window.getRacialHpPerLevelBonus = getRacialHpPerLevelBonus;
+
+    function applyRacialHealMod(healVal, racaStr, level) {
+      let val = Math.max(0, Math.floor(healVal || 0));
+      if (val <= 0) return { total: 0, note: '' };
+      const r = String(racaStr || '').toLowerCase();
+      const lv = parseInt(level, 10) || 1;
+      let note = '';
+      if (/humanos?s+solares?/.test(r) && lv >= 5) {
+        const bonus = lv >= 10 ? (1 + Math.floor(Math.random() * 4)) : 2;
+        val += bonus;
+        note = ' (+' + bonus + ' Bênção de Auren)';
+      } else if (/mortos?[s-]*vivos?/.test(r)) {
+        val = Math.floor(val / 2);
+        note = ' (metade · Além da Morte)';
+      }
+      return { total: val, note };
+    }
+    window.applyRacialHealMod = applyRacialHealMod;
+
+    function calcArquetipoStepGain(arq, level, conMod, dieRollOverride, racaOverride) {
       const p = ARQUETIPO_SCALING[arq];
-      if (!p || level < 2) return { hp: 0, st: 0, fo: 0, die: 0, hpDie: 0, conMult: 1 };
+      if (!p || level < 2) return { hp: 0, st: 0, fo: 0, die: 0, hpDie: 0, conMult: 1, racialHp: 0 };
       const die = (typeof dieRollOverride === 'number' && dieRollOverride >= 1)
         ? dieRollOverride
         : (1 + Math.floor(Math.random() * p.hpDie));
-      const hp = Math.max(1, Math.floor(die + (conMod || 0) * p.conMult));
+      const racaStr = racaOverride !== undefined ? racaOverride : ((typeof state !== 'undefined' && state.char && state.char.raca) || '');
+      const racialHp = getRacialHpPerLevelBonus(racaStr, level);
+      const hp = Math.max(1, Math.floor(die + (conMod || 0) * p.conMult)) + racialHp;
       const st = (level % p.stStep === 0) ? p.stGain : 0;
       const fo = (level % p.foStep === 0) ? p.foGain : 0;
-      return { hp, st, fo, die, hpDie: p.hpDie, conMult: p.conMult };
+      return { hp, st, fo, die, hpDie: p.hpDie, conMult: p.conMult, racialHp };
     }
     window.calcArquetipoNivel1 = calcArquetipoNivel1;
     window.calcArquetipoStepGain = calcArquetipoStepGain;
@@ -16063,6 +16094,7 @@
       const isPercentMax = !!(m.cura && m.cura.percent_max);
       if (m.cura && !isPercentMax) {
         let exprCura = (optEscala && optEscala.exprDano) ? optEscala.exprDano : (m.cura.dados || m.cura.expr || '');
+        if (m.id === 'raca-toque-da-luz' && (state.level || 1) >= 8) exprCura = '2d6';
         if (m.escala && m.escala.ganha && m.escala.ganha.cura && optEscala && optEscala.custoEscolhido != null) {
           const baseMin = typeof m.custo === 'object' ? (m.custo.min || costReal) : (parseInt(m.custo) || costReal);
           const passos = Math.max(0, Math.floor((optEscala.custoEscolhido - baseMin) / (m.escala.passo || 1)));
@@ -16126,6 +16158,11 @@
           if (curaSelf > 0 && selfCortaCura) {
             wpnToast('🩸 <strong>Corta Cura!</strong> A cura em você foi anulada.');
           } else if (curaSelf > 0) {
+            if (statAlvo === 'hp') {
+              const rHeal = applyRacialHealMod(curaSelf, state.char && state.char.raca, state.level || 1);
+              curaSelf = rHeal.total;
+              if (rHeal.note) wpnToast('✨ Cura ajustada' + rHeal.note + ': +' + curaSelf + ' HP');
+            }
             const curEl = document.getElementById(statAlvo + '-cur');
             const maxEl = document.getElementById(statAlvo + '-max');
             const curV = parseFloat(curEl?.value) || 0;
@@ -19668,6 +19705,8 @@
         const rev = _localRev;
         const payload = {
           name: (state.char && state.char.name) || 'Personagem',
+          raca: (state.char && state.char.raca) || '',
+          level: state.level || 1,
           hpCur: parseFloat(document.getElementById('hp-cur')?.value) || 0,
           hpMax: parseFloat(document.getElementById('hp-max')?.value) || 0,
           stCur: parseFloat(document.getElementById('st-cur')?.value) || 0,
