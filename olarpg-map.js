@@ -571,11 +571,13 @@
       return { mode: 'area', area: { forma: 'linha', tamanho: lSize }, origem: 'conjurador', range: lSize };
     }
 
-    // 3. Quadrado explícito (ex: "área de 3x3 blocos")
-    var mQuad = full.match(/(\d+)\s*x\s*(\d+)\s*blocos?/);
+    // 3. Quadrado explícito (ex: "área de 3x3 blocos", "Área 3×3 (alcance 10 blocos)")
+    var mQuad = full.match(/(?:area\s*(?:de\s*)?)?(\d+)\s*[x×]\s*(\d+)/);
     if (mQuad) {
       var qSize = Math.max(1, parseInt(mQuad[1], 10));
-      return { mode: 'area', area: { forma: 'quadrado', tamanho: qSize }, origem: 'ponto', range: DEFAULT_RANGE_BLOCKS };
+      var mQuadAlc = full.match(/alcance\s*(?:de\s*)?(\d+)\s*blocos?/);
+      var qRange = mQuadAlc ? Math.max(1, parseInt(mQuadAlc[1], 10)) : DEFAULT_RANGE_BLOCKS;
+      return { mode: 'area', area: { forma: 'quadrado', tamanho: qSize }, origem: 'ponto', range: qRange };
     }
 
     // 4. Raio / aura ao redor do monstro (ex: "raio de 6 blocos", "Inimigos em 3 blocos")

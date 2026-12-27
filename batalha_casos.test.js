@@ -1782,13 +1782,21 @@ testCase('Progressão', '16.8 Arquétipos aplicam status de Nível 1 automaticam
   const marcial1 = calcArquetipoNivel1('marcial', 3);
   assert.deepStrictEqual([marcial1.hpMax, marcial1.stMax, marcial1.foMax, marcial1.recSt, marcial1.recFo], [24, 8, 6, 6, 2], 'Marcial Nv 1');
   const arcano1 = calcArquetipoNivel1('arcano', 3);
-  assert.deepStrictEqual([arcano1.hpMax, arcano1.stMax, arcano1.foMax, arcano1.recSt, arcano1.recFo], [16, 5, 15, 2, 5], 'Arcano Nv 1 (Rec FO 2 + mod arcano 3 = 5)');
+  assert.deepStrictEqual([arcano1.hpMax, arcano1.stMax, arcano1.foMax, arcano1.recSt, arcano1.recFo], [16, 5, 12, 2, 5], 'Arcano Nv 1 (FO inicial 12, Rec FO 2 + mod arcano 3 = 5)');
   const agil1 = calcArquetipoNivel1('agil', 2);
   assert.deepStrictEqual([agil1.hpMax, agil1.stMax, agil1.foMax, agil1.recSt, agil1.recFo], [20, 8, 8, 6, 3], 'Ágil Nv 1');
   const semblante1 = calcArquetipoNivel1('semblante', 4);
   assert.deepStrictEqual([semblante1.hpMax, semblante1.stMax, semblante1.foMax, semblante1.recSt, semblante1.recFo], [20, 6, 10, 4, 5], 'Bom Semblante Nv 1 (Rec FO 1 + mod arcano 4 = 5)');
   const estranho1 = calcArquetipoNivel1('estranho', 3);
   assert.deepStrictEqual([estranho1.hpMax, estranho1.stMax, estranho1.foMax, estranho1.recSt, estranho1.recFo], [20, 7, 7, 5, 4], 'O Estranho Nv 1');
+
+  // Escalamento Ágil (Astuto): ST +2 a cada múltiplo de 3, FO +1 a cada múltiplo de 3
+  const a2 = calcArquetipoStepGain('agil', 2, 1, 5);
+  assert.strictEqual(a2.st, 0, 'Ágil Nv 2 não ganha ST');
+  assert.strictEqual(a2.fo, 0, 'Ágil Nv 2 não ganha FO');
+  const a3 = calcArquetipoStepGain('agil', 3, 1, 5);
+  assert.strictEqual(a3.st, 2, 'Ágil Nv 3 ganha +2 ST');
+  assert.strictEqual(a3.fo, 1, 'Ágil Nv 3 ganha +1 FO');
 
   // Escalamento por nível: Marcial Nv 2 (par -> +1 ST, 1d10[7] + 1.5*CON[2] = +10 HP), Nv 3 (múltiplo 3 -> +1 FO)
   const m2 = calcArquetipoStepGain('marcial', 2, 2, 7);

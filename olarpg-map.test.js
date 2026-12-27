@@ -287,6 +287,12 @@ t('8.1 parseMonsterSkillRange detecta Cone de 4 (1+3+5+7 = 16 células), Alcance
   const mordida = M.parseMonsterSkillRange('Mordida do Leão', '2d6+5 perfurante.');
   assert.strictEqual(mordida.mode, 'single');
   assert.strictEqual(mordida.range, 1);
+
+  const coro = M.parseMonsterSkillRange('Coro Silenciado (Única) - Padrão', 'Área 3×3 (alcance 10 blocos): todos rolam SAB 15.');
+  assert.strictEqual(coro.mode, 'area');
+  assert.deepStrictEqual(coro.area, { forma: 'quadrado', tamanho: 3 });
+  assert.strictEqual(coro.origem, 'ponto');
+  assert.strictEqual(coro.range, 10);
 });
 
 // 9. Sombras 2D, Paredes, Portas e Modo Escuro (6 blocos)
