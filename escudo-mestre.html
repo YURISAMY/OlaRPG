@@ -6841,9 +6841,13 @@
                 results.push({ target: alvoP, total: null, passou: false, dmg: danoAlvo, killed: danoAlvo > 0 && novoHp === 0, efs: efs });
                 return;
               }
-              const attrKeyLower = String(c.save || 'con').toLowerCase();
-              const attrScore = (tgtP.attrs && tgtP.attrs[attrKeyLower] != null) ? parseInt(tgtP.attrs[attrKeyLower], 10) : 10;
-              const modP = Math.floor((attrScore - 10) / 2);
+              const attrKeyUpper = String(c.save || 'con').toUpperCase();
+              const attrKeyLower = attrKeyUpper.toLowerCase();
+              const modP = (tgtP.attrs && tgtP.attrs[attrKeyUpper] != null)
+                ? (parseInt(tgtP.attrs[attrKeyUpper], 10) || 0)
+                : ((tgtP.attrs && tgtP.attrs[attrKeyLower] != null)
+                  ? Math.floor(((parseInt(tgtP.attrs[attrKeyLower], 10) || 10) - 10) / 2)
+                  : 0);
               const r = E.resolveSaveAlvo({ mod: modP, cd: cd, dano: dano, regra: c.regra });
               const novoHp = Math.max(0, (tgtP.hpCur || 0) - r.dano);
               if (r.dano > 0) {

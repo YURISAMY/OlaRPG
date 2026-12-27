@@ -14205,7 +14205,7 @@
         if (b.chave === 'dado_de_teste') return true;
         const t = String((b.texto || '') + ' ' + (b.chave || '') + ' ' + (b.skillName || ''))
           .toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-        return /\bempenho\b|1d4 para usar quando quiser/.test(t);
+        return /\bempenho\b|1d[46] para usar quando quiser/.test(t);
       });
     }
 
@@ -15203,6 +15203,13 @@
       opts = opts || {};
       const item = state[cp.cat] && state[cp.cat][cp.i], a = _mecAtaque(item);
       if (!item || !a || a.erro) return;
+      if (!opts._empenhoAsked && !opts.skipCost) {
+        perguntarUsarEmpenho(item.name || 'Ataque', (emp) => {
+          wpnConjurarAlvo(cp, id, name, d20, w, Object.assign({}, opts, { _empenhoAsked: true, _empenho: emp }));
+        });
+        return;
+      }
+      const emp = opts._empenho || { usado: false, bonus: 0, dieExpr: '' };
       const c = _custoDe(item, cp.cat);
       if (!opts.skipCost) {
         const costReal = (opts.custoEscolhido != null) ? opts.custoEscolhido : c.cost;
@@ -15241,8 +15248,12 @@
         if (pr) parts.push({ label: 'Proficiência', val: pr });
       }
       const bAcerto = buffBonus('bonus_acerto');
-      bonus += bAcerto;
+      bonus += bAcerto + (emp.usado ? emp.bonus : 0);
       if (bAcerto) parts.push({ label: 'Buff de acerto', val: bAcerto });
+      if (emp.usado) {
+        parts.push({ label: 'Buff Empenho (' + emp.dieExpr + ')', val: emp.bonus });
+        wpnToast('✨ Empenho aplicado em ' + item.name + ': +' + emp.bonus + ' (' + emp.dieExpr + ')!');
+      }
       const exprDano = opts.exprDano || a.dano.expr;
       const dm = a.dano.semDano ? { total: 0, flat: 0, groups: [], text: '0', consumidos: [], expr: '0' } : wpnCalcDano(exprDano, a.dano.extra, d20 === 20, c.recurso === 'fo' ? 'magia' : 'ataque');
       const elemNome = opts.elemento || (a.mec.elemento && typeof a.mec.elemento === 'string' ? a.mec.elemento : '');
@@ -15570,12 +15581,43 @@
           mec: mec,
           label: item.name || 'Magia em Área',
           onConfirm: function (res) {
-            const affIds = (res && Array.isArray(res.affected))
+            const isLeapSkill = !!(mec && (mec.move_conjurador_para_origem || mec.id === 'salto-tatico'));
+            if (isLeapSkill && res && res.originPt && window.fichaMapCtrl && state.syncId) {
+              const mapSt = window.fichaMapCtrl.getState ? window.fichaMapCtrl.getState() : null;
+              const myTokId = 'player:' + state.syncId;
+              const myTok = mapSt && mapSt.tokens ? mapSt.tokens[myTokId] : null;
+              const fp = (myTok && myTok.footprint) || 1;
+              const dx = Math.max(0, Math.min(((mapSt && mapSt.cols) || 24) - fp, Math.floor(res.originPt.x)));
+              const dy = Math.max(0, Math.min(((mapSt && mapSt.rows) || 16) - fp, Math.floor(res.originPt.y)));
+              if (mapSt && window.OlaRPGMap && window.OlaRPGMap.hasTokenCollision({ id: myTokId, x: dx, y: dy, footprint: fp }, mapSt.tokens, myTokId)) {
+                wpnToast('⛔ Não é possível pousar em cima de outro token! Escolha um bloco livre.');
+                return;
+              }
+              if (myTok && window.fichaMapCtrl.teleportTokens) {
+                window.fichaMapCtrl.teleportTokens(myTokId, dx, dy);
+              }
+            }
+            let affIds = (res && Array.isArray(res.affected))
               ? res.affected.map(function (a) { return String(a.token.refId); })
               : [];
-            const preIds = (res && res.suggestion && Array.isArray(res.suggestion.suggested))
+            let preIds = (res && res.suggestion && Array.isArray(res.suggestion.suggested))
               ? res.suggestion.suggested.map(function (t) { return String(t.refId); })
               : affIds;
+            if (isLeapSkill && state.syncId) {
+              affIds = affIds.filter(function (rid) { return rid !== String(state.syncId); });
+              preIds = preIds.filter(function (rid) { return rid !== String(state.syncId); });
+              if (affIds.length === 0) {
+                const cLeap = _custoDe(item, cat);
+                if (cLeap.cost > 0) spendResource(cLeap.recurso, cLeap.cost);
+                if (cLeap.foTax > 0) spendResource('st', cLeap.foTax);
+                refreshUseButtons(); save(); syncPushState(true);
+                registrarUsoSkill(item);
+                if (cLeap.cost > 0) playSkillAudio(cLeap.recurso, cLeap.cost);
+                syncLogAction(cat === 'magias' ? 'magia' : 'skill', item.name, item.custo, 'Saltou até o ponto escolhido (sem alvos ao redor).');
+                wpnToast('🦘 ' + item.name + '! Você saltou para o ponto escolhido (sem alvos ao redor).');
+                return;
+              }
+            }
             castAbrirJanela(cat, i, Object.assign({}, ctx, { fromMap: true, mapAffectedIds: affIds, mapPreselectedIds: preIds }));
           }
         });
