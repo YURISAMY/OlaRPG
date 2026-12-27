@@ -774,6 +774,23 @@
     return false;
   }
 
+  /**
+   * Verifica se o trajeto em linha reta entre fromPt e toPt cruza alguma parede
+   * ou porta fechada (portas abertas permitem passagem livre).
+   */
+  function isMovementBlockedByWalls(fromPt, toPt, walls) {
+    if (!fromPt || !toPt || !Array.isArray(walls) || !walls.length) return false;
+    if (Math.hypot(toPt.x - fromPt.x, toPt.y - fromPt.y) < 0.5) return false;
+    var segs = getBlockingSegments(walls);
+    for (var i = 0; i < segs.length; i++) {
+      var s = segs[i];
+      if (segmentsIntersectProper(fromPt.x, fromPt.y, toPt.x, toPt.y, s.x1, s.y1, s.x2, s.y2)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   return {
     DEFAULT_RANGE_BLOCKS: DEFAULT_RANGE_BLOCKS,
     DEFAULT_MOVE_BLOCKS: DEFAULT_MOVE_BLOCKS,
@@ -805,6 +822,7 @@
     getBlockingSegments: getBlockingSegments,
     computeVisibilityPolygon: computeVisibilityPolygon,
     hasLineOfSight: hasLineOfSight,
-    isTokenVisible: isTokenVisible
+    isTokenVisible: isTokenVisible,
+    isMovementBlockedByWalls: isMovementBlockedByWalls
   };
 });

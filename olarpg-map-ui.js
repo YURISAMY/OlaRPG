@@ -907,7 +907,9 @@
         // Etiqueta de custo
         var lbl = okMove
           ? ('👣 -' + draggingToken.check.cost + ' (sobra ' + draggingToken.check.remaining + ')')
-          : (draggingToken.check && draggingToken.check.reason === 'espaco_ocupado' ? '⛔ Ocupado' : '⛔ Sem mov.');
+          : (draggingToken.check && draggingToken.check.reason === 'parede'
+            ? '🧱 Parede!'
+            : (draggingToken.check && draggingToken.check.reason === 'espaco_ocupado' ? '⛔ Ocupado' : '⛔ Sem mov.'));
         ctx.font = 'bold ' + Math.max(11, Math.round(12 / cam.zoom)) + 'px system-ui, sans-serif';
         ctx.textAlign = 'center';
         ctx.fillStyle = '#090b10';
@@ -1140,6 +1142,14 @@
         x: state.offsetX + (tok.x + fp / 2) * state.cellPx,
         y: state.offsetY + (tok.y + fp / 2) * state.cellPx
       };
+    }
+
+    function moveCrossesWall(fp, fromX, fromY, toX, toY) {
+      if (!M || typeof M.isMovementBlockedByWalls !== 'function') return false;
+      if (!state.walls || !state.walls.length) return false;
+      var p1 = { x: state.offsetX + (fromX + fp / 2) * state.cellPx, y: state.offsetY + (fromY + fp / 2) * state.cellPx };
+      var p2 = { x: state.offsetX + (toX + fp / 2) * state.cellPx, y: state.offsetY + (toY + fp / 2) * state.cellPx };
+      return M.isMovementBlockedByWalls(p1, p2, state.walls);
     }
 
     function getActiveVisionContext() {
@@ -1378,8 +1388,10 @@
           previewX: hit.x,
           previewY: hit.y,
           check: null,
-          grabOffsetX: Math.floor(g.x) - hit.x,
-          grabOffsetY: Math.floor(g.y) - hit.y
+          grabOffsetX: Math.floor(g.x) - Math.floor(hit.x),
+          grabOffsetY: Math.floor(g.y) - Math.floor(hit.y),
+          grabFracX: g.x - hit.x,
+          grabFracY: g.y - hit.y
         };
         renderTokenSideList();
         draw();
@@ -1433,13 +1445,20 @@
       if (draggingToken) {
         var g = worldToGrid(w.x, w.y);
         var fp = draggingToken.token.footprint || 1;
-        var nx = Math.max(0, Math.min(state.cols - fp, Math.floor(g.x) - draggingToken.grabOffsetX));
-        var ny = Math.max(0, Math.min(state.rows - fp, Math.floor(g.y) - draggingToken.grabOffsetY));
         var useStepRules = (!isGM && !state.freeMovePlayers) || (isGM && !gmFreedom && draggingToken.token.kind === 'monster');
+        var allowFreeSnap = !useStepRules && !!ev.ctrlKey;
+        var nx = allowFreeSnap
+          ? Math.max(0, Math.min(state.cols - fp, +(g.x - draggingToken.grabFracX).toFixed(2)))
+          : Math.max(0, Math.min(state.cols - fp, Math.floor(g.x) - draggingToken.grabOffsetX));
+        var ny = allowFreeSnap
+          ? Math.max(0, Math.min(state.rows - fp, +(g.y - draggingToken.grabFracY).toFixed(2)))
+          : Math.max(0, Math.min(state.rows - fp, Math.floor(g.y) - draggingToken.grabOffsetY));
         if (!useStepRules) {
           if (nx !== draggingToken.token.x || ny !== draggingToken.token.y) {
-            var collides = !gmFreedom && M && M.hasTokenCollision({ id: draggingToken.token.id, x: nx, y: ny, footprint: fp }, state.tokens, draggingToken.token.id);
-            if (!collides) {
+            var collides = !gmFreedom && !allowFreeSnap && M && M.hasTokenCollision({ id: draggingToken.token.id, x: nx, y: ny, footprint: fp }, state.tokens, draggingToken.token.id);
+            var enforceWalls = !isGM || !gmFreedom;
+            var hitWall = enforceWalls && moveCrossesWall(fp, draggingToken.token.x, draggingToken.token.y, nx, ny);
+            if (!collides && !hitWall) {
               draggingToken.token.x = nx;
               draggingToken.token.y = ny;
               draw();
@@ -1450,10 +1469,14 @@
             draggingToken.previewX = nx;
             draggingToken.previewY = ny;
             var availMove = draggingToken.token.moveLeft != null ? draggingToken.token.moveLeft : (M ? M.DEFAULT_MOVE_BLOCKS : 6);
-            draggingToken.check = M ? M.canMoveToken(
+            var chkMove = M ? M.canMoveToken(
               { id: draggingToken.token.id, x: draggingToken.origX, y: draggingToken.origY, footprint: fp },
               nx, ny, availMove, { cols: state.cols, rows: state.rows }, state.tokens
             ) : { allowed: true, cost: 1, remaining: Math.max(0, availMove - 1), reason: 'ok' };
+            if (chkMove.allowed && (!isGM || !gmFreedom) && moveCrossesWall(fp, draggingToken.origX, draggingToken.origY, nx, ny)) {
+              chkMove = { allowed: false, cost: chkMove.cost, remaining: availMove, reason: 'parede' };
+            }
+            draggingToken.check = chkMove;
             draw();
           }
         }
@@ -1502,11 +1525,13 @@
             notifyMoveForMyToken();
             toast('👣 <strong>' + tok.name + '</strong> moveu <strong>' + dt.check.cost + '</strong> bloco(s) · restam <strong>' + tok.moveLeft + '/' + (tok.moveMax || 6) + '</strong>.');
           } else if (dt.check) {
-            var msg = dt.check.reason === 'espaco_ocupado'
-              ? '⛔ Espaço ocupado! Dois tokens não podem ocupar o mesmo bloco.'
-              : (dt.check.reason === 'sem_movimento'
-                ? '⛔ ' + tok.name + ' sem movimento restante neste turno (0/6).'
-                : '⛔ Movimento insuficiente (' + dt.check.cost + ' blocos necessários, ' + (tok.moveLeft != null ? tok.moveLeft : 6) + ' disponíveis).');
+            var msg = dt.check.reason === 'parede'
+              ? '🧱 Movimento bloqueado por parede ou porta fechada!'
+              : (dt.check.reason === 'espaco_ocupado'
+                ? '⛔ Espaço ocupado! Dois tokens não podem ocupar o mesmo bloco.'
+                : (dt.check.reason === 'sem_movimento'
+                  ? '⛔ ' + tok.name + ' sem movimento restante neste turno (0/6).'
+                  : '⛔ Movimento insuficiente (' + dt.check.cost + ' blocos necessários, ' + (tok.moveLeft != null ? tok.moveLeft : 6) + ' disponíveis).'));
             toast(msg);
           }
         }
@@ -1600,8 +1625,32 @@
 
       bind('#vtt-free-move-chk', 'change', function (ev) {
         state.freeMovePlayers = !!ev.target.checked;
+        // Ao desligar Movimento Livre (volta para combate), encaixa no grid qualquer token em posição fracionária
+        if (!state.freeMovePlayers && state.tokens) {
+          var snappedAny = false;
+          Object.keys(state.tokens).forEach(function (tid) {
+            var t = state.tokens[tid];
+            if (!t) return;
+            if (!Number.isInteger(t.x) || !Number.isInteger(t.y)) {
+              var fp = t.footprint || 1;
+              var rx = Math.max(0, Math.min(state.cols - fp, Math.round(t.x)));
+              var ry = Math.max(0, Math.min(state.rows - fp, Math.round(t.y)));
+              if (M && M.hasTokenCollision({ id: t.id, x: rx, y: ry, footprint: fp }, state.tokens, t.id)) {
+                var spot = M.findFreeSpot(fp, rx, ry, state.tokens, { cols: state.cols, rows: state.rows });
+                rx = spot.x; ry = spot.y;
+              }
+              t.x = rx; t.y = ry;
+              snappedAny = true;
+            }
+          });
+          if (snappedAny) {
+            pushTokensToFirebase();
+            renderTokenSideList();
+            draw();
+          }
+        }
         pushMapMetaToFirebase(true);
-        toast(state.freeMovePlayers ? '♾️ <strong>Movimento Livre ATIVADO!</strong> Jogadores podem andar livremente pelo mapa.' : '👣 Movimento Livre desativado (limite por turno restaurado).');
+        toast(state.freeMovePlayers ? '♾️ <strong>Movimento Livre ATIVADO!</strong> Jogadores podem andar livremente (segure <b>Ctrl</b> ao arrastar para mover fora do grid).' : '👣 Movimento Livre desativado (tokens encaixados no grid e limite por turno restaurado).');
       });
 
       bind('#vtt-tool-wall', 'click', function () { setTool(tool === 'wall' ? 'select' : 'wall'); });

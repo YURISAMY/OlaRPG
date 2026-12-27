@@ -316,6 +316,18 @@ t('9.2 Modo Escuro (6 blocos) oculta inimigos distantes, mas alcance infinito / 
   assert.strictEqual(M.isTokenVisible(origin, farEnemy, [], 0, cellPx, 0, 0), true);
 });
 
+t('9.3 Colisão com paredes: parede e porta fechada bloqueiam movimento, porta aberta libera passagem', () => {
+  const from = { x: 100, y: 100 };
+  const to = { x: 250, y: 100 };
+  const wall = { x1: 180, y1: 0, x2: 180, y2: 200, type: 'wall' };
+  const closedDoor = { x1: 180, y1: 0, x2: 180, y2: 200, type: 'door', open: false };
+  const openDoor = { x1: 180, y1: 0, x2: 180, y2: 200, type: 'door', open: true };
+
+  assert.strictEqual(M.isMovementBlockedByWalls(from, to, [wall]), true);
+  assert.strictEqual(M.isMovementBlockedByWalls(from, to, [closedDoor]), true);
+  assert.strictEqual(M.isMovementBlockedByWalls(from, to, [openDoor]), false);
+});
+
 console.log('================================================================');
 console.log(`RESULTADO FASE 0: ${passed} de ${total} testes aprovados.`);
 if (failures.length) {
