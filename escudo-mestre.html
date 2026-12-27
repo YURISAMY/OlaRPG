@@ -6795,22 +6795,42 @@
                 return;
               }
               if (c.regra === 'automatico') {
-                const danoAlvo = Math.max(0, (t.dmg != null ? parseInt(t.dmg) : dano) || 0);
+                let danoAlvo = Math.max(0, (t.dmg != null ? parseInt(t.dmg) : dano) || 0);
+                let wetTxtCA = '';
+                if (danoAlvo > 0 && _isDanoEletrico((c.nome || '') + ' ' + (c.tipo || '') + ' ' + (c.dmgText || '')) && _alvoEstaMolhado(tgtP.buffs)) {
+                  const wb = _rolarBonusMolhado();
+                  danoAlvo += wb.total;
+                  wetTxtCA = ' · 💧⚡ +' + wb.total + ' elétrico (Molhado [' + wb.rolls.join(',') + '])';
+                }
                 const novoHp = Math.max(0, (tgtP.hpCur || 0) - danoAlvo);
+                const updP = {};
                 if (danoAlvo > 0) {
-                  const upd = { hpCur: novoHp, lastEvent: { stat: 'hp', amount: -danoAlvo, source: nome, ts: tsP } };
-                  playersRef.child(t.id).update(upd);
+                  updP.hpCur = novoHp;
+                  updP.lastEvent = { stat: 'hp', amount: -danoAlvo, source: nome, ts: tsP };
                 }
                 const rawEfs = Array.isArray(c.efeitos) ? c.efeitos : [];
                 if (rawEfs.length) {
-                  playersRef.child(t.id).child('incomingBuff').set({
-                    ts: tsP, origem: nome, skillName: c.nome,
-                    list: rawEfs.map(f => ({ tipo: f.tipo || 'status', valor: f.valor || 0, duracao: f.duracao != null ? f.duracao : 1, texto: f.texto || f.tipo }))
+                  const curB = Array.isArray(tgtP.buffs) ? tgtP.buffs.slice() : (tgtP.buffs && typeof tgtP.buffs === 'object' ? Object.values(tgtP.buffs) : []);
+                  const listAdd = rawEfs.map(f => ({
+                    id: 'cast_' + tsP + '_' + Math.random().toString(36).slice(2, 6),
+                    tipo: f.tipo || 'status', valor: f.valor || 0,
+                    duracao: f.duracao != null ? f.duracao : 1,
+                    chave: f.chave || ((f.tipo || 'status') + ':' + (f.texto || f.tipo)),
+                    texto: f.texto || f.tipo
+                  }));
+                  listAdd.forEach(nb => {
+                    const ix = curB.findIndex(x => x && ((x.chave && x.chave === nb.chave) || String(x.texto || '').toLowerCase() === String(nb.texto).toLowerCase()));
+                    if (ix >= 0) curB[ix] = Object.assign({}, curB[ix], nb);
+                    else curB.push(nb);
                   });
+                  tgtP.buffs = curB;
+                  updP.buffs = curB;
+                  updP.incomingBuff = { ts: tsP, origem: nome, skillName: c.nome, list: listAdd };
                 }
+                if (Object.keys(updP).length) playersRef.child(t.id).update(updP);
                 const efs = rawEfs.map(f => (f.texto || f.tipo) + (f.duracao ? ' (' + f.duracao + ' turno' + (f.duracao > 1 ? 's' : '') + ')' : ''));
                 addBattleLog(nome, 'usou <span class="log-skill-name">' + _esc(c.nome) + '</span> em ' + _esc(alvoP) + ' (PvP) — <b>efeito automático</b>' +
-                  (danoAlvo > 0 ? (': ' + danoAlvo + ' de dano · HP ' + novoHp + '/' + (tgtP.hpMax || 0)) : '') +
+                  (danoAlvo > 0 ? (': ' + danoAlvo + ' de dano' + wetTxtCA + ' · HP ' + novoHp + '/' + (tgtP.hpMax || 0)) : '') +
                   (efs.length ? ' · <i>' + efs.map(_esc).join('; ') + '</i>' : ''));
                 results.push({ target: alvoP, total: null, passou: false, dmg: danoAlvo, killed: danoAlvo > 0 && novoHp === 0, efs: efs });
                 return;
@@ -6857,7 +6877,11 @@
               return;
             }
             if (c.regra === 'automatico') {
-              const danoAlvo = Math.max(0, (t.dmg != null ? parseInt(t.dmg) : dano) || 0);
+              let danoAlvo = Math.max(0, (t.dmg != null ? parseInt(t.dmg) : dano) || 0);
+              if (danoAlvo > 0 && _isDanoEletrico((c.nome || '') + ' ' + (c.tipo || '') + ' ' + (c.dmgText || '')) && _alvoEstaMolhado(m.effects)) {
+                const wb = _rolarBonusMolhado();
+                danoAlvo += wb.total;
+              }
               if (danoAlvo > 0) m.hp = Math.max(0, m.hp - danoAlvo);
               const rawEfs = Array.isArray(c.efeitos) ? c.efeitos : [];
               if (rawEfs.length) {
@@ -6882,6 +6906,12 @@
             }, 0);
             const mod = ((m.attributes && m.attributes[chave]) || 0) + savePen;
             const r = E.resolveSaveAlvo({ mod: mod, cd: cd, dano: dano, regra: c.regra });
+            let wetTxtSaveM = '';
+            if (r.dano > 0 && _isDanoEletrico((c.nome || '') + ' ' + (c.tipo || '') + ' ' + (c.dmgText || '')) && _alvoEstaMolhado(m.effects)) {
+              const wb = _rolarBonusMolhado();
+              r.dano += wb.total;
+              wetTxtSaveM = ' · 💧⚡ +' + wb.total + ' elétrico (Molhado [' + wb.rolls.join(',') + '])';
+            }
             m.hp = Math.max(0, m.hp - r.dano);
             const rawEfs = E.efeitosAlvo(c.efeitos, r.passou);
             if (rawEfs && rawEfs.length) {
@@ -6897,7 +6927,7 @@
             }
             const efs = rawEfs.map(f => (f.texto || f.tipo) + (f.duracao ? ' (' + f.duracao + ' turno' + (f.duracao > 1 ? 's' : '') + ')' : ''));
             addBattleLog(nome, 'conjurou <span class="log-skill-name">' + _esc(c.nome) + '</span> em ' + _esc(alvo) + ' — ' + _esc(chave) + ' ' + r.d20 + (mod >= 0 ? '+' : '') + mod + ' = <b>' + r.total + '</b> vs CD ' + cd + ': ' +
-              (r.passou ? 'passou' : '<b>falhou</b>') + (dano ? ' · ' + r.dano + ' de dano ' + (c.tipo ? '(' + _esc(c.tipo) + ') ' : '') + '· HP ' + m.hp + '/' + m.maxHp : '') +
+              (r.passou ? 'passou' : '<b>falhou</b>') + (dano ? ' · ' + r.dano + ' de dano ' + (c.tipo ? '(' + _esc(c.tipo) + ') ' : '') + wetTxtSaveM + ' · HP ' + m.hp + '/' + m.maxHp : '') +
               (efs.length ? ' · <i>' + efs.map(_esc).join('; ') + '</i>' : ''));
             results.push({ target: alvo, total: r.total, passou: r.passou, dmg: r.dano, killed: r.dano > 0 && m.hp === 0, efs: efs });
           });
@@ -6934,6 +6964,18 @@
       });
     }
 
+    function _isDanoEletrico(str) {
+      return /el[ée]tric|raio|rel[âa]mpago|trov[ãa]o|descarga/i.test(String(str || ''));
+    }
+    function _alvoEstaMolhado(list) {
+      const arr = Array.isArray(list) ? list : (list && typeof list === 'object' ? Object.values(list) : []);
+      return arr.some(ef => ef && (ef.chave === 'molhado' || /molhad/i.test(String(ef.texto || ef.nome || ef.chave || ''))));
+    }
+    function _rolarBonusMolhado() {
+      const d1 = 1 + Math.floor(Math.random() * 6), d2 = 1 + Math.floor(Math.random() * 6);
+      return { total: d1 + d2, rolls: [d1, d2] };
+    }
+
     function processarAtaques() {
       if (!playersRef) return;
       Object.entries(sessionPlayers || {}).forEach(([id, p]) => {
@@ -6957,7 +6999,13 @@
             const mt = String(ef.texto || '').match(/\+(\d+)\s*dano(?:\s*sagrado)?\s*de\s*aliados/i);
             return mt ? acc + (parseInt(mt[1], 10) || 0) : acc;
           }, 0);
-          const dmg = hit ? Math.max(0, (parseInt(a.dmg) || 0) + markBonusDmg) : 0;
+          let dmg = hit ? Math.max(0, (parseInt(a.dmg) || 0) + markBonusDmg) : 0;
+            let wetTxtP = '';
+            if (hit && dmg > 0 && _isDanoEletrico((a.weapon || '') + ' ' + (a.skill || '') + ' ' + (a.dmgText || '') + ' ' + (a.dmgType || '')) && _alvoEstaMolhado(tgtP.buffs)) {
+              const wb = _rolarBonusMolhado();
+              dmg += wb.total;
+              wetTxtP = ' · 💧⚡ +' + wb.total + ' elétrico (Molhado [' + wb.rolls.join(',') + '])';
+            }
             const alvo = tgtP.name || a.targetName || 'Jogador';
             const tsP = Date.now();
             const novoHp = hit ? Math.max(0, (tgtP.hpCur || 0) - dmg) : (tgtP.hpCur || 0);
@@ -6997,7 +7045,7 @@
             }
             addBattleLog(nome, 'atacou <span class="log-skill-name">' + _esc(alvo) + '</span> (PvP) com ' + _esc(a.weapon) + (a.skill ? ' (' + _esc(a.skill) + ')' : '') +
               ' — d20 ' + d20 + ' = <b>' + total + '</b> vs CA ' + ca + ': ' +
-              (hit ? '<b>ACERTOU</b> · ' + dmg + ' de dano ' + (a.dmgText ? '(' + _esc(a.dmgText) + ') ' : '') + '· HP ' + novoHp + '/' + (tgtP.hpMax || 0) + (vampHealedP > 0 ? ' · 🩸 +' + vampHealedP + ' HP (Lâmina Vampírica)' : '') + (appliedEfs.length ? ' · <i>' + appliedEfs.map(_esc).join('; ') + '</i>' : '') : 'errou'));
+              (hit ? '<b>ACERTOU</b> · ' + dmg + ' de dano ' + (a.dmgText ? '(' + _esc(a.dmgText) + ') ' : '') + wetTxtP + ' · HP ' + novoHp + '/' + (tgtP.hpMax || 0) + (vampHealedP > 0 ? ' · 🩸 +' + vampHealedP + ' HP (Lâmina Vampírica)' : '') + (appliedEfs.length ? ' · <i>' + appliedEfs.map(_esc).join('; ') + '</i>' : '') : 'errou'));
             playersRef.child(id).update(atkUpdP);
             if (window.OlaDiceFX) {
               if (hit && dmg > 0) window.OlaDiceFX.setDamage({ total: dmg, text: a.dmgText || '', target: alvo, crit: d20 === 20 });
@@ -7027,7 +7075,13 @@
             const mt = String(ef.texto || '').match(/\+(\d+)\s*dano(?:\s*sagrado)?\s*de\s*aliados/i);
             return mt ? acc + (parseInt(mt[1], 10) || 0) : acc;
           }, 0);
-          const dmg = hit ? Math.max(0, (parseInt(a.dmg) || 0) + markBonusDmg) : 0;
+          let dmg = hit ? Math.max(0, (parseInt(a.dmg) || 0) + markBonusDmg) : 0;
+          let wetTxtM = '';
+          if (hit && dmg > 0 && _isDanoEletrico((a.weapon || '') + ' ' + (a.skill || '') + ' ' + (a.dmgText || '') + ' ' + (a.dmgType || '')) && _alvoEstaMolhado(m.effects)) {
+            const wb = _rolarBonusMolhado();
+            dmg += wb.total;
+            wetTxtM = ' · 💧⚡ +' + wb.total + ' elétrico (Molhado [' + wb.rolls.join(',') + '])';
+          }
           if (hit) m.hp = Math.max(0, m.hp - dmg);
           const appliedEfs = [];
           if (hit && Array.isArray(a.efeitos) && a.efeitos.length) {
@@ -7072,7 +7126,7 @@
           }
           addBattleLog(nome, 'atacou <span class="log-skill-name">' + _esc(alvo) + '</span> com ' + _esc(a.weapon) + (a.skill ? ' (' + _esc(a.skill) + ')' : '') +
             ' — d20 ' + d20 + ' = <b>' + total + '</b> vs CA ' + caLogTxt + ': ' +
-            (hit ? '<b>ACERTOU</b> · ' + dmg + ' de dano ' + (a.dmgText ? '(' + _esc(a.dmgText) + ') ' : '') + '· HP ' + m.hp + '/' + m.maxHp + (vampHealedM > 0 ? ' · 🩸 +' + vampHealedM + ' HP (Lâmina Vampírica)' : '') + (appliedEfs.length ? ' · <i>' + appliedEfs.map(_esc).join('; ') + '</i>' : '') : 'errou'));
+            (hit ? '<b>ACERTOU</b> · ' + dmg + ' de dano ' + (a.dmgText ? '(' + _esc(a.dmgText) + ') ' : '') + wetTxtM + ' · HP ' + m.hp + '/' + m.maxHp + (vampHealedM > 0 ? ' · 🩸 +' + vampHealedM + ' HP (Lâmina Vampírica)' : '') + (appliedEfs.length ? ' · <i>' + appliedEfs.map(_esc).join('; ') + '</i>' : '') : 'errou'));
           playersRef.child(id).update(atkUpdM);
           if (window.OlaDiceFX) {
             if (hit && dmg > 0) {

@@ -13949,7 +13949,7 @@
           return;
         }
         spendResource(sk.recurso, sk.custoVal);
-        playSkillAudio(sk.recurso, sk.custoVal);
+        if (sk.action !== 'reload') playSkillAudio(sk.recurso, sk.custoVal);
       }
 
       if (sk.action === 'buff' && sk.buff) {
@@ -14001,6 +14001,7 @@
       }
 
       if (sk.action === 'reload') {
+        if (typeof playAudio === 'function') playAudio('sons/recarregar.mp3', 0.9);
         if (state) state.weaponNeedsReload = false;
         save();
         atualizarEstadoRecargaArma();
@@ -14167,7 +14168,7 @@
         if (!syncRef) { if (typeof o.onSent === 'function') o.onSent(); return; }
         syncRef.child('atk').set({
           nonce: nonce, targetId: o.id, targetName: o.alvo, targetType: o.targetType || 'monster', d20: o.d20, total: o.d20 + o.bonus, dmg: o.dm.total, dmgText: o.dm.text,
-          weapon: o.nome, skill: o.skill || '', efeitos: efeitosFinais, vampiricHeal: vampiricAtivo, ts: Date.now()
+          weapon: o.nome, skill: o.skill || '', dmgType: o.tipo || '', efeitos: efeitosFinais, vampiricHeal: vampiricAtivo, ts: Date.now()
         }).then(() => {
           if (typeof o.onSent === 'function') o.onSent();
         }).catch(e => {
@@ -14400,7 +14401,7 @@
     }
     function _custoDe(item, cat) {
       const E = window.OlaEngine, recurso = item.recurso || (cat === 'magias' ? 'fo' : 'st');
-      let cost = E.custoMin ? E.custoMin(item.mec.custo) : null;
+      let cost = (E.custoMin && item.mec) ? E.custoMin(item.mec.custo) : null;
       if (cost == null) cost = parseCost(item.custo, recurso === 'fo' ? '🔵' : '🟡');
       return { recurso: recurso, cost: cost, foTax: recurso === 'fo' ? E.taxaSt(cost) : 0 };
     }
@@ -14435,18 +14436,18 @@
       if (typeof castFecharPainel === 'function') castFecharPainel();
 
       const bg = document.createElement('div');
-      bg.className = 'cm-bg';
+      bg.className = 'cm-back';
       bg.id = 'cast-modal';
       const hasAdj = adj.length > 0;
       const adjOpts = adj.map(t => '<option value="' + esc(t.id) + '">' + (t.kind === 'monster' ? '👹 ' : '🧑 ') + esc(t.name) + '</option>').join('');
       bg.innerHTML =
-        '<div class="cm-box" style="max-width:440px;">' +
-          '<div class="cm-top">' +
+        '<div class="cm-box" style="max-width:460px;">' +
+          '<div class="cm-head">' +
             '<div class="cm-title">✨ ' + esc(item.name || 'Teletransporte Menor') + '</div>' +
             '<div class="cm-cost">' + (c.cost || 0) + ' ' + resIcon + (c.foTax ? ' +' + c.foTax + '🟡' : '') + '</div>' +
             '<button type="button" class="cm-x">✕</button>' +
           '</div>' +
-          '<div class="cm-tags"><span>Padrão</span><span>Magia</span><span>Alcance ' + maxRange + 'b</span><span>0 Movimento</span></div>' +
+          '<div class="cm-tags"><span class="cm-tag">Padrão</span><span class="cm-tag">Magia</span><span class="cm-tag">Alcance ' + maxRange + 'b</span><span class="cm-tag">0 Movimento</span></div>' +
           '<div class="cm-desc">Escolha se deseja se teletransportar sozinho ou levar alguém adjacente (1 bloco) mantendo a exata formação em relação a você. Não consome movimento.</div>' +
           '<div style="display:flex;flex-direction:column;gap:8px;margin:10px 0;">' +
             '<label style="display:flex;align-items:center;gap:8px;padding:9px 11px;border-radius:7px;border:1px solid rgba(201,146,26,0.45);background:rgba(201,146,26,0.08);cursor:pointer;">' +
@@ -14461,7 +14462,7 @@
               (hasAdj ? '<select id="tp-comp-sel" disabled style="width:100%;margin-top:2px;padding:6px 8px;border-radius:6px;background:#0c0f17;color:#f5ead6;border:1px solid rgba(201,146,26,0.4);font-size:12px;">' + adjOpts + '</select>' : '') +
             '</label>' +
           '</div>' +
-          '<div class="cm-btns">' +
+          '<div class="cm-actions">' +
             '<button type="button" class="cm-ok">🎯 Escolher Destino no Mapa</button>' +
             '<button type="button" class="cm-cancel">Cancelar</button>' +
           '</div>' +
@@ -14514,7 +14515,7 @@
       const item = state[cat] && state[cat][i];
       if (!item) return false;
       enrichSpell(item);
-      if ((item.mec && item.mec.id === 'teletransporte-menor') || /tele(trans)?portes*menor/i.test(String(item.name || ''))) {
+      if ((item.mec && item.mec.id === 'teletransporte-menor') || /tele(trans)?porte\s*menor/i.test(String(item.name || ''))) {
         if (typeof _fichaMapEnabled !== 'undefined' && _fichaMapEnabled && window.fichaMapCtrl && typeof window.fichaMapCtrl.getAdjacentTokensForMyToken === 'function') {
           return abrirModalTeletransporteMenor(cat, i, item);
         }
@@ -14949,6 +14950,23 @@
         return;
       }
       const isAutDardos = isAut && !!(mec.dano && (mec.dano.dardos || mec.distribuicao === 'livre'));
+      const a0Single = mec && Array.isArray(mec.alvos) && mec.alvos[0];
+      if (typeof _fichaMapEnabled !== 'undefined' && _fichaMapEnabled && window.fichaMapCtrl && !(ctx && ctx.fromMap) && !isAutDardos && a0Single && !a0Single.area && a0Single.qtd === 1 && a0Single.papel !== 'si' && window.OlaRPGMap) {
+        const wDefS = typeof getEquippedWeaponDef === 'function' ? getEquippedWeaponDef() : null;
+        const wpnRngS = (window.OlaWeapons && window.OlaWeapons.getRange) ? window.OlaWeapons.getRange(wDefS) : 1;
+        const maxRS = window.OlaRPGMap.resolveMaxRange(mec, wpnRngS);
+        window.fichaMapCtrl.startTargeting({
+          mode: 'single',
+          maxRange: maxRS,
+          label: item.name || 'Habilidade',
+          onConfirm: function (res) {
+            const tid = (res && res.targetToken) ? String(res.targetToken.refId) : null;
+            if (!tid) return;
+            castAbrirJanela(cat, i, Object.assign({}, ctx, { fromMap: true, mapAffectedIds: [tid], mapPreselectedIds: [tid] }));
+          }
+        });
+        return;
+      }
       const esc = t => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
       if (!document.getElementById('cast-style')) { const st = document.createElement('style'); st.id = 'cast-style'; st.textContent = CAST_CSS; document.head.appendChild(st); }
       const c = _custoDe(item, cat), icone = c.recurso === 'fo' ? '🔵' : '🟡';
