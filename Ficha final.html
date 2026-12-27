@@ -6845,47 +6845,87 @@
       margin: 0 !important;
       white-space: nowrap;
     }
-    body.combat-mode.bg3-hud #combat-side-turn {
-      display: flex !important;
-      flex-direction: row !important;
-      align-items: center !important;
-      gap: 8px !important;
-      padding: 3px 10px !important;
-      background: rgba(255, 255, 255, 0.03) !important;
-      border: 1px solid rgba(201, 146, 26, 0.28) !important;
+    body.combat-mode.bg3-hud #col-combat-side .vtt-player-float-bar {
+      position: static !important;
+      top: auto !important;
+      right: auto !important;
+      margin-left: auto !important;
+      z-index: auto !important;
+      padding: 2px 4px !important;
+      background: rgba(12, 15, 24, 0.65) !important;
+      border: 1px solid rgba(201, 146, 26, 0.4) !important;
       border-radius: 7px !important;
-      max-width: 55vw;
-      overflow-x: auto;
+      backdrop-filter: none !important;
+      display: flex !important;
+      align-items: center !important;
+      gap: 5px !important;
+      flex-shrink: 0 !important;
+      pointer-events: auto !important;
+    }
+    body.combat-mode.bg3-hud .vtt-player-float-bar .vtt-btn {
+      padding: 4px 9px !important;
+      font-size: 11px !important;
+    }
+    body.combat-mode.bg3-hud #combat-side-turn {
+      position: fixed !important;
+      top: 56px !important;
+      right: 44px !important;
+      z-index: 45 !important;
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: stretch !important;
+      gap: 6px !important;
+      width: 210px !important;
+      max-height: calc(100vh - 294px) !important;
+      overflow-y: auto !important;
+      padding: 8px 9px !important;
+      background: rgba(11, 13, 21, 0.9) !important;
+      border: 1px solid rgba(201, 146, 26, 0.42) !important;
+      border-radius: 8px !important;
+      backdrop-filter: blur(8px) !important;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55) !important;
       margin: 0 !important;
-      flex-shrink: 1;
     }
     body.combat-mode.bg3-hud #combat-side-turn .combat-turn-head {
       font-size: 10px !important;
       margin: 0 !important;
-      padding-right: 7px;
-      border-right: 1px solid rgba(201, 146, 26, 0.25);
+      padding-bottom: 5px !important;
+      padding-right: 0 !important;
+      border-right: none !important;
+      border-bottom: 1px solid rgba(201, 146, 26, 0.25) !important;
       white-space: nowrap;
+      cursor: grab;
+      user-select: none;
+    }
+    body.combat-mode.bg3-hud #combat-side-turn.dragging .combat-turn-head {
+      cursor: grabbing;
     }
     body.combat-mode.bg3-hud #col-combat-side #turn-order-mini {
       display: flex !important;
-      flex-direction: row !important;
-      align-items: center !important;
+      flex-direction: column !important;
+      align-items: stretch !important;
       gap: 5px !important;
       margin: 0 !important;
       padding: 0 !important;
       background: transparent !important;
       border: none !important;
+      width: 100% !important;
     }
     body.combat-mode.bg3-hud #col-combat-side #turn-order-mini .turn-order-mini-list {
       display: flex !important;
-      flex-direction: row !important;
-      gap: 5px !important;
+      flex-direction: column !important;
+      gap: 4px !important;
       flex-wrap: nowrap !important;
+      width: 100% !important;
     }
     body.combat-mode.bg3-hud #col-combat-side #turn-order-mini .turn-order-mini-item {
-      padding: 3px 8px !important;
+      padding: 5px 8px !important;
       font-size: 11px !important;
       white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      width: 100% !important;
+      text-align: left !important;
     }
     body.combat-mode.bg3-hud #col-combat-side #turn-status-bar {
       display: none !important;
@@ -13090,6 +13130,11 @@
 
       if (useBg3) {
         ensureFichaMapMounted();
+        initBg3TurnOrderDrag();
+        const floatBar = document.querySelector('#ficha-map-stage .vtt-player-float-bar, #col-combat-side .vtt-player-float-bar');
+        if (floatBar && colCombatSide && floatBar.parentElement !== colCombatSide) {
+          colCombatSide.appendChild(floatBar);
+        }
         if (window.fichaMapCtrl) {
           requestAnimationFrame(function () {
             window.fichaMapCtrl.resize();
@@ -13099,7 +13144,111 @@
             }
           });
         }
+      } else {
+        if (sideTurn) {
+          sideTurn.style.left = '';
+          sideTurn.style.top = '';
+          sideTurn.style.right = '';
+        }
+        const floatBarBack = document.querySelector('#col-combat-side .vtt-player-float-bar');
+        const canvasHostBack = document.querySelector('#ficha-map-stage .vtt-canvas-host');
+        if (floatBarBack && canvasHostBack && floatBarBack.parentElement !== canvasHostBack) {
+          canvasHostBack.appendChild(floatBarBack);
+        }
       }
+    }
+
+    function initBg3TurnOrderDrag() {
+      const box = document.getElementById('combat-side-turn');
+      if (!box) return;
+      const KEY = 'olarpg_bg3_turn_order_pos';
+      const clampPos = (left, top) => {
+        const w = box.offsetWidth || 210;
+        const h = Math.min(box.offsetHeight || 120, 260);
+        const maxL = Math.max(4, window.innerWidth - w - 4);
+        const maxT = Math.max(48, window.innerHeight - h - 8);
+        return {
+          left: Math.round(Math.max(4, Math.min(maxL, left))),
+          top: Math.round(Math.max(48, Math.min(maxT, top)))
+        };
+      };
+      const applyPos = (left, top) => {
+        const p = clampPos(left, top);
+        box.style.setProperty('left', p.left + 'px', 'important');
+        box.style.setProperty('top', p.top + 'px', 'important');
+        box.style.setProperty('right', 'auto', 'important');
+        return p;
+      };
+      // Restaura posição salva quando em BG3 HUD
+      try {
+        const raw = localStorage.getItem(KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed.left === 'number' && typeof parsed.top === 'number') {
+            applyPos(parsed.left, parsed.top);
+          }
+        }
+      } catch (_) {}
+
+      if (box.dataset.bg3DragBound === '1') return;
+      box.dataset.bg3DragBound = '1';
+
+      const head = box.querySelector('.combat-turn-head');
+      if (head) {
+        head.title = 'Arraste para mover a Ordem de Turno (duplo clique para restaurar posição)';
+        head.addEventListener('dblclick', () => {
+          if (!document.body.classList.contains('bg3-hud')) return;
+          try { localStorage.removeItem(KEY); } catch (_) {}
+          box.style.left = '';
+          box.style.top = '';
+          box.style.right = '';
+        });
+      }
+
+      box.addEventListener('pointerdown', (ev) => {
+        if (ev.button !== 0 || !document.body.classList.contains('bg3-hud')) return;
+        if (ev.target && ev.target.closest('button, input, select, a')) return;
+        const startX = ev.clientX, startY = ev.clientY;
+        const rect = box.getBoundingClientRect();
+        const origL = rect.left, origT = rect.top;
+        let moved = false;
+
+        const onMove = (mv) => {
+          const dx = mv.clientX - startX, dy = mv.clientY - startY;
+          if (!moved && Math.hypot(dx, dy) < 5) return;
+          moved = true;
+          box.classList.add('dragging');
+          mv.preventDefault();
+          applyPos(origL + dx, origT + dy);
+        };
+        const onUp = () => {
+          window.removeEventListener('pointermove', onMove);
+          window.removeEventListener('pointerup', onUp);
+          window.removeEventListener('pointercancel', onUp);
+          box.classList.remove('dragging');
+          if (moved) {
+            const r = box.getBoundingClientRect();
+            const p = clampPos(r.left, r.top);
+            try { localStorage.setItem(KEY, JSON.stringify(p)); } catch (_) {}
+          }
+        };
+        window.addEventListener('pointermove', onMove, { passive: false });
+        window.addEventListener('pointerup', onUp);
+        window.addEventListener('pointercancel', onUp);
+      });
+
+      window.addEventListener('resize', () => {
+        if (!document.body.classList.contains('bg3-hud')) return;
+        try {
+          const raw = localStorage.getItem(KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed.left === 'number' && typeof parsed.top === 'number') {
+              applyPos(parsed.left, parsed.top);
+            }
+          }
+        } catch (_) {}
+      });
     }
 
     function abrirConfigNoBg3() {
@@ -13159,7 +13308,11 @@
       });
       if (!window._tokenStyleBound) {
         window._tokenStyleBound = true;
-        window.addEventListener('olarpg-token-style-changed', function (ev) {
+        window.addEventListener('olarpg-show-hp-changed', function () {
+      if (typeof syncPushState === 'function') syncPushState(true);
+      if (window.fichaMapCtrl && typeof window.fichaMapCtrl.redraw === 'function') window.fichaMapCtrl.redraw();
+    });
+    window.addEventListener('olarpg-token-style-changed', function (ev) {
           if (window.fichaMapCtrl && typeof window.fichaMapCtrl.updateMyTokenStyle === 'function') {
             window.fichaMapCtrl.updateMyTokenStyle(ev.detail);
           }
@@ -13742,7 +13895,24 @@
         wpnArmed = true;
         wpnSetBtn();
         renderTurnOrderMini(lastTurnOrderData);
-        wpnToast('🎯 Escolha o alvo na Ordem de Turno para usar ' + sk.name + '!');
+        if (typeof _fichaMapEnabled !== 'undefined' && _fichaMapEnabled && window.fichaMapCtrl) {
+          const wDefNow = typeof getEquippedWeaponDef === 'function' ? getEquippedWeaponDef() : null;
+          const maxR = (window.OlaWeapons && window.OlaWeapons.getRange) ? window.OlaWeapons.getRange(wDefNow, sk) : 1;
+          window.fichaMapCtrl.startTargeting({
+            mode: 'single',
+            maxRange: maxR,
+            label: sk.name || 'Skill de Arma',
+            onConfirm: function (res) {
+              if (res && res.targetToken) {
+                wpnAtacarAlvo(res.targetToken.refId, res.targetToken.name, res.targetToken.kind);
+              }
+            },
+            onCancel: function () { if (wpnArmed) wpnDisarm(); }
+          });
+          wpnToast('🎯 Clique no token no mapa (ou na Ordem de Turno) para usar ' + sk.name + '!');
+        } else {
+          wpnToast('🎯 Escolha o alvo na Ordem de Turno para usar ' + sk.name + '!');
+        }
         return;
       }
 
@@ -18977,6 +19147,7 @@
             valor: b.valor != null ? b.valor : null
           })),
           statuses: Array.isArray(state.statuses) ? state.statuses.slice() : [],
+          showHpToOthers: (window.OlaDiceFX && typeof window.OlaDiceFX.isShowHpToOthers === 'function') ? window.OlaDiceFX.isShowHpToOthers() : true,
           initiative: (state.battleInitiative === null || state.battleInitiative === undefined) ? null : state.battleInitiative,
           updatedAt: Date.now()
         };
@@ -19901,6 +20072,7 @@
       handle.addEventListener('click', function () { setOpen(!drawer.classList.contains('open')); });
 
       function placeDrawer() {                 // fica logo abaixo da barra superior
+        if (drawer && drawer.dataset && drawer.dataset.odxCustomTop === '1') return;
         var nav = document.querySelector('.dark-topbar');
         var navVis = nav && nav.offsetHeight > 0;
         var top = navVis ? Math.max(Math.ceil(nav.getBoundingClientRect().bottom) + 10, 64) : 54;

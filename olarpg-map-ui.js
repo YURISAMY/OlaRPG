@@ -277,7 +277,7 @@
       var st = document.createElement('style');
       st.id = 'olarpg-vtt-styles';
       st.textContent =
-        '.vtt-root{max-width:1680px;margin:8px auto;background:#0e1119;border:1px solid rgba(201,146,26,0.32);border-radius:10px;overflow:hidden;flex-direction:column;height:calc(100vh - 185px);min-height:540px;}' +
+        '.vtt-root{max-width:100%;width:100%;margin:4px 0;background:#0e1119;border:1px solid rgba(201,146,26,0.32);border-radius:10px;overflow:hidden;flex-direction:column;height:calc(100vh - 155px);min-height:540px;}' +
         '.vtt-root.active{display:flex !important;}' +
         '.vtt-toolbar,.vtt-gridbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;background:#131724;border-bottom:1px solid rgba(201,146,26,0.2);font-size:12px;color:#efe5d0;}' +
         '.vtt-gridbar{background:#0f131e;padding:6px 12px;gap:12px;}' +
@@ -317,8 +317,8 @@
         '.vtt-mini{background:rgba(0,0,0,0.35);color:#e5dcc5;border:1px solid rgba(255,255,255,0.16);border-radius:4px;padding:2px 5px;font-size:11px;cursor:pointer;}' +
         '.vtt-mini:hover{border-color:#f3c358;}' +
         '.vtt-root.vtt-player-mode{max-width:none;margin:0;border:none;border-radius:0;height:100%;min-height:0;}' +
-        '.vtt-player-left-bar{position:absolute;top:12px;left:14px;display:flex;gap:6px;background:rgba(12,15,24,0.88);border:1px solid rgba(201,146,26,0.45);padding:5px 7px;border-radius:8px;backdrop-filter:blur(6px);z-index:5;}' +
-        '.vtt-player-float-bar{position:absolute;top:12px;right:14px;display:flex;gap:6px;background:rgba(12,15,24,0.86);border:1px solid rgba(201,146,26,0.4);padding:5px 7px;border-radius:8px;backdrop-filter:blur(6px);z-index:5;}' +
+        '.vtt-player-left-bar{position:absolute;top:12px;left:46px;display:flex;gap:6px;background:rgba(12,15,24,0.88);border:1px solid rgba(201,146,26,0.45);padding:5px 7px;border-radius:8px;backdrop-filter:blur(6px);z-index:5;}' +
+        '.vtt-player-float-bar{position:absolute;top:12px;right:44px;display:flex;gap:6px;background:rgba(12,15,24,0.86);border:1px solid rgba(201,146,26,0.4);padding:5px 7px;border-radius:8px;backdrop-filter:blur(6px);z-index:5;}' +
         '.vtt-target-banner{position:absolute;top:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:rgba(15,23,42,0.94);border:1px solid #f59e0b;color:#fef3c7;padding:7px 12px;border-radius:8px;font-size:12px;box-shadow:0 6px 24px rgba(0,0,0,0.65);z-index:6;}';
       document.head.appendChild(st);
     }
@@ -621,7 +621,12 @@
       if (tok.kind === 'player') {
         var players = (typeof opts.getPlayers === 'function' ? opts.getPlayers() : {}) || {};
         var p = players[tok.refId];
-        if (p) return { hp: p.hpCur != null ? p.hpCur : 0, maxHp: p.hpMax != null ? p.hpMax : 1 };
+        if (p) {
+          var myId = getMyPlayerId();
+          var isSelf = myId && String(tok.refId) === String(myId);
+          if (!isGM && !isSelf && p.showHpToOthers === false) return null;
+          return { hp: p.hpCur != null ? p.hpCur : 0, maxHp: p.hpMax != null ? p.hpMax : 1 };
+        }
       } else if (tok.kind === 'monster') {
         var monsters = (typeof opts.getMonsters === 'function' ? opts.getMonsters() : []) || [];
         var m = monsters.find(function (x) { return x && String(x.id) === String(tok.refId); });

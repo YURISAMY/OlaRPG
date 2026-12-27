@@ -13,6 +13,7 @@
   var K_PIN = 'rpg-d20-pin';
   var K_REACT = 'rpg-reaction-windows';
   var K_MANUAL = 'olarpg-manual-mode';
+  var K_SHOW_HP = 'olarpg-show-hp-others';
   var K_TOKEN = 'olarpg_my_token_style_v1';
 
   function getTokenStyle() {
@@ -73,6 +74,7 @@
   function isPinned() { return getBool(K_PIN, false); }
   function isReactionsEnabled() { return getBool(K_REACT, true); }
   function isManualMode() { return getBool(K_MANUAL, false); }
+  function isShowHpToOthers() { return getBool(K_SHOW_HP, true); }
   function getMode() { try { return localStorage.getItem(K_MODE) === '2d' ? '2d' : '3d'; } catch (e) { return '3d'; } }
   function getColor() { try { return localStorage.getItem(K_COLOR) || '#c9921a'; } catch (e) { return '#c9921a'; } }
 
@@ -200,6 +202,7 @@
         '<label class="odx-toggle"><span>📌 Manter na tela até clicar</span><input type="checkbox" id="odx-chk-pin"></label>' +
         '<label class="odx-toggle"><span>⚡ Janelas de reação (5s)</span><input type="checkbox" id="odx-chk-react"></label>' +
         '<label class="odx-toggle" title="Ao clicar em Usar ou Atacar, apenas desconta Foco e Stamina (sem rolagens automáticas ou mira)"><span>✍️ Modo Manual (só desconta recursos)</span><input type="checkbox" id="odx-chk-manual"></label>' +
+        '<label class="odx-toggle" title="Permite que outros jogadores vejam sua barra de HP no Mapa Tático (o Mestre sempre vê)"><span>❤️ Mostrar meu HP no mapa</span><input type="checkbox" id="odx-chk-show-hp"></label>' +
         '<div class="odx-sec">Modo da Animação</div>' +
         '<div class="odx-switch">' +
           '<button type="button" class="odx-mode-btn" id="odx-btn-2d">🎨 2D Clássico</button>' +
@@ -251,6 +254,11 @@
       setVal(K_MANUAL, this.checked);
       syncUI();
       try { window.dispatchEvent(new CustomEvent('olarpg-manual-mode-changed', { detail: { enabled: this.checked } })); } catch (e) {}
+    });
+    wrap.querySelector('#odx-chk-show-hp').addEventListener('change', function () {
+      setVal(K_SHOW_HP, this.checked);
+      syncUI();
+      try { window.dispatchEvent(new CustomEvent('olarpg-show-hp-changed', { detail: { enabled: this.checked } })); } catch (e) {}
     });
     wrap.querySelector('#odx-btn-2d').addEventListener('click', function () { setVal(K_MODE, '2d'); syncUI(); });
     wrap.querySelector('#odx-btn-3d').addEventListener('click', function () { setVal(K_MODE, '3d'); syncUI(); });
@@ -327,6 +335,7 @@
     var c3 = document.getElementById('odx-chk-pin'); if (c3) c3.checked = pin;
     var c4 = document.getElementById('odx-chk-react'); if (c4) c4.checked = isReactionsEnabled();
     var c5 = document.getElementById('odx-chk-manual'); if (c5) c5.checked = isManualMode();
+    var c6 = document.getElementById('odx-chk-show-hp'); if (c6) c6.checked = isShowHpToOthers();
     var ts = getTokenStyle();
     var tc = document.getElementById('odx-tok-col'); if (tc) tc.value = ts.color;
     var tp = document.getElementById('odx-tok-preview');
@@ -693,15 +702,128 @@
     mountGearWidget();
   }
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
-  else init();
+  function makeSideTabDraggable(drawerEl, handleEls, storageKey, opts) {
+    if (!drawerEl || !handleEls || !handleEls.length) return;
+    if (drawerEl.dataset.odxDragBound === '1') return;
+    drawerEl.dataset.odxDragBound = '1';
+    opts = opts || {};
+    var cssVar = opts.cssVar || null;
+    var minTop = opts.minTop != null ? opts.minTop : 48;
+    var minBottomGap = opts.minBottomGap != null ? opts.minBottomGap : 72;
+
+    function clampY(y) {
+      var maxY = Math.max(minTop, (root.innerHeight || 720) - minBottomGap);
+      return Math.round(Math.max(minTop, Math.min(maxY, y)));
+    }
+    function applyY(y) {
+      var cy = clampY(y);
+      if (cssVar) drawerEl.style.setProperty(cssVar, cy + 'px');
+      drawerEl.style.top = cy + 'px';
+      return cy;
+    }
+
+    try {
+      var saved = localStorage.getItem(storageKey);
+      if (saved !== null && saved !== '' && !isNaN(parseFloat(saved))) {
+        applyY(parseFloat(saved));
+        drawerEl.dataset.odxCustomTop = '1';
+      }
+    } catch (e) {}
+
+    var suppressClickUntil = 0;
+    handleEls.forEach(function (h) {
+      if (!h) return;
+      if (h.title && h.title.indexOf('arraste') === -1) {
+        h.title = h.title + ' (arraste para cima/baixo para reposicionar)';
+      }
+      h.addEventListener('click', function (ev) {
+        if (Date.now() < suppressClickUntil) {
+          ev.preventDefault();
+          ev.stopImmediatePropagation();
+        }
+      }, true);
+
+      h.addEventListener('pointerdown', function (ev) {
+        if (ev.button !== 0) return;
+        var startY = ev.clientY;
+        var rect = drawerEl.getBoundingClientRect();
+        var origTop = rect.top;
+        var moved = false;
+
+        function onMove(mv) {
+          var dy = mv.clientY - startY;
+          if (!moved && Math.abs(dy) < 6) return;
+          moved = true;
+          mv.preventDefault();
+          applyY(origTop + dy);
+        }
+        function onUp() {
+          root.removeEventListener('pointermove', onMove);
+          root.removeEventListener('pointerup', onUp);
+          root.removeEventListener('pointercancel', onUp);
+          if (moved) {
+            suppressClickUntil = Date.now() + 260;
+            drawerEl.dataset.odxCustomTop = '1';
+            var finalTop = clampY(drawerEl.getBoundingClientRect().top);
+            try { localStorage.setItem(storageKey, String(finalTop)); } catch (e) {}
+          }
+        }
+        root.addEventListener('pointermove', onMove, { passive: false });
+        root.addEventListener('pointerup', onUp);
+        root.addEventListener('pointercancel', onUp);
+      });
+    });
+
+    root.addEventListener('resize', function () {
+      if (drawerEl.dataset.odxCustomTop === '1') {
+        try {
+          var s = localStorage.getItem(storageKey);
+          if (s !== null && !isNaN(parseFloat(s))) applyY(parseFloat(s));
+        } catch (e) {}
+      }
+    });
+  }
+
+  function autoBindSideTabs() {
+    var pageKey = (root.location && root.location.pathname) ? root.location.pathname.split('/').pop().replace(/[^a-z0-9]/gi, '_').toLowerCase() : 'page';
+    var lx = document.getElementById('lx-drawer');
+    if (lx) {
+      var lxHandles = [document.getElementById('lx-handle-skills'), document.getElementById('lx-handle-combat')].filter(Boolean);
+      makeSideTabDraggable(lx, lxHandles, 'olarpg_edge_pos_' + pageKey + '_lx', { minTop: 52, minBottomGap: 160 });
+    }
+    var dx = document.getElementById('dx-drawer');
+    if (dx) {
+      var dxh = document.getElementById('dx-handle');
+      if (dxh) makeSideTabDraggable(dx, [dxh], 'olarpg_edge_pos_' + pageKey + '_dx', { cssVar: '--dx-top', minTop: 52, minBottomGap: 80 });
+    }
+    var qte = document.getElementById('qte-drawer');
+    if (qte) {
+      var qteh = document.getElementById('qte-handle');
+      if (qteh) makeSideTabDraggable(qte, [qteh], 'olarpg_edge_pos_' + pageKey + '_qte', { minTop: 52, minBottomGap: 100 });
+    }
+    var evt = document.getElementById('evt-drawer');
+    if (evt) {
+      var evth = document.getElementById('evt-handle') || evt.querySelector('.evt-handle');
+      if (evth) makeSideTabDraggable(evt, [evth], 'olarpg_edge_pos_' + pageKey + '_evt', { minTop: 52, minBottomGap: 100 });
+    }
+  }
+
+  function initAll() {
+    init();
+    setTimeout(autoBindSideTabs, 80);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initAll);
+  else initAll();
 
   root.OlaDiceFX = {
+    makeSideTabDraggable: makeSideTabDraggable,
     isEnabled: isEnabled,
     isPeersEnabled: isPeersEnabled,
     isPinned: isPinned,
     isReactionsEnabled: isReactionsEnabled,
     isManualMode: isManualMode,
+    isShowHpToOthers: isShowHpToOthers,
     getTokenStyle: getTokenStyle,
     saveTokenStyle: saveTokenStyle,
     openSettings: function () {

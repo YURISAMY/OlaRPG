@@ -402,6 +402,7 @@
         desc: 'Gasta 2🟡 de stamina para disparar um segundo tiro a até 5 blocos de distância.',
         action: 'attack_custom',
         attackCostSt: 2,
+        range: 5,
         attackTag: '2º Tiro'
       }
     },

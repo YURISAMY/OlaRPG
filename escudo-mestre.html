@@ -5065,6 +5065,54 @@
       justify-content: center;
       gap: 12px;
     }
+    body.gm-map-mode {
+      overflow: hidden !important;
+      height: 100vh !important;
+      max-height: 100vh !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      display: flex !important;
+      flex-direction: column !important;
+    }
+    body.gm-map-mode .dark-topbar,
+    body.gm-map-mode .footer {
+      display: none !important;
+    }
+    body.gm-map-mode .shield-subbar {
+      margin: 4px 10px 2px !important;
+      padding: 4px 12px !important;
+      flex-shrink: 0 !important;
+    }
+    body.gm-map-mode #tab-battle {
+      flex: 1 1 auto !important;
+      min-height: 0 !important;
+      width: 100% !important;
+      display: flex !important;
+      flex-direction: column !important;
+      padding: 2px 8px 6px !important;
+      margin: 0 !important;
+      overflow: hidden !important;
+    }
+    body.gm-map-mode .battle-command-deck {
+      flex-shrink: 0 !important;
+      margin: 0 0 4px 0 !important;
+      padding: 5px 10px !important;
+    }
+    body.gm-map-mode #shield-map-stage.shield-map-stage.vtt-root {
+      flex: 1 1 auto !important;
+      min-height: 0 !important;
+      height: 100% !important;
+      max-width: 100% !important;
+      width: calc(100% - 34px) !important;
+      margin: 0 34px 0 0 !important;
+    }
+    body.gm-map-mode #desk-sidebar.in-vtt-left {
+      width: 300px !important;
+      max-width: 320px !important;
+    }
+    body.gm-map-mode .vtt-side {
+      width: 335px !important;
+    }
     .shield-map-stage h2 {
       font-family: 'Cinzel', serif;
       color: #f3c358;
@@ -8822,6 +8870,13 @@
       const btnDesk = document.getElementById('btn-view-desk');
       const btnMap = document.getElementById('btn-view-map');
       const isMap = view === 'map';
+      document.body.classList.toggle('gm-map-mode', isMap);
+      if (isMap) {
+        window.scrollTo(0, 0);
+        if (window.shieldMapCtrl && typeof window.shieldMapCtrl.resize === 'function') {
+          setTimeout(() => window.shieldMapCtrl.resize(), 60);
+        }
+      }
       if (desk) desk.style.display = isMap ? 'none' : '';
       if (mapStage) mapStage.classList.toggle('active', isMap);
       if (btnDesk) btnDesk.classList.toggle('active', !isMap);
