@@ -180,6 +180,68 @@
     var wallDraft = null; // { startX, startY, curX, curY } em coords do mundo enquanto traça parede/porta
     var pendingNpcPlacement = null; // { name, avatar, footprint, color, previewX, previewY }
     var gmUndoStack = []; // [{ kind: 'tokenAdd', id } | { kind: 'wallAdd', id }]
+    var activeLaser = null; // { x, y, color, name, trail: [{x,y,ts}] }
+    var remoteLasers = {}; // { key: { x, y, color, name, ts, trail?: [] } }
+    var _laserLastPush = 0;
+    var _laserRafId = null;
+
+    function getMyLaserKey() {
+      return isGM ? 'gm' : ('p_' + (getMyPlayerId() || 'anon'));
+    }
+
+    function getMyLaserColor() {
+      if (typeof window !== 'undefined' && window.OlaDiceFX && typeof window.OlaDiceFX.getColor === 'function') {
+        return window.OlaDiceFX.getColor() || '#f3c358';
+      }
+      return '#f3c358';
+    }
+
+    function getMyLaserName() {
+      if (isGM) return 'Mestre';
+      return (typeof opts.getPlayerName === 'function' ? opts.getPlayerName() : '') || 'Jogador';
+    }
+
+    function ensureLaserAnim() {
+      if (_laserRafId) return;
+      function tick() {
+        var now = Date.now();
+        var hasAny = !!activeLaser;
+        if (!hasAny) {
+          var keys = Object.keys(remoteLasers || {});
+          for (var i = 0; i < keys.length; i++) {
+            var rl = remoteLasers[keys[i]];
+            if (rl && (now - (rl.ts || 0)) < 3500) { hasAny = true; break; }
+          }
+        }
+        if (!hasAny) {
+          _laserRafId = null;
+          draw();
+          return;
+        }
+        draw();
+        _laserRafId = requestAnimationFrame(tick);
+      }
+      _laserRafId = requestAnimationFrame(tick);
+    }
+
+    function pushLaserToFirebase(force) {
+      if (!mapRef) return;
+      var now = Date.now();
+      if (!force && (now - _laserLastPush) < 55) return;
+      _laserLastPush = now;
+      var k = getMyLaserKey();
+      if (!activeLaser) {
+        mapRef.child('lasers/' + k).remove().catch(function () {});
+        return;
+      }
+      mapRef.child('lasers/' + k).set({
+        x: Math.round(activeLaser.x),
+        y: Math.round(activeLaser.y),
+        color: activeLaser.color,
+        name: activeLaser.name,
+        ts: now
+      }).catch(function () {});
+    }
 
     function compressTokenAvatar(blob, callback) {
       var reader = new FileReader();
@@ -419,6 +481,16 @@
     var targetBanner = container.querySelector('#vtt-target-banner');
     var targetBannerTxt = container.querySelector('#vtt-target-banner-txt');
     var statusPill = container.querySelector('#vtt-status-pill');
+
+    // Observa mudanças de tamanho do host (ex.: ocultar/mostrar barra inferior BG3) para nunca esticar o canvas
+    if (typeof ResizeObserver !== 'undefined' && canvasHost) {
+      try {
+        var _vttResizeObs = new ResizeObserver(function () {
+          if (typeof resizeCanvas === 'function') resizeCanvas();
+        });
+        _vttResizeObs.observe(canvasHost);
+      } catch (_) {}
+    }
 
     function injectStylesOnce() {
       if (document.getElementById('olarpg-vtt-styles')) return;
@@ -1277,6 +1349,85 @@
         }
         ctx.restore();
       }
+
+      // 6. Laser Pointers (local e remotos — visíveis acima de tudo para toda a mesa!)
+      var nowL = Date.now();
+      var lasersToDraw = [];
+      if (activeLaser) lasersToDraw.push(activeLaser);
+      var myLKey = getMyLaserKey();
+      Object.keys(remoteLasers || {}).forEach(function (k) {
+        if (k === myLKey) return;
+        var rl = remoteLasers[k];
+        if (rl && (nowL - (rl.ts || 0)) < 3500) lasersToDraw.push(rl);
+      });
+      if (lasersToDraw.length) {
+        ctx.save();
+        ctx.translate(cam.x, cam.y);
+        ctx.scale(cam.zoom, cam.zoom);
+        var pulse = 0.5 + 0.5 * Math.sin(nowL / 110);
+        for (var li = 0; li < lasersToDraw.length; li++) {
+          var lz = lasersToDraw[li];
+          var lCol = lz.color || '#f3c358';
+          // Rastro suave
+          if (Array.isArray(lz.trail) && lz.trail.length > 1) {
+            for (var ti = 1; ti < lz.trail.length; ti++) {
+              var a = lz.trail[ti - 1], b = lz.trail[ti];
+              var age = (nowL - b.ts) / 420;
+              if (age >= 1) continue;
+              ctx.save();
+              ctx.strokeStyle = lCol;
+              ctx.globalAlpha = Math.max(0, (1 - age) * 0.65);
+              ctx.lineWidth = Math.max(1.5, (5 * (1 - age))) / cam.zoom;
+              ctx.lineCap = 'round';
+              ctx.beginPath();
+              ctx.moveTo(a.x, a.y);
+              ctx.lineTo(b.x, b.y);
+              ctx.stroke();
+              ctx.restore();
+            }
+          }
+          // Halo externo pulsante
+          ctx.save();
+          var rHalo = (14 + pulse * 8) / cam.zoom;
+          var rCore = 5.5 / cam.zoom;
+          var gradL = ctx.createRadialGradient(lz.x, lz.y, rCore * 0.3, lz.x, lz.y, rHalo);
+          gradL.addColorStop(0, '#ffffff');
+          gradL.addColorStop(0.32, lCol);
+          gradL.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = gradL;
+          ctx.beginPath();
+          ctx.arc(lz.x, lz.y, rHalo, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.strokeStyle = lCol;
+          ctx.globalAlpha = 0.85 - pulse * 0.35;
+          ctx.lineWidth = 2 / cam.zoom;
+          ctx.beginPath();
+          ctx.arc(lz.x, lz.y, (10 + pulse * 7) / cam.zoom, 0, Math.PI * 2);
+          ctx.stroke();
+
+          // Núcleo branco brilhante
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(lz.x, lz.y, rCore * 0.55, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Nome de quem está apontando
+          if (lz.name) {
+            ctx.font = 'bold ' + Math.max(10, Math.round(11 / cam.zoom)) + 'px system-ui, sans-serif';
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'middle';
+            ctx.fillStyle = 'rgba(6,8,14,0.78)';
+            var tw = ctx.measureText(lz.name).width + 10 / cam.zoom;
+            ctx.fillRect(lz.x + 12 / cam.zoom, lz.y - 9 / cam.zoom, tw, 18 / cam.zoom);
+            ctx.fillStyle = lCol;
+            ctx.fillText(lz.name, lz.x + 17 / cam.zoom, lz.y);
+          }
+          ctx.restore();
+        }
+        ctx.restore();
+      }
     }
 
     function getTokenWorldCenter(tok) {
@@ -1579,12 +1730,27 @@
       } else {
         selectedTokenId = null;
         renderTokenSideList();
-        draw();
+        // No modo Mover, clicar e segurar botão esquerdo fora de qualquer token ativa o Laser Pointer na cor do dado!
+        if (ev.button === 0 && tool === 'select' && !targeting) {
+          ev.preventDefault();
+          var nowStart = Date.now();
+          activeLaser = {
+            x: w.x, y: w.y,
+            color: getMyLaserColor(),
+            name: getMyLaserName(),
+            trail: [{ x: w.x, y: w.y, ts: nowStart }]
+          };
+          canvas.style.cursor = 'none';
+          pushLaserToFirebase(true);
+          ensureLaserAnim();
+        } else {
+          draw();
+        }
       }
     });
 
     window.addEventListener('mousemove', function (ev) {
-      if (!draggingPan && !draggingToken && !calibRect && !targeting && !wallDraft && !pendingNpcPlacement) return;
+      if (!draggingPan && !draggingToken && !calibRect && !targeting && !wallDraft && !pendingNpcPlacement && !activeLaser) return;
       var rect = canvas.getBoundingClientRect();
       var sx = ev.clientX - rect.left;
       var sy = ev.clientY - rect.top;
@@ -1597,6 +1763,16 @@
       }
 
       var w = screenToWorld(sx, sy);
+      if (activeLaser) {
+        var nowM = Date.now();
+        activeLaser.x = w.x;
+        activeLaser.y = w.y;
+        activeLaser.trail.push({ x: w.x, y: w.y, ts: nowM });
+        if (activeLaser.trail.length > 18) activeLaser.trail.shift();
+        pushLaserToFirebase(false);
+        draw();
+        return;
+      }
       if (pendingNpcPlacement && tool === 'placeNpc' && !draggingToken) {
         var ng = worldToGrid(w.x, w.y);
         var nfp = pendingNpcPlacement.footprint || 1;
@@ -1673,6 +1849,12 @@
     });
 
     window.addEventListener('mouseup', function () {
+      if (activeLaser) {
+        activeLaser = null;
+        canvas.style.cursor = tool === 'pan' ? 'grab' : 'default';
+        pushLaserToFirebase(true);
+        draw();
+      }
       if (draggingPan) {
         draggingPan = null;
         canvas.style.cursor = tool === 'pan' ? 'grab' : 'default';
@@ -2236,6 +2418,20 @@
         state.darkvisionIds = val.darkvisionIds || {};
         state.walls = Array.isArray(val.walls) ? val.walls : (val.walls ? Object.values(val.walls) : []);
         state.tokens = val.tokens || {};
+        // Atualiza lasers remotos (preservando rastro curto para suavidade)
+        var nextLasers = val.lasers || {};
+        var nowRL = Date.now();
+        var updatedRemote = {};
+        Object.keys(nextLasers).forEach(function (k) {
+          var nl = nextLasers[k];
+          if (!nl || (nowRL - (nl.ts || 0)) >= 3500) return;
+          var prev = remoteLasers[k];
+          var tr = (prev && Array.isArray(prev.trail)) ? prev.trail.slice(-14) : [];
+          tr.push({ x: nl.x, y: nl.y, ts: nowRL });
+          updatedRemote[k] = { x: nl.x, y: nl.y, color: nl.color || '#f3c358', name: nl.name || '', ts: nl.ts || nowRL, trail: tr };
+        });
+        remoteLasers = updatedRemote;
+        if (Object.keys(remoteLasers).length) ensureLaserAnim();
         syncInputsFromState();
         renderTokenSideList();
         updateMyTokenBtnLabel();
