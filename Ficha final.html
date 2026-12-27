@@ -9234,6 +9234,11 @@
             <input type="number" id="char-ca" placeholder="10" oninput="save()">
           </div>
           <div class="field">
+            <label>Movimento <span style="font-size:9px;color:var(--gold-dim);letter-spacing:0.05em;"
+                title="Blocos por turno no mapa tático (padrão 6 se vazio)">blocos</span></label>
+            <input type="number" id="char-movimento" placeholder="6" min="1" max="30" oninput="onMovimentoChange(); save()">
+          </div>
+          <div class="field">
             <label>CD Mágica <span style="font-size:9px;color:var(--gold-dim);letter-spacing:0.05em;"
                 title="8 + prof + maior mod entre INT/CAR/SAB">auto</span></label>
             <input type="number" id="char-cd" readonly style="cursor:default;opacity:0.85;background:rgba(0,0,0,0.25);"
@@ -10406,6 +10411,7 @@
       if (newLevel === oldLevel) return;
       state.level = newLevel;
       document.getElementById('level-display').textContent = state.level;
+      if (typeof updateBg3MovePill === 'function') updateBg3MovePill(null, null);
 
       const arq = document.getElementById('char-arquetipo')?.value || (state.char && state.char.arquetipo) || '';
       const p = ARQUETIPO_SCALING[arq];
@@ -13045,14 +13051,31 @@
       return _fichaMapEnabled;
     }
 
+    function getMyBaseMove() {
+      const raw = document.getElementById('char-movimento')?.value;
+      const n = parseInt(raw, 10);
+      return (!isNaN(n) && n >= 1) ? n : 6;
+    }
+
+    function onMovimentoChange() {
+      const base = getMyBaseMove();
+      if (window.fichaMapCtrl && typeof window.fichaMapCtrl.syncMyBaseMove === 'function') {
+        window.fichaMapCtrl.syncMyBaseMove(base);
+      } else {
+        updateBg3MovePill(null, null);
+      }
+      if (typeof syncPushState === 'function') syncPushState(true);
+    }
+
     function updateBg3MovePill(moveLeft, tok) {
       const el = document.getElementById('bg3-move-pill');
       const dashBtn = document.getElementById('bg3-dash-btn');
-      const moveMax = (tok && tok.moveMax) ? tok.moveMax : 6;
+      const baseMove = getMyBaseMove();
+      const moveMax = (tok && tok.moveMax) ? tok.moveMax : baseMove;
       const extended = !!(tok && tok.moveExtended);
       if (el) {
         if (moveLeft == null) {
-          el.textContent = '👣 Mov: 6/6';
+          el.textContent = '👣 Mov: ' + baseMove + '/' + baseMove;
           el.classList.remove('zero');
         } else {
           el.textContent = '👣 Mov: ' + moveLeft + '/' + moveMax;
@@ -13063,6 +13086,7 @@
         dashBtn.classList.toggle('used', extended);
         dashBtn.disabled = extended;
         dashBtn.textContent = extended ? '💨 Mov. Dobrado' : '💨 Alongar Mov. (2🟡)';
+        dashBtn.title = 'Gasta 2🟡 de Stamina para dobrar seu movimento neste turno (+' + baseMove + ' blocos)';
       }
     }
 
@@ -13298,6 +13322,7 @@
         container: stage,
         role: 'player',
         getPlayerId: function () { return state && state.syncId ? state.syncId : ''; },
+        getMyBaseMove: getMyBaseMove,
         getPlayerName: function () { return (state && state.char && state.char.name) || 'Jogador'; },
         getTokenStyle: function () { return window.OlaDiceFX && window.OlaDiceFX.getTokenStyle ? window.OlaDiceFX.getTokenStyle() : {}; },
         getPlayers: function () { return lastRosterPlayers || {}; },
@@ -13650,6 +13675,7 @@
         name: document.getElementById('char-name').value,
         iniciativa: document.getElementById('char-iniciativa').value,
         ca: document.getElementById('char-ca').value,
+        movimento: document.getElementById('char-movimento')?.value || '',
         cd: document.getElementById('char-cd').value,
         ouro: document.getElementById('char-ouro').value,
         arquetipo: document.getElementById('char-arquetipo').value,
@@ -14381,11 +14407,118 @@
     function isModoManualAtivo() {
       return !!(window.OlaDiceFX && typeof window.OlaDiceFX.isManualMode === 'function' && window.OlaDiceFX.isManualMode());
     }
+    function abrirModalTeletransporteMenor(cat, i, item) {
+      const c = _custoDe(item, cat);
+      const resIcon = c.recurso === 'fo' ? '🔵' : '🟡';
+      const curRes = getCurAndMaxByResource(c.recurso).cur;
+      const curSt = getCurAndMaxByResource('st').cur;
+      if ((c.cost || 0) > curRes || (c.foTax || 0) > curSt) {
+        wpnToast('⚠️ Recursos insuficientes para ' + (item.name || 'Teletransporte Menor') + ' (precisa de ' + (c.cost || 0) + resIcon + (c.foTax ? ' + ' + c.foTax + '🟡' : '') + ').');
+        return true;
+      }
+      const stMap = window.fichaMapCtrl && window.fichaMapCtrl.getState ? window.fichaMapCtrl.getState() : null;
+      const myTok = stMap && stMap.tokens && state.syncId ? stMap.tokens['player:' + state.syncId] : null;
+      if (!myTok) {
+        wpnToast('📍 Coloque seu token no mapa primeiro para usar ' + (item.name || 'Teletransporte Menor') + '.');
+        return true;
+      }
+      const adj = window.fichaMapCtrl.getAdjacentTokensForMyToken ? window.fichaMapCtrl.getAdjacentTokensForMyToken() : [];
+      const maxRange = (item.mec && item.mec.alvos && item.mec.alvos[0] && item.mec.alvos[0].alcance) || 5;
+      const esc = t => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+
+      if (!document.getElementById('cast-style')) {
+        const st = document.createElement('style');
+        st.id = 'cast-style';
+        st.textContent = CAST_CSS;
+        document.head.appendChild(st);
+      }
+      if (typeof castFecharPainel === 'function') castFecharPainel();
+
+      const bg = document.createElement('div');
+      bg.className = 'cm-bg';
+      bg.id = 'cast-modal';
+      const hasAdj = adj.length > 0;
+      const adjOpts = adj.map(t => '<option value="' + esc(t.id) + '">' + (t.kind === 'monster' ? '👹 ' : '🧑 ') + esc(t.name) + '</option>').join('');
+      bg.innerHTML =
+        '<div class="cm-box" style="max-width:440px;">' +
+          '<div class="cm-top">' +
+            '<div class="cm-title">✨ ' + esc(item.name || 'Teletransporte Menor') + '</div>' +
+            '<div class="cm-cost">' + (c.cost || 0) + ' ' + resIcon + (c.foTax ? ' +' + c.foTax + '🟡' : '') + '</div>' +
+            '<button type="button" class="cm-x">✕</button>' +
+          '</div>' +
+          '<div class="cm-tags"><span>Padrão</span><span>Magia</span><span>Alcance ' + maxRange + 'b</span><span>0 Movimento</span></div>' +
+          '<div class="cm-desc">Escolha se deseja se teletransportar sozinho ou levar alguém adjacente (1 bloco) mantendo a exata formação em relação a você. Não consome movimento.</div>' +
+          '<div style="display:flex;flex-direction:column;gap:8px;margin:10px 0;">' +
+            '<label style="display:flex;align-items:center;gap:8px;padding:9px 11px;border-radius:7px;border:1px solid rgba(201,146,26,0.45);background:rgba(201,146,26,0.08);cursor:pointer;">' +
+              '<input type="radio" name="tp-mode" value="solo" checked>' +
+              '<span><strong>🧍 Ir Sozinho</strong><div style="font-size:11px;opacity:0.75;">Teleporta apenas o seu token em até ' + maxRange + ' blocos.</div></span>' +
+            '</label>' +
+            '<label style="display:flex;flex-direction:column;gap:6px;padding:9px 11px;border-radius:7px;border:1px solid rgba(201,146,26,' + (hasAdj ? '0.45' : '0.18') + ');background:rgba(255,255,255,0.03);' + (hasAdj ? 'cursor:pointer;' : 'opacity:0.45;cursor:not-allowed;') + '">' +
+              '<div style="display:flex;align-items:center;gap:8px;">' +
+                '<input type="radio" name="tp-mode" value="pair"' + (hasAdj ? '' : ' disabled') + '>' +
+                '<span><strong>👥 Levar alguém próximo</strong><div style="font-size:11px;opacity:0.75;">' + (hasAdj ? 'Ambos se teleportam na mesma formação (referência: você).' : 'Nenhum token adjacente (1 bloco) disponível.') + '</div></span>' +
+              '</div>' +
+              (hasAdj ? '<select id="tp-comp-sel" disabled style="width:100%;margin-top:2px;padding:6px 8px;border-radius:6px;background:#0c0f17;color:#f5ead6;border:1px solid rgba(201,146,26,0.4);font-size:12px;">' + adjOpts + '</select>' : '') +
+            '</label>' +
+          '</div>' +
+          '<div class="cm-btns">' +
+            '<button type="button" class="cm-ok">🎯 Escolher Destino no Mapa</button>' +
+            '<button type="button" class="cm-cancel">Cancelar</button>' +
+          '</div>' +
+        '</div>';
+
+      document.body.appendChild(bg);
+      const compSel = bg.querySelector('#tp-comp-sel');
+      bg.querySelectorAll('input[name="tp-mode"]').forEach(r => {
+        r.addEventListener('change', () => {
+          if (compSel) compSel.disabled = (r.value !== 'pair' || !r.checked);
+        });
+      });
+      const fechar = () => { if (bg.parentNode) bg.remove(); };
+      bg.addEventListener('mousedown', e => { if (e.target === bg) fechar(); });
+      bg.querySelector('.cm-x').onclick = bg.querySelector('.cm-cancel').onclick = fechar;
+      bg.querySelector('.cm-ok').onclick = () => {
+        const modeEl = bg.querySelector('input[name="tp-mode"]:checked');
+        const isPair = modeEl && modeEl.value === 'pair' && hasAdj;
+        const compId = (isPair && compSel) ? compSel.value : null;
+        const compObj = compId ? adj.find(t => t.id === compId) : null;
+        fechar();
+        window.fichaMapCtrl.startTargeting({
+          mode: 'teleport',
+          maxRange: maxRange,
+          companionTokenId: compId,
+          label: (item.name || 'Teletransporte Menor') + (compObj ? (' + ' + compObj.name) : ' (Sozinho)'),
+          onConfirm: function (pv) {
+            if (c.cost > 0) spendResource(c.recurso, c.cost);
+            if (c.foTax > 0) spendResource('st', c.foTax);
+            refreshUseButtons();
+            save();
+            syncPushState(true);
+            registrarUsoSkill(item);
+            if (c.cost > 0) playSkillAudio(c.recurso, c.cost);
+            const dist = (pv && pv.rangeCheck && pv.rangeCheck.distance != null) ? pv.rangeCheck.distance : 0;
+            const logDesc = compObj
+              ? ('Teletransportou-se com ' + compObj.name + ' mantendo a formação (' + dist + ' bloco(s), sem gastar movimento).')
+              : ('Teletransportou-se ' + dist + ' bloco(s) (sem gastar movimento).');
+            syncLogAction(cat === 'magias' ? 'magia' : 'skill', item.name || 'Teletransporte Menor', item.custo || '', logDesc);
+            wpnToast('✨ ' + (item.name || 'Teletransporte Menor') + ': ' + logDesc);
+          }
+        });
+        wpnToast('🎯 Clique no bloco de destino no mapa (até ' + maxRange + ' blocos · ESC cancela).');
+      };
+      return true;
+    }
+
     function conjurarComMec(cat, i) {
       if (isModoManualAtivo()) return false;
       const item = state[cat] && state[cat][i];
       if (!item) return false;
       enrichSpell(item);
+      if ((item.mec && item.mec.id === 'teletransporte-menor') || /tele(trans)?portes*menor/i.test(String(item.name || ''))) {
+        if (typeof _fichaMapEnabled !== 'undefined' && _fichaMapEnabled && window.fichaMapCtrl && typeof window.fichaMapCtrl.getAdjacentTokensForMyToken === 'function') {
+          return abrirModalTeletransporteMenor(cat, i, item);
+        }
+      }
       // Atualiza mec antigo salvo no localStorage se o catálogo ao vivo tiver automação mais nova
       if (item.mec && item.mec.id && window.OLARPG_MEC_CATALOG && window.OLARPG_MEC_CATALOG[item.mec.id]) {
         const liveMec = window.OLARPG_MEC_CATALOG[item.mec.id];
@@ -16092,7 +16225,7 @@
       return {
         level: 1,
         char: {
-          name: '', iniciativa: '', ca: '10', cd: '', ouro: '',
+          name: '', iniciativa: '', ca: '10', movimento: '', cd: '', ouro: '',
           raca: '', subclasse: '', arquetipo: '',
           especializacao: '', multi: '', jogador: '', origem: ''
         },
@@ -19126,6 +19259,7 @@
           foCur: parseFloat(document.getElementById('fo-cur')?.value) || 0,
           foMax: parseFloat(document.getElementById('fo-max')?.value) || 0,
           ca: parseFloat(document.getElementById('char-ca')?.value) || 0,
+          movimento: getMyBaseMove(),
           attrs: {
             FOR: getModValue('for'),
             DES: getModValue('des'),

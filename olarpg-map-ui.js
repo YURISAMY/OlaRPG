@@ -125,13 +125,30 @@
              (tok.ownerId != null && String(tok.ownerId) === myId);
     }
 
+    function getBaseMoveForToken(tok) {
+      var defM = M ? M.DEFAULT_MOVE_BLOCKS : 6;
+      if (!tok) return defM;
+      if (tok.kind === 'player') {
+        var players = (typeof opts.getPlayers === 'function' ? opts.getPlayers() : {}) || {};
+        var p = players[tok.refId];
+        var pMov = p && p.movimento != null ? parseInt(p.movimento, 10) : NaN;
+        if (!isNaN(pMov) && pMov >= 1) return pMov;
+        var myId = getMyPlayerId();
+        if (myId && String(tok.refId) === String(myId) && typeof opts.getMyBaseMove === 'function') {
+          var myM = parseInt(opts.getMyBaseMove(), 10);
+          if (!isNaN(myM) && myM >= 1) return myM;
+        }
+      }
+      return defM;
+    }
+
     function notifyMoveForMyToken() {
       if (typeof opts.onMoveChange !== 'function') return;
       var myId = getMyPlayerId();
       if (!myId) return;
       var myTok = state.tokens && state.tokens['player:' + myId];
       if (myTok) {
-        opts.onMoveChange(myTok.moveLeft != null ? myTok.moveLeft : (M ? M.DEFAULT_MOVE_BLOCKS : 6), myTok);
+        opts.onMoveChange(myTok.moveLeft != null ? myTok.moveLeft : getBaseMoveForToken(myTok), myTok);
       } else {
         opts.onMoveChange(null, null);
       }
@@ -543,8 +560,8 @@
     function setTool(nextTool) {
       tool = nextTool;
       calibRect = null;
-      var bSel = container.querySelector('#vtt-tool-select');
-      var bPan = container.querySelector('#vtt-tool-pan');
+      var bSel = btnToolSelect || container.querySelector('#vtt-tool-select') || document.getElementById('vtt-tool-select');
+      var bPan = btnToolPan || container.querySelector('#vtt-tool-pan') || document.getElementById('vtt-tool-pan');
       var bCal = container.querySelector('#vtt-calib-btn');
       if (bSel) bSel.classList.toggle('active', tool === 'select');
       if (bPan) bPan.classList.toggle('active', tool === 'pan');
@@ -569,12 +586,13 @@
           var pPrefX = 1 + (pIdx % 6);
           var pPrefY = 1 + Math.floor(pIdx / 6);
           var pSpot = M ? M.findFreeSpot(1, pPrefX, pPrefY, tokens, { cols: state.cols, rows: state.rows }) : { x: pPrefX, y: pPrefY };
+          var pBaseM = (p.movimento != null && parseInt(p.movimento, 10) >= 1) ? parseInt(p.movimento, 10) : (M ? M.DEFAULT_MOVE_BLOCKS : 6);
           tokens[tid] = {
             id: tid, kind: 'player', refId: pid,
             name: p.name || 'Jogador',
             x: pSpot.x, y: pSpot.y,
             footprint: 1, equipe: eq,
-            moveLeft: M ? M.DEFAULT_MOVE_BLOCKS : 6,
+            moveLeft: pBaseM, moveMax: pBaseM,
             hidden: false, color: '#38bdf8'
           };
           added++;
@@ -955,11 +973,71 @@
         ev.preventDefault();
         var pv = computeTargetingPreview(g.x, g.y);
         if (!pv) return;
+        if (targeting.mode === 'teleport') {
+          if (!pv.valid) {
+            var tErr = pv.reason === 'espaco_ocupado'
+              ? '⛔ <strong>Espaço ocupado!</strong> Escolha outra posição livre para o teletransporte.'
+              : (pv.reason === 'fora_mapa'
+                ? '⛔ <strong>Fora do mapa!</strong> A formação inteira precisa caber dentro do grid.'
+                : '⛔ <strong>Fora de alcance!</strong> Distância: ' + (pv.rangeCheck ? pv.rangeCheck.distance : '?') + ' / ' + (targeting.maxRange || 5) + ' blocos.');
+            toast(tErr);
+            return;
+          }
+          var cbTel = targeting.onConfirm;
+          var casterNow = getMyCasterToken();
+          if (casterNow) {
+            teleportTokens(
+              casterNow.id, pv.destCaster.x, pv.destCaster.y,
+              pv.companion ? pv.companion.id : null,
+              pv.destComp ? pv.destComp.x : null,
+              pv.destComp ? pv.destComp.y : null
+            );
+          }
+          stopTargeting(false);
+          if (typeof cbTel === 'function') cbTel(pv);
+          return;
+        }
         if (pv.rangeCheck && !pv.rangeCheck.inRange) {
           toast('⛔ <strong>Fora de alcance!</strong> Distância: ' + pv.rangeCheck.distance + ' / ' + pv.rangeCheck.maxRange + ' blocos.');
           return;
         }
-        if (targeting.mode === 'single') {
+        if (targeting.mode === 'teleport') {
+        if (!caster) return null;
+        var tx = Math.floor(gx), ty = Math.floor(gy);
+        var cFp = caster.footprint || 1;
+        var comp = (targeting.companionTokenId && state.tokens) ? state.tokens[targeting.companionTokenId] : null;
+        var dx = comp ? (comp.x - caster.x) : 0;
+        var dy = comp ? (comp.y - caster.y) : 0;
+        var compFp = comp ? (comp.footprint || 1) : 1;
+        var destCaster = { x: tx, y: ty, footprint: cFp };
+        var destComp = comp ? { x: tx + dx, y: ty + dy, footprint: compFp } : null;
+        var maxR = targeting.maxRange || 5;
+        var rcTel = M.checkRange(caster, destCaster, maxR);
+        var inB = function (b) { return b.x >= 0 && b.y >= 0 && (b.x + b.footprint) <= state.cols && (b.y + b.footprint) <= state.rows; };
+        var boundsOk = inB(destCaster) && (!destComp || inB(destComp));
+        var others = {};
+        Object.keys(state.tokens || {}).forEach(function (k) {
+          if (k === caster.id || (comp && k === comp.id)) return;
+          if (state.tokens[k]) others[k] = state.tokens[k];
+        });
+        var casterCol = M.hasTokenCollision(destCaster, others);
+        var compCol = destComp ? M.hasTokenCollision(destComp, others) : false;
+        var valid = !!(rcTel.inRange && boundsOk && !casterCol && !compCol);
+        var reason = !rcTel.inRange ? 'fora_alcance' : (!boundsOk ? 'fora_mapa' : ((casterCol || compCol) ? 'espaco_ocupado' : 'ok'));
+        var telCells = M.getFootprintCells(destCaster).concat(destComp ? M.getFootprintCells(destComp) : []);
+        return {
+          mode: 'teleport',
+          valid: valid,
+          reason: reason,
+          destCaster: destCaster,
+          destComp: destComp,
+          companion: comp,
+          cells: telCells,
+          rangeCheck: { inRange: valid, distance: rcTel.distance, maxRange: maxR }
+        };
+      }
+
+      if (targeting.mode === 'single') {
           if (!pv.targetToken) {
             toast('🎯 Clique diretamente em um token no mapa dentro do alcance.');
             return;
@@ -1156,6 +1234,8 @@
       if (el) el.addEventListener(evt, fn);
     }
 
+    var btnToolSelect = container.querySelector('#vtt-tool-select');
+    var btnToolPan = container.querySelector('#vtt-tool-pan');
     bind('#vtt-tool-select', 'click', function () { setTool('select'); });
     bind('#vtt-tool-pan', 'click', function () { setTool('pan'); });
     bind('#vtt-fit-btn', 'click', fitToScreen);
@@ -1198,17 +1278,17 @@
       bind('#vtt-sync-tokens-btn', 'click', syncTokensFromEncounter);
 
       bind('#vtt-reset-move-btn', 'click', function () {
-        var defM = M ? M.DEFAULT_MOVE_BLOCKS : 6;
         Object.keys(state.tokens || {}).forEach(function (k) {
           if (state.tokens[k]) {
-            state.tokens[k].moveLeft = defM;
-            state.tokens[k].moveMax = defM;
+            var baseM = getBaseMoveForToken(state.tokens[k]);
+            state.tokens[k].moveLeft = baseM;
+            state.tokens[k].moveMax = baseM;
             state.tokens[k].moveExtended = false;
           }
         });
         pushTokensToFirebase();
         renderTokenSideList();
-        toast('👣 Movimento de todos os tokens restaurado para ' + defM + '/' + defM + '.');
+        toast('👣 Movimento de todos os tokens restaurado para o valor base de cada combatente.');
       });
 
       bind('#vtt-grid-vis', 'change', function (ev) {
@@ -1365,6 +1445,42 @@
       var bounds = { cols: state.cols, rows: state.rows };
       var tokList = Object.keys(state.tokens || {}).map(function (k) { return state.tokens[k]; }).filter(function (t) { return t && (isGM || !t.hidden); });
 
+      if (targeting.mode === 'teleport') {
+        if (!caster) return null;
+        var tx = Math.floor(gx), ty = Math.floor(gy);
+        var cFp = caster.footprint || 1;
+        var comp = (targeting.companionTokenId && state.tokens) ? state.tokens[targeting.companionTokenId] : null;
+        var dx = comp ? (comp.x - caster.x) : 0;
+        var dy = comp ? (comp.y - caster.y) : 0;
+        var compFp = comp ? (comp.footprint || 1) : 1;
+        var destCaster = { x: tx, y: ty, footprint: cFp };
+        var destComp = comp ? { x: tx + dx, y: ty + dy, footprint: compFp } : null;
+        var maxR = targeting.maxRange || 5;
+        var rcTel = M.checkRange(caster, destCaster, maxR);
+        var inB = function (b) { return b.x >= 0 && b.y >= 0 && (b.x + b.footprint) <= state.cols && (b.y + b.footprint) <= state.rows; };
+        var boundsOk = inB(destCaster) && (!destComp || inB(destComp));
+        var others = {};
+        Object.keys(state.tokens || {}).forEach(function (k) {
+          if (k === caster.id || (comp && k === comp.id)) return;
+          if (state.tokens[k]) others[k] = state.tokens[k];
+        });
+        var casterCol = M.hasTokenCollision(destCaster, others);
+        var compCol = destComp ? M.hasTokenCollision(destComp, others) : false;
+        var valid = !!(rcTel.inRange && boundsOk && !casterCol && !compCol);
+        var reason = !rcTel.inRange ? 'fora_alcance' : (!boundsOk ? 'fora_mapa' : ((casterCol || compCol) ? 'espaco_ocupado' : 'ok'));
+        var telCells = M.getFootprintCells(destCaster).concat(destComp ? M.getFootprintCells(destComp) : []);
+        return {
+          mode: 'teleport',
+          valid: valid,
+          reason: reason,
+          destCaster: destCaster,
+          destComp: destComp,
+          companion: comp,
+          cells: telCells,
+          rangeCheck: { inRange: valid, distance: rcTel.distance, maxRange: maxR }
+        };
+      }
+
       if (targeting.mode === 'single') {
         var cx = Math.floor(gx), cy = Math.floor(gy);
         var hovered = hitTestToken(gx, gy);
@@ -1458,12 +1574,15 @@
       var style = (typeof opts.getTokenStyle === 'function' ? opts.getTokenStyle() : null) || {};
       var pName = (typeof opts.getPlayerName === 'function' ? opts.getPlayerName() : '') || 'Jogador';
 
+      var myBaseM = (typeof opts.getMyBaseMove === 'function' && parseInt(opts.getMyBaseMove(), 10) >= 1)
+        ? parseInt(opts.getMyBaseMove(), 10)
+        : (M ? M.DEFAULT_MOVE_BLOCKS : 6);
       var newTok = {
         id: tid, kind: 'player', refId: myId,
         name: pName,
         x: spot.x, y: spot.y,
         footprint: 1, equipe: 'jogadores',
-        moveLeft: M ? M.DEFAULT_MOVE_BLOCKS : 6,
+        moveLeft: myBaseM, moveMax: myBaseM,
         hidden: false,
         color: style.color || '#38bdf8',
         avatar: style.avatar || null
@@ -1507,7 +1626,7 @@
 
     function resetTurnMoveFor(combatantKey) {
       if (!combatantKey || !state.tokens || !state.tokens[combatantKey]) return;
-      var defMove = M ? M.DEFAULT_MOVE_BLOCKS : 6;
+      var defMove = getBaseMoveForToken(state.tokens[combatantKey]);
       state.tokens[combatantKey].moveLeft = defMove;
       state.tokens[combatantKey].moveMax = defMove;
       state.tokens[combatantKey].moveExtended = false;
@@ -1515,12 +1634,33 @@
       renderTokenSideList();
     }
 
+    function syncMyBaseMove(newBase) {
+      var base = parseInt(newBase, 10);
+      if (isNaN(base) || base < 1) base = M ? M.DEFAULT_MOVE_BLOCKS : 6;
+      var myId = getMyPlayerId();
+      if (!myId || !state.tokens) { notifyMoveForMyToken(); return; }
+      var myTok = state.tokens['player:' + myId];
+      if (!myTok) { notifyMoveForMyToken(); return; }
+      var oldMax = myTok.moveMax || (M ? M.DEFAULT_MOVE_BLOCKS : 6);
+      var nextMax = myTok.moveExtended ? (base * 2) : base;
+      var wasFull = myTok.moveLeft == null || myTok.moveLeft >= oldMax;
+      var delta = nextMax - oldMax;
+      myTok.moveMax = nextMax;
+      myTok.moveLeft = wasFull ? nextMax : Math.max(0, Math.min(nextMax, (myTok.moveLeft || 0) + delta));
+      if (mapRef) {
+        mapRef.child('tokens/' + myTok.id).update({ moveLeft: myTok.moveLeft, moveMax: myTok.moveMax });
+      }
+      notifyMoveForMyToken();
+      renderTokenSideList();
+      draw();
+    }
+
     function extendMyMovement() {
       var myId = getMyPlayerId();
       if (!myId || !state.tokens) return { ok: false, reason: 'no_token' };
       var myTok = state.tokens['player:' + myId];
       if (!myTok) return { ok: false, reason: 'no_token' };
-      var baseMove = M ? M.DEFAULT_MOVE_BLOCKS : 6;
+      var baseMove = getBaseMoveForToken(myTok);
       if (myTok.moveExtended) return { ok: false, reason: 'already_extended', moveLeft: myTok.moveLeft, moveMax: myTok.moveMax || (baseMove * 2) };
       var curLeft = myTok.moveLeft != null ? myTok.moveLeft : baseMove;
       myTok.moveLeft = curLeft + baseMove;
@@ -1535,6 +1675,36 @@
       return { ok: true, moveLeft: myTok.moveLeft, moveMax: myTok.moveMax, added: baseMove };
     }
 
+    function getAdjacentTokensForMyToken() {
+      var caster = getMyCasterToken();
+      if (!caster || !M || !state.tokens) return [];
+      var list = [];
+      Object.keys(state.tokens).forEach(function (k) {
+        var t = state.tokens[k];
+        if (!t || t.id === caster.id) return;
+        if (!isGM && t.hidden) return;
+        if (M.footprintDistance(caster, t) <= 1) {
+          list.push({ id: t.id, refId: t.refId, kind: t.kind, name: t.name, x: t.x, y: t.y, footprint: t.footprint || 1 });
+        }
+      });
+      return list;
+    }
+
+    function teleportTokens(casterTokId, cx, cy, compTokId, compX, compY) {
+      if (!state.tokens || !state.tokens[casterTokId]) return false;
+      state.tokens[casterTokId].x = cx;
+      state.tokens[casterTokId].y = cy;
+      if (mapRef) mapRef.child('tokens/' + casterTokId).update({ x: cx, y: cy });
+      if (compTokId && state.tokens[compTokId] && compX != null && compY != null) {
+        state.tokens[compTokId].x = compX;
+        state.tokens[compTokId].y = compY;
+        if (mapRef) mapRef.child('tokens/' + compTokId).update({ x: compX, y: compY });
+      }
+      renderTokenSideList();
+      draw();
+      return true;
+    }
+
     syncInputsFromState();
     renderTokenSideList();
 
@@ -1545,7 +1715,10 @@
       redraw: draw,
       syncTokens: syncTokensFromEncounter,
       resetTurnMoveFor: resetTurnMoveFor,
+      syncMyBaseMove: syncMyBaseMove,
       extendMyMovement: extendMyMovement,
+      getAdjacentTokensForMyToken: getAdjacentTokensForMyToken,
+      teleportTokens: teleportTokens,
       refreshInspector: refreshInspector,
       startTargeting: startTargeting,
       stopTargeting: stopTargeting,
