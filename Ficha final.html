@@ -16228,6 +16228,25 @@
         }
       });
 
+      // Eco para passiva "Do Vazio": qualquer cura ou buff usado a até 8 blocos é compartilhado com criaturas do Vazio
+      if (syncRef && ((statAlvo === 'hp' && ultimoValorCura > 0) || aplicaveis.length > 0)) {
+        try {
+          syncRef.child('voidEcho').set({
+            nonce: 've_' + tsNow + '_' + Math.random().toString(36).slice(2, 6),
+            actor: meuNome,
+            skillName: nomeExib,
+            heal: (statAlvo === 'hp' && ultimoValorCura > 0) ? ultimoValorCura : 0,
+            buffs: aplicaveis.map(ef => ({
+              tipo: ef.tipo || 'status',
+              valor: ef.valor || 0,
+              duracao: ef.duracao || 2,
+              texto: ef.texto || (ef.tipo === 'buff_dado' ? '+' + ef.valor + 'd dano' : item.name)
+            })),
+            ts: tsNow
+          });
+        } catch (_) {}
+      }
+
       save();
       renderBuffs();
       syncPushState(true);

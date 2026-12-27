@@ -7033,6 +7033,96 @@
       return { stGain, note: notes.length ? (' · ' + notes.join(' · ')) : '' };
     }
 
+    const _voidEchoHandled = {};
+    function _ehCriaturaDoVazio(m) {
+      if (!m || (m.hp || 0) <= 0) return false;
+      const nm = String((m.displayName || m.name || '')).toLowerCase();
+      if (/do\s+vazio/.test(nm)) return true;
+      if (Array.isArray(m.skills)) {
+        return m.skills.some(sk => sk && /do\s+vazio/i.test(String(sk.name || '')));
+      }
+      return false;
+    }
+
+    function processarVoidEchoes() {
+      if (!playersRef || !Array.isArray(battleMonsters) || !battleMonsters.length) return;
+      const voidMonsters = battleMonsters.filter(_ehCriaturaDoVazio);
+      if (!voidMonsters.length) return;
+      const now = Date.now();
+      Object.entries(sessionPlayers || {}).forEach(([id, p]) => {
+        if (!p || !p.voidEcho || !p.voidEcho.nonce) return;
+        const ve = p.voidEcho;
+        if (_voidEchoHandled[ve.nonce]) return;
+        _voidEchoHandled[ve.nonce] = true;
+        // Limpa do nó do jogador para não reprocessar ao recarregar
+        playersRef.child(id).child('voidEcho').remove().catch(() => {});
+        if (ve.ts && (now - ve.ts) > 45000) return;
+
+        let changed = false;
+        voidMonsters.forEach(m => {
+          let inRange = true;
+          let distLabel = '';
+          if (window.shieldMapCtrl && window.shieldMapCtrl.checkBetweenTokens) {
+            const chk = window.shieldMapCtrl.checkBetweenTokens('player:' + id, 'monster:' + m.id, 8);
+            if (chk.enforced && !chk.inRange) {
+              inRange = false;
+            } else if (chk.distance != null) {
+              inRange = chk.distance <= 8;
+              distLabel = ' (' + chk.distance + 'b)';
+            }
+          }
+          if (!inRange) return;
+
+          const parts = [];
+          const healVal = parseInt(ve.heal, 10) || 0;
+          if (healVal > 0) {
+            const hasCortaCura = (m.effects || []).some(ef => ef && /corta[\s_-]*cura/i.test(String(ef.texto || '')));
+            if (hasCortaCura) {
+              parts.push('🩸 cura anulada (Corta Cura)');
+            } else {
+              const maxHp = m.maxHp || m.hpMax || m.hp || 1;
+              const antes = m.hp || 0;
+              m.hp = Math.min(maxHp, antes + healVal);
+              const ganho = Math.max(0, m.hp - antes);
+              if (ganho > 0) parts.push('+' + ganho + ' HP');
+            }
+          }
+          if (Array.isArray(ve.buffs) && ve.buffs.length) {
+            if (!m.effects) m.effects = [];
+            ve.buffs.forEach(b => {
+              if (!b || !b.texto) return;
+              m.effects.push({
+                tipo: b.tipo || 'status',
+                valor: b.valor || 0,
+                duracao: b.duracao || 2,
+                texto: '🟣 ' + String(b.texto)
+              });
+              parts.push(String(b.texto));
+            });
+          }
+          if (parts.length) {
+            changed = true;
+            const mNome = m.displayName || m.name || 'Criatura do Vazio';
+            addBattleLog('🟣 Do Vazio', '<span class="log-skill-name">' + _esc(mNome) + '</span> compartilhou <b>' + _esc(ve.skillName || 'Efeito') + '</b> de ' + _esc(ve.actor || p.name || 'Jogador') + distLabel + ': ' + parts.map(_esc).join(' · '));
+            if (syncDb && currentSessionCode) {
+              const cRef = syncDb.ref('sessions/' + currentSessionCode + '/combatFeed');
+              cRef.child('ve_' + Date.now() + '_' + m.id).set({
+                type: 'skill', actor: mNome, skillName: 'Do Vazio (' + (ve.skillName || 'Eco') + ')',
+                desc: 'Compartilhou ' + parts.join(' · ') + ' de ' + (ve.actor || p.name || 'Jogador') + distLabel,
+                ts: Date.now()
+              });
+              pruneLog(cRef, 40);
+            }
+          }
+        });
+
+        if (changed) {
+          saveBattleState();
+          renderBattle();
+        }
+      });
+    }
+
     function processarAtaques() {
       if (!playersRef) return;
       Object.entries(sessionPlayers || {}).forEach(([id, p]) => {
@@ -7463,6 +7553,7 @@
         syncSetStatus('online', '🟢 sincronizado: ' + code);
         detectarNovasAcoes();
         processarAtaques();
+        processarVoidEchoes();
         processarConjuracoes();
         renderPlayers();
         if (typeof renderQteTargets === 'function') renderQteTargets();
